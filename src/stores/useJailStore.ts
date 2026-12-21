@@ -43,6 +43,8 @@ export type JailEmote = {
 
 export interface JailSession {
   id: string;
+  circleId?: string;
+  preview?: boolean;
   prisoner: JailPrisoner;
   crime: string;
   caseLabel: string;
@@ -59,7 +61,16 @@ export interface JailSession {
 }
 
 export const JAIL_SENTENCE_MS = 6 * 60 * 60 * 1000; // 6 hours
-const DEFAULT_JAIL_SENTENCE_MS = 100 * 365 * 24 * 60 * 60 * 1000;
+export const PREVIEW_JAIL_AVATAR_URL = '/images/feed-avatars/arjun.webp';
+
+// Visual fixture only: never inserted into the Circle sentence ledger.
+const createPreviewJail = (): JailSession => ({
+  id: 'preview-arjun-jail', preview: true,
+  prisoner: { id: 'preview-arjun', name: 'Arjun', avatarUrl: PREVIEW_JAIL_AVATAR_URL, colorSeed: 0 },
+  crime: "he said '5 mins' while still at home", caseLabel: 'Late to biryani',
+  startedAt: Date.now(), sentenceMs: 60 * 60 * 1000, released: false,
+  notes: [], roses: [], paperBalls: 0, hugs: 0, barTaps: 0, reactions: [], emotes: [],
+});
 
 const MAX_NOTES = 40;
 const MAX_REACTIONS = 30;
@@ -68,33 +79,9 @@ const MAX_EMOTES = 12;
 const newId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-function createDefaultJailSession(): JailSession {
-  return {
-    id: "default-vignesh-jail",
-    prisoner: {
-      id: "vignesh",
-      name: "Vignesh",
-      username: "vignesh",
-      colorSeed: 1,
-    },
-    crime: "Ruined the Goa trip",
-    caseLabel: "Court #42",
-    // Keep the default scene out of the fresh-sentencing animation.
-    startedAt: Date.now() - 10_000,
-    sentenceMs: DEFAULT_JAIL_SENTENCE_MS,
-    released: false,
-    notes: [],
-    roses: [],
-    paperBalls: 0,
-    hugs: 0,
-    barTaps: 0,
-    reactions: [],
-    emotes: [],
-  };
-}
-
 interface JailStore {
   session: JailSession | null;
+  syncCase: (session: JailSession | null) => void;
   sentence: (prisoner: JailPrisoner, crime: string, caseLabel: string) => void;
   addNote: (text: string, by: string) => void;
   addRose: (by: string) => void;
@@ -121,10 +108,13 @@ function mutateSession(
 
 export const useJailStore = create<JailStore>()(
   persist(
-    (set) => ({
-      session: createDefaultJailSession(),
+    (set, get) => ({
+      session: createPreviewJail(),
+      syncCase: (session) => set((state) => ({ session: session && state.session?.id === session.id ? { ...state.session, ...session, notes: state.session.notes, roses: state.session.roses, reactions: state.session.reactions, emotes: state.session.emotes, paperBalls: state.session.paperBalls, hugs: state.session.hugs, barTaps: state.session.barTaps } : session || (state.session?.preview ? state.session : createPreviewJail()) })),
 
       sentence: (prisoner, crime, caseLabel) => {
+        const current = get().session;
+        if (current?.circleId && Date.now() < current.startedAt + current.sentenceMs) return;
         set({
           session: {
             id: newId(),
@@ -192,25 +182,25 @@ export const useJailStore = create<JailStore>()(
 
       shortenSentence: (remainingMs) =>
         mutateSession(set, (session) => ({
-          startedAt: Date.now() - (session.sentenceMs - remainingMs),
+          startedAt: session.circleId || session.preview ? session.startedAt : Date.now() - (session.sentenceMs - remainingMs),
         })),
 
       markReleased: () =>
         set((state) =>
-          state.session ? { session: { ...state.session, released: true } } : {},
+          state.session && !state.session.preview && (!state.session.circleId || Date.now() >= state.session.startedAt + state.session.sentenceMs) ? { session: { ...state.session, released: true } } : {},
         ),
 
-      clear: () => set({ session: createDefaultJailSession() }),
+      clear: () => set((state) => state.session?.circleId && Date.now() < state.session.startedAt + state.session.sentenceMs ? {} : { session: createPreviewJail() }),
     }),
     {
       name: "dare-circle-jail",
       storage: createJSONStorage(() => localStorage),
-      version: 2,
+      version: 6,
       migrate: (persistedState) => {
         const state = persistedState as Partial<JailStore>;
         return {
           ...state,
-          session: state.session || createDefaultJailSession(),
+          session: state.session?.circleId ? state.session : createPreviewJail(),
         };
       },
     },

@@ -13,8 +13,11 @@ import {
   useImperativeHandle,
   forwardRef,
   memo,
+  type CSSProperties,
   type PointerEvent,
 } from "react";
+import { createPortal } from "react-dom";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
 import {
   Heart,
   MessageCircle,
@@ -45,6 +48,7 @@ import {
   AlignCenter,
   ChevronDown,
   ArrowRight,
+  ArrowUpRight,
   SlidersHorizontal,
   Target,
   Trophy,
@@ -59,7 +63,11 @@ import {
   Info,
 } from "lucide-react";
 import { Avatar } from "../ui/Avatar";
+import { AddPostToMemorySheet } from "../circles/AddPostToMemorySheet";
 import { LikeTapBadge } from "../ui/LikeTapBadge";
+import { FeedLikeRanking, type FeedLikeRankingEntry } from "../ui/FeedLikeRanking";
+import { FeedDaresCarousel, FeedPlayCarousel, type FeedDareRailItem, type FeedPlayRailItem } from "../ui/FeedInterludeRails";
+import { GroupPulse, type GroupActivityTarget } from "./GroupPulse";
 import { CommentSection, type CommentItem } from "../ui/CommentSection";
 import { useMessagingStore } from "../../stores/useMessagingStore";
 import { usePostsStore, type FeedPost } from "../../stores/usePostsStore";
@@ -96,18 +104,32 @@ import {
   type PromisePost,
   type RumourPost,
 } from "../../stores/useDramaStore";
-import { useVerdictsStore } from "../../stores/useVerdictsStore";
-import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
+// Legacy helpers stay local temporarily for style cleanup; Feed no longer
+// requests or renders standalone Verdict content.
 import type { VerdictChoice, VerdictDTO } from "../../types/verdict";
+import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
 import { commentLikePersistence } from "../../utils/commentLikePersistence";
-import { createFeedLikeFeedback, feedHeartColor, likeDanceVariant, LIKE_DANCE_INTERVAL } from "../../utils/feedLikeEffects";
+import { feedHeartColor, likeDanceVariant, LIKE_DANCE_INTERVAL, MAX_FEED_LIKE_TAPS } from "../../utils/feedLikeEffects";
 import { StoryViewer } from "../app/StoryViewer";
+import { revealCardSource } from "@/lib/sourceNavigation";
+import { SourceCardPicker, type SourceCardInput } from "../ui/SourceCardPicker";
+import { FeedPostInteractionSheet } from "../ui/FeedPostInteractionSheet";
+import { FeedPreviewSocialSheet, type FeedPreviewSocialKind } from "../ui/FeedPreviewSocialSheet";
+import "./feed-social-modal.css";
+import { setCardSource, captureSourceThumbnail, type CardSourceTarget, type SourceCardKind } from "@/lib/cardSource";
+import { encoreStory, streetFoodPost } from "@/lib/playPreviewOrigins";
+import { apiFetch } from "@/lib/apiClient";
+import { setChatSource } from "@/lib/chatContext";
+import { getActiveCircleId } from "@/lib/circleContext";
 import { CommunityChallengePreviewScreen } from "./CommunityChallengePreviewScreen";
+import { MainScreen, type MainScreenView } from "./MainScreen";
 import { ChallengeHubScreen } from "./ChallengeHubScreen";
 import { DareEventsScreen } from "./DareEventsScreen";
+import { CantSleepRoomScreen } from "./CantSleepRoomScreen";
 import { RoastJailScreen } from "./RoastJailScreen";
 import { FriendshipCourtScreen } from "./FriendshipCourtScreen";
 import { useCirclesStore } from "@/stores/useCirclesStore";
+import { useFriendsHighlightsStore } from "@/stores/useFriendsHighlightsStore";
 import { CircleJailScreen } from "./CircleJailScreen";
 import {
   COMMUNITY_CHALLENGES,
@@ -144,13 +166,7 @@ import {
 // Types
 // ---------------------------------------------------------------------------
 
-interface UserLikeEntry {
-  userId: string;
-  name: string;
-  username: string;
-  avatar: string;
-  tapCount: number;
-}
+type UserLikeEntry = FeedLikeRankingEntry;
 
 interface HeartBurst {
   id: number;
@@ -166,6 +182,20 @@ interface HeartBurst {
 const DOUBLE_TAP_DELAY = 320;
 const BURST_LIFETIME = 950;
 const LIKE_MILESTONE_CELEBRATION_MS = 8_200;
+
+function LikeLimitPopup({ onClose }: { onClose: () => void }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm" role="presentation" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="like-limit-title" className="w-full max-w-sm rounded-[28px] border border-[#facc15]/30 bg-[#101713] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.55)]" onClick={(event) => event.stopPropagation()}>
+        <span className="text-5xl" aria-hidden="true">🏆</span>
+        <h2 id="like-limit-title" className="mt-4 text-2xl font-black text-white">You reached the end of liking!</h2>
+        <p className="mt-3 text-sm leading-6 text-white/70">50,000 likes on one post. Your dedication is legendary. Your unemployment status? Deeply suspicious. Please go touch some grass. 💚</p>
+        <button type="button" onClick={onClose} className="mt-6 w-full rounded-2xl bg-[#facc15] px-5 py-3 font-black text-[#101713]">Accept my trophy</button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
 const LIKE_PREVIEW_BATCH_SIZE = 12;
 const HEART_SIZES = [52, 68, 44, 60, 56];
 const LIKE_MILESTONE_HEARTS = Array.from({ length: 28 }, (_, index) => ({
@@ -192,15 +222,6 @@ const totalLikes = (post: FeedPost) => {
 
 const getLikesByUser = (post?: FeedPost | null) => post?.likesByUser || {};
 
-const totalLikeTaps = (post: FeedPost) =>
-  Object.values(getLikesByUser(post)).reduce(
-    (sum, entry) => sum + entry.tapCount,
-    0,
-  );
-
-const iLiked = (post: FeedPost, currentUserId: string) =>
-  (getLikesByUser(post)[currentUserId]?.tapCount ?? 0) > 0;
-
 const formatNumber = (n: number | undefined) =>
   n === undefined || n === 0
     ? "0"
@@ -212,22 +233,22 @@ const stripAtSymbol = (username?: string) =>
   (username || "unknown").replace(/^@/, "");
 
 const getLikeEntryName = (entry: UserLikeEntry) =>
-  stripAtSymbol(entry.username).trim() || entry.name?.trim() || "Someone";
+  entry.name?.trim() || entry.username?.replace(/^@/, "").trim() || "Someone";
 
 const isDisplayableLikeEntry = (entry: UserLikeEntry) => {
   const name = entry.name?.trim().toLowerCase();
-  const username = stripAtSymbol(entry.username).trim().toLowerCase();
+  const username = entry.username?.replace(/^@/, "").trim().toLowerCase();
 
   return (
     entry.tapCount > 0 &&
     Boolean(entry.userId) &&
     Boolean(name || username) &&
     !["anonymous", "unknown", "someone"].includes(name || "") &&
-    !["anonymous", "unknown", "someone"].includes(username)
+    !["anonymous", "unknown", "someone"].includes(username || "")
   );
 };
 
-const getTopLikeTapper = (
+const rankPostLikes = (
   post: FeedPost,
   optimisticLike?: UserLikeEntry,
 ) => {
@@ -239,6 +260,7 @@ const getTopLikeTapper = (
     ? {
         ...persistedOptimisticUserLike,
         ...optimisticLike,
+        avatar: optimisticLike.avatar || persistedOptimisticUserLike?.avatar || "",
         tapCount: Math.max(
           optimisticLike.tapCount,
           persistedOptimisticUserLike?.tapCount || 0,
@@ -254,7 +276,7 @@ const getTopLikeTapper = (
 
   return Object.values(likesByUser)
     .filter(isDisplayableLikeEntry)
-    .sort((a, b) => b.tapCount - a.tapCount)[0];
+    .sort((a, b) => b.tapCount - a.tapCount || a.userId.localeCompare(b.userId));
 };
 
 const getNumericPostMeta = (post: FeedPost, keys: string[]) => {
@@ -276,6 +298,27 @@ const getNumericPostMeta = (post: FeedPost, keys: string[]) => {
 
 const getPostSparkParts = (post: FeedPost) =>
   [
+    {
+      label: "dares",
+      singular: "dare",
+      tone: "text-[#fb625b]",
+      count: getNumericPostMeta(post, [
+        "startedDares",
+        "started_dares",
+        "daresStarted",
+        "dares_started",
+        "dareCount",
+        "dare_count",
+        "daresCount",
+        "dares_count",
+      ]),
+    },
+    {
+      label: "truths",
+      singular: "truth",
+      tone: "text-[#86efac]",
+      count: getNumericPostMeta(post, ["startedTruths"]),
+    },
     {
       label: "predictions",
       singular: "prediction",
@@ -308,7 +351,20 @@ const getPostSparkParts = (post: FeedPost) =>
         "rumors_count",
       ]),
     },
-  ];
+    { label: "deals", singular: "deal", tone: "text-[#7dd3fc]", count: getNumericPostMeta(post, ["startedDeals"]) },
+    { label: "promises", singular: "promise", tone: "text-[#c4b5fd]", count: getNumericPostMeta(post, ["startedPromises"]) },
+    { label: "custom cards", singular: "custom card", tone: "text-[#facc15]", count: getNumericPostMeta(post, ["startedCustoms"]) },
+  ].filter((part) => part.count > 0);
+
+type PostGeneratedCounts = {
+  startedDares: number;
+  startedTruths: number;
+  startedPredictions: number;
+  startedRumours: number;
+  startedPromises: number;
+  startedDeals: number;
+  startedCustoms: number;
+};
 
 const getFeedPostCaption = (post: FeedPost) => {
   const postData = post as FeedPost & Record<string, unknown>;
@@ -361,16 +417,43 @@ type FeedStickmanProps = {
   animate?: boolean;
 };
 
+const FEED_STORY_RING_COLORS = ['#4ade80', '#38bdf8', '#fb7185', '#facc15', '#c084fc'];
+function feedStoryRingColor(authorId: string) {
+  const hash = Array.from(authorId).reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 0);
+  return FEED_STORY_RING_COLORS[hash % FEED_STORY_RING_COLORS.length];
+}
+
 const TEMP_FEED_STICKMEN = [
-  { label: "mock 01", accent: "#4ade80", placement: "bottom" as const },
-  { label: "mock 02", accent: "#38bdf8", placement: "top" as const },
-  { label: "mock 03", accent: "#fb7185", placement: "bottom" as const },
-  { label: "mock 04", accent: "#facc15", placement: "top" as const },
-  { label: "mock 05", accent: "#c084fc", placement: "bottom" as const },
-  { label: "mock 06", accent: "#4ade80", placement: "top" as const },
-  { label: "mock 07", accent: "#38bdf8", placement: "bottom" as const },
-  { label: "mock 08", accent: "#fb7185", placement: "top" as const },
+  { label: encoreStory.author, avatar: "maya", caption: "On my way to meet the crew. Arjun swears I'll be last 😅", accent: "#4ade80", placement: "bottom" as const },
+  { label: "Arjun", avatar: "arjun", caption: "First badminton game in months. Loser owes chai.", accent: "#38bdf8", placement: "top" as const },
+  { label: "Priya", avatar: "priya", caption: "Dev said he'd be here by 5. It's 5:18.", accent: "#fb7185", placement: "bottom" as const },
+  { label: "Dev", avatar: "dev", caption: "Train in 4 minutes. Rain has other plans.", accent: "#facc15", placement: "top" as const },
+  { label: "Isha", avatar: "isha", caption: "I promised one perfectly round roti tonight. Close enough?", accent: "#c084fc", placement: "bottom" as const },
+  { label: "Leo", avatar: "leo", caption: "Arjun said he's paying for everyone's chaat tonight 👀", accent: "#4ade80", placement: "top" as const },
 ];
+
+const FEED_SAMPLE_AVATARS: Record<string, string> = {
+  Maya: "/images/feed-avatars/maya.webp",
+  Arjun: "/images/feed-avatars/arjun.webp",
+  Priya: "/images/feed-avatars/priya.webp",
+  Dev: "/images/feed-avatars/dev.webp",
+  Isha: "/images/feed-avatars/isha.webp",
+  Leo: "/images/feed-avatars/leo.webp",
+  Riya: "/images/feed-avatars/riya.webp",
+  Kabir: "/images/feed-avatars/kabir.webp",
+};
+
+const SAMPLE_RAIL_STORIES: StoryDTO[] = TEMP_FEED_STICKMEN.map((person) => ({
+  id: `sample-story-${person.avatar}`,
+  author: { id: `sample-${person.avatar}`, username: person.avatar, displayName: person.label, avatar: FEED_SAMPLE_AVATARS[person.label] },
+  media: { type: "image", url: `/images/story-preview/${person.avatar}.webp?v=${person.avatar === "dev" ? 6 : person.avatar === "leo" ? 6 : 4}` },
+  storyType: "personal",
+  caption: person.caption,
+  createdAt: encoreStory.createdAt,
+  expiresAt: "2099-01-01T00:00:00Z",
+  viewCount: 0,
+  hasViewed: false,
+}));
 
 function FeedStickman({
   label,
@@ -382,24 +465,12 @@ function FeedStickman({
   const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
   const avatarSrc = typeof avatar === "string" ? avatar.trim() : "";
   const showAvatar = Boolean(avatarSrc) && avatarSrc !== failedAvatarSrc;
-  const motionVariant = Array.from(label).reduce(
-    (sum, character) => sum + character.charCodeAt(0),
-    0,
-  ) % 4;
-
+  const motionVariant = Array.from(label).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4;
   return (
-    <div
-      className={`feed-stickman chat-stickman-motion feed-stickman-${placement}`}
-      data-animated={animate}
-      data-hand-motion={motionVariant}
-      aria-hidden="true"
-    >
-      <div
-        className="chat-stickman-head flex items-center justify-center overflow-hidden rounded-full border-2 bg-[#101611] text-[13px] font-black text-white"
-        style={{ borderColor: accent, width: "80px", height: "80px" }}
-      >
+    <div className={`feed-stickman chat-stickman-motion feed-stickman-${placement}`} data-animated={animate} data-hand-motion={motionVariant} aria-hidden="true">
+      <div className="chat-stickman-head flex items-center justify-center overflow-hidden rounded-full border-2 bg-[#101611] text-[13px] font-black text-white" style={{ borderColor: accent, width: "84px", height: "84px", "--feed-story-accent": accent } as CSSProperties}>
         {showAvatar ? (
-          <img src={avatarSrc} alt="" className="h-full w-full object-cover" onError={() => setFailedAvatarSrc(avatarSrc)} />
+          <img src={avatarSrc} alt="" className="h-full w-full object-cover" decoding="async" onError={() => setFailedAvatarSrc(avatarSrc)} />
         ) : (
           <span className="chat-stickman-face" />
         )}
@@ -501,25 +572,11 @@ function HeartBurstLayer({ bursts, color }: { bursts: HeartBurst[]; color: strin
               height: size,
             }}
           >
-            <div
-              style={{
-                position: "absolute",
-                inset: -size * 0.6,
-                borderRadius: "50%",
-                background: `radial-gradient(circle, ${color}60 0%, transparent 68%)`,
-                animation: `hbGlow ${BURST_LIFETIME}ms ease-out forwards`,
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                inset: -4,
-                borderRadius: "50%",
-                border: `2px solid ${color}80`,
-                transition: "border-color 650ms ease",
-                animation: `hbRing ${BURST_LIFETIME * 0.75}ms ease-out forwards`,
-              }}
-            />
+            {/* Radial glow and ring paused; keep the floating heart visible. */}
+            {/*
+              <div style={{ position: "absolute", inset: -size * 0.6, borderRadius: "50%", background: `radial-gradient(circle, ${color}60 0%, transparent 68%)`, animation: `hbGlow ${BURST_LIFETIME}ms ease-out forwards` }} />
+              <div style={{ position: "absolute", inset: -4, borderRadius: "50%", border: `2px solid ${color}80`, transition: "border-color 650ms ease", animation: `hbRing ${BURST_LIFETIME * 0.75}ms ease-out forwards` }} />
+            */}
             <div
               style={{
                 animation: `hbFloat ${BURST_LIFETIME}ms cubic-bezier(0.22, 1, 0.36, 1) forwards`,
@@ -552,47 +609,51 @@ function HeartBurstLayer({ bursts, color }: { bursts: HeartBurst[]; color: strin
 // PostSkeleton — shimmer placeholder while posts load
 // ---------------------------------------------------------------------------
 
-function PostSkeleton() {
+function PostSkeleton({ variation = 0 }: { variation?: number }) {
+  const hasCaption = variation !== 1;
+  const isPortrait = variation !== 2;
+
   return (
-    <div className="feed-post-skeleton relative overflow-hidden rounded-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(15,22,18,0.97),rgba(6,9,8,0.99))] shadow-[0_22px_62px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.05)] animate-pulse">
-      <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.68),rgba(14,165,233,0.38),rgba(74,222,128,0))]" />
-      {/* Header skeleton */}
-      <div className="flex items-center gap-3 px-3 pt-3 pb-2">
-        <div className="h-[42px] w-[42px] rounded-full bg-[#1a2a1a]/60 ring-2 ring-[#4ade80]/20" />
-        <div className="min-w-0 flex-1">
-          <div className="h-4 w-28 bg-[#1a2a1a]/60 rounded mb-1.5" />
-          <div className="h-3 w-20 bg-[#1a2a1a]/50 rounded" />
+    <article
+      className={`feed-post-skeleton feed-post-skeleton--${variation} relative overflow-hidden`}
+      role="status"
+      aria-label="Loading post"
+      aria-busy="true"
+    >
+      <div className="feed-skeleton-shimmer" aria-hidden="true" />
+      {/* Mirrors a post header: author avatar, identity, time, and options control. */}
+      <div className="feed-skeleton-header">
+        <div className="feed-skeleton-avatar feed-skeleton-block" />
+        <div className="feed-skeleton-author">
+          <div className="feed-skeleton-block feed-skeleton-name" />
+          <div className="feed-skeleton-block feed-skeleton-time" />
+        </div>
+        <div className="feed-skeleton-menu" aria-hidden="true"><i /><i /><i /></div>
+      </div>
+      {/* The image area stays in the same visual place as Dare post media. */}
+      <div className={`feed-skeleton-media ${isPortrait ? "feed-skeleton-media--portrait" : "feed-skeleton-media--landscape"}`}>
+        <div className="feed-skeleton-media-orb" aria-hidden="true" />
+        <div className="feed-skeleton-media-horizon" aria-hidden="true" />
+      </div>
+      {/* Mirrors the caption row with its two compact social actions. */}
+      <div className="feed-skeleton-caption">
+        {hasCaption && (
+          <div className="feed-skeleton-copy">
+            <div className="feed-skeleton-block feed-skeleton-line feed-skeleton-line--primary" />
+            <div className="feed-skeleton-block feed-skeleton-line feed-skeleton-line--secondary" />
+          </div>
+        )}
+        <div className="feed-skeleton-actions" aria-hidden="true">
+          <span className="feed-skeleton-action feed-skeleton-block" />
+          <span className="feed-skeleton-action feed-skeleton-block" />
         </div>
       </div>
-      {/* Media skeleton */}
-      <div className="px-1">
-        <div
-          className="w-full bg-[#0a120a]/80 rounded-3xl"
-          style={{ height: "525px" }}
-        />
-      </div>
-      {/* Actions skeleton */}
-      <div className="px-3 pt-3">
-        <div className="flex items-center justify-between gap-2 rounded-[22px] border border-white/8 bg-[linear-gradient(180deg,rgba(21,27,21,0.92),rgba(10,14,10,0.96))] px-4 py-3">
-          <div className="h-[42px] flex-1 bg-[#1a2a1a]/50 rounded-full" />
-          <div className="h-[42px] flex-1 bg-[#1a2a1a]/50 rounded-full" />
-          <div className="h-[42px] w-[42px] bg-[#1a2a1a]/50 rounded-full" />
-        </div>
-      </div>
-      {/* Caption skeleton */}
-      <div className="px-4 pt-3 pb-5">
-        <div className="h-4 w-3/4 bg-[#1a2a1a]/60 rounded mb-2" />
-        <div className="h-3 w-24 bg-[#1a2a1a]/50 rounded" />
-      </div>
-    </div>
+    </article>
   );
 }
 
 const COMMUNITY_RAIL_REPEAT_EVERY = 12;
-const SOCIAL_DARES_RAIL_FIRST_INSERT_AFTER = 3;
-const TRUTHS_RAIL_FIRST_INSERT_AFTER = 6;
 const COMMUNITY_RAIL_FIRST_INSERT_AFTER = 9;
-const SOCIAL_CONTENT_RAIL_REPEAT_EVERY = 12;
 const VERDICT_CARD_FIRST_INSERT_AFTER = 4;
 const VERDICT_CARD_REPEAT_EVERY = 5;
 
@@ -666,9 +727,7 @@ function CommunityDareFeedRail({
       className="feed-editorial-rail relative overflow-hidden rounded-[28px] border border-white/8 bg-[linear-gradient(180deg,rgba(17,23,18,0.94),rgba(7,10,8,0.98))] py-3 shadow-[0_16px_38px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.055)]"
     >
       <style>{`
-        .community-feed-rail::-webkit-scrollbar {
-          display: none;
-        }
+        .community-feed-rail::-webkit-scrollbar { display:none; }
       `}</style>
       <div className="pointer-events-none absolute inset-x-5 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.16),transparent)]" />
       <div className="mb-3 flex items-center justify-between gap-3 px-4">
@@ -1943,6 +2002,9 @@ function PostActionSheet({
   onTruth,
   onPrediction,
   onRumour,
+  onAddToFriendsHighlights,
+  onAddToMemory,
+  onMakeCard,
   onDelete,
   onNavigateToProfile,
 }: {
@@ -1964,6 +2026,9 @@ function PostActionSheet({
   }) => void;
   onPrediction?: () => void;
   onRumour?: () => void;
+  onAddToFriendsHighlights?: () => void;
+  onAddToMemory?: () => void;
+  onMakeCard?: () => void;
   onDelete?: () => void | Promise<void>;
   onNavigateToProfile?: (userId: string) => void;
 }) {
@@ -2032,6 +2097,7 @@ function PostActionSheet({
   ];
 
   const section2 = [
+    ...(onMakeCard ? [{ icon: <Sparkles size={18} />, label: "Make a card", color: "#e4e4e7", bg: "rgba(255,255,255,.06)", warning: false, action: () => { onMakeCard(); dismiss(); } }] : []),
     {
       icon: <Bookmark size={18} />,
       label: "Save",
@@ -2040,6 +2106,25 @@ function PostActionSheet({
       warning: false,
       action: dismiss,
     },
+    {
+      icon: <Sparkles size={18} />,
+      label: "Add to Friends Highlights",
+      color: "#a9df8d",
+      bg: "rgba(169,223,141,0.13)",
+      warning: false,
+      action: () => {
+        onAddToFriendsHighlights?.();
+        dismiss();
+      },
+    },
+    ...(onAddToMemory ? [{
+      icon: <ImagePlus size={18} />,
+      label: "Add to memory",
+      color: "#a7edce",
+      bg: "rgba(167,237,206,.13)",
+      warning: false,
+      action: () => { onAddToMemory(); dismiss(); },
+    }] : []),
     {
       icon: <EyeOff size={18} />,
       label: "Hide post",
@@ -2079,7 +2164,7 @@ function PostActionSheet({
 
   if (isOwn) {
     section2.splice(
-      3,
+      4,
       2,
       {
         icon: <Trash2 size={18} />,
@@ -2497,10 +2582,9 @@ function HorizontalCarouselMedia({ urls }: { urls: string[] }) {
   const mediaRef = useRef<HTMLDivElement>(null);
   const n = urls.length;
   const isCarousel = n > 1;
-  const cardHeight = 525;
-  const sidePeek = 10;
-  const gap = 12;
-  const cardOverlap = 6;
+  const sidePeek = 28;
+  const gap = 8;
+  const cardOverlap = 0;
 
   const goTo = useCallback(
     (next: number) => {
@@ -2542,10 +2626,10 @@ function HorizontalCarouselMedia({ urls }: { urls: string[] }) {
   }, [cardOverlap, gap, isCarousel, n]);
 
   return (
-    <div className="relative w-full select-none" style={{ height: `${cardHeight}px` }}>
+    <div className="relative w-full select-none" style={{ height: "min(112vw, 470px)" }}>
       <div
         ref={mediaRef}
-        className="flex h-full w-full gap-3 overflow-x-auto scrollbar-hide"
+        className="flex h-full w-full gap-2 overflow-x-auto scrollbar-hide"
         style={{
           paddingLeft: 0,
           paddingRight: isCarousel ? `${sidePeek}px` : 0,
@@ -2562,9 +2646,9 @@ function HorizontalCarouselMedia({ urls }: { urls: string[] }) {
           <div
             key={i}
             data-carousel-slide
-            className="relative h-full shrink-0 overflow-hidden rounded-[28px] border border-white/[0.08]"
+            className="relative h-full shrink-0 overflow-hidden rounded-[22px]"
             style={{
-              width: isCarousel ? `calc(100% - ${sidePeek}px)` : "100%",
+              width: "100%",
               marginLeft: isCarousel && i > 0 ? `-${cardOverlap}px` : 0,
               scrollSnapAlign: isCarousel ? "start" : "none",
               scrollSnapStop: "normal",
@@ -2616,7 +2700,7 @@ function HorizontalCarouselMedia({ urls }: { urls: string[] }) {
           >
             <ChevronRight size={18} strokeWidth={2.5} />
           </button>
-          <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1.5 backdrop-blur-md">
             {urls.map((_, i) => (
               <div
                 key={i}
@@ -2992,6 +3076,8 @@ const PostMedia = memo(
       post: FeedPost;
       onLike: (postId: string) => void;
       heartColor: string;
+      viewerLikeCount: number;
+      viewerId: string;
       topLikeTapper?: UserLikeEntry;
       topLikeBadgeSide?: "left" | "right";
       onOpenLikes?: () => void;
@@ -3001,6 +3087,8 @@ const PostMedia = memo(
       post,
       onLike,
       heartColor,
+      viewerLikeCount,
+      viewerId,
       topLikeTapper,
       topLikeBadgeSide = "left",
       onOpenLikes,
@@ -3059,7 +3147,6 @@ const PostMedia = memo(
       }, BURST_LIFETIME + 100);
     }, []);
 
-    // Keep feedback inside the user gesture so mobile audio can unlock.
     const fireLike = useCallback(() => {
       onLike(post.id);
     }, [onLike, post.id]);
@@ -3155,12 +3242,20 @@ const PostMedia = memo(
       pointerStartRef.current = null;
     }, []);
 
-    const topLikeBadge = topLikeTapper ? (
+    const isLiking = bursts.length > 0;
+    const showLeadingFriend = !isLiking && topLikeTapper
+      && topLikeTapper.userId !== viewerId
+      && topLikeTapper.tapCount > viewerLikeCount;
+    const leadingFriend = showLeadingFriend ? topLikeTapper : undefined;
+    const topLikeBadge = (isLiking || topLikeTapper) ? (
       <LikeTapBadge
-        count={topLikeTapper.tapCount}
-        actorId={topLikeTapper.userId}
-        actorName={getLikeEntryName(topLikeTapper)}
+        count={leadingFriend?.tapCount ?? viewerLikeCount}
+        actorId={leadingFriend?.userId ?? viewerId}
+        actorName={leadingFriend ? getLikeEntryName(leadingFriend) : "You"}
+        actorAvatar={leadingFriend?.avatar}
         color={heartColor}
+        isLiking={isLiking}
+        viewerLikeCount={viewerLikeCount}
         side={topLikeBadgeSide}
         onOpen={onOpenLikes}
       />
@@ -3275,8 +3370,12 @@ const PostMedia = memo(
     return (
       previous.onLike === next.onLike &&
       previous.heartColor === next.heartColor &&
+      previous.viewerLikeCount === next.viewerLikeCount &&
+      previous.viewerId === next.viewerId &&
       previous.post.id === next.post.id &&
       previous.topLikeTapper?.userId === next.topLikeTapper?.userId &&
+      previous.topLikeTapper?.name === next.topLikeTapper?.name &&
+      previous.topLikeTapper?.username === next.topLikeTapper?.username &&
       previous.topLikeTapper?.avatar === next.topLikeTapper?.avatar &&
       previous.topLikeTapper?.tapCount === next.topLikeTapper?.tapCount &&
       previous.topLikeBadgeSide === next.topLikeBadgeSide &&
@@ -3294,6 +3393,140 @@ const PostMedia = memo(
 // ---------------------------------------------------------------------------
 // Main FeedScreen
 // ---------------------------------------------------------------------------
+
+const FEED_PHOTO_PREVIEWS = [
+  { id: "preview-toast", name: "Riya", caption: "We went for chai at 2 a.m. and somehow stayed until sunrise.", images: ["/images/moments-previews/late-night-chai.webp"], taps: 14, generated: { startedDares: 0, startedPredictions: 1, startedRumours: 0 } },
+  { id: streetFoodPost.id, name: streetFoodPost.author, caption: streetFoodPost.body, images: [streetFoodPost.thumbnail, "/images/moments-previews/street-food-walk.webp"], taps: 23, generated: { startedDares: 1, startedPredictions: 2, startedRumours: 0 } },
+  { id: "preview-rooftop", name: "Dev", caption: "I pulled one card and somehow started a full group argument.", images: ["/images/moments-previews/game-night.webp", "/images/moments-previews/game-night-reaction.webp"], taps: 8, generated: { startedDares: 0, startedPredictions: 1, startedRumours: 2 } },
+  { id: "preview-cake", name: "Priya", caption: "He said no surprises this year. We lasted about five minutes.", images: ["/images/moments-previews/birthday-surprise.webp"], taps: 12, generated: { startedDares: 2, startedPredictions: 0, startedRumours: 1 } },
+  { id: "preview-venue", name: "Kabir", caption: "Got there with two minutes left and made everyone stop for this photo.", images: ["/images/moments-previews/venue-arrival.webp"], taps: 6, generated: { startedDares: 0, startedPredictions: 1, startedRumours: 0 } },
+  { id: "preview-dance", name: "Maya", caption: "We had no idea what the steps were, but nobody sat down.", images: ["/images/moments-previews/house-party-dance.webp"], taps: 19, generated: { startedDares: 1, startedPredictions: 2, startedRumours: 1 } },
+  { id: "preview-night", name: "Maya", caption: "Mira said she'd book Goa tickets tonight, so obviously we all needed to be there.", images: ["/images/moments-previews/rooftop-selfie.webp"], taps: 17, generated: { startedDares: 2, startedPredictions: 3, startedRumours: 3 }, linkedPlay: { prompt: "Will Mira book our Goa tickets tonight?" } },
+  { id: "preview-rooftop-two", name: "Dev", caption: "Last photo before we went downstairs. We were still laughing in the lift.", images: ["/images/moments-previews/rooftop-laugh.webp"], taps: 11, generated: { startedDares: 1, startedPredictions: 1, startedRumours: 2 } },
+] as const;
+
+function FeedPhotoPreview({
+  preview,
+  index,
+  viewer,
+  onOpenLinkedPlay,
+}: {
+  preview: (typeof FEED_PHOTO_PREVIEWS)[number];
+  index: number;
+  viewer: { userId: string; name: string; username: string; avatar: string };
+  onOpenLinkedPlay: () => void;
+}) {
+  const [taps, setTaps] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [showSampleSheet, setShowSampleSheet] = useState(false);
+  const [socialSheet, setSocialSheet] = useState<FeedPreviewSocialKind | null>(null);
+  const [showSampleHint, setShowSampleHint] = useState(false);
+  const [likeMilestone, setLikeMilestone] = useState<number | null>(null);
+  const [showLikeLimit, setShowLikeLimit] = useState(false);
+  const tapsRef = useRef(0);
+  const milestoneTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (milestoneTimerRef.current !== null) window.clearTimeout(milestoneTimerRef.current);
+  }, []);
+  const author = { name: preview.name, username: preview.name.toLowerCase(), avatar: FEED_SAMPLE_AVATARS[preview.name] };
+  const sampleLikers = ["Dev", "Priya", "Maya", "Arjun"].filter((name) => name !== preview.name).slice(0, 3);
+  const likesByUser: FeedPost["likesByUser"] = Object.fromEntries(
+    sampleLikers.map((name, rank) => {
+      const username = name.toLowerCase();
+      const userId = `sample-liker-${username}`;
+      return [userId, {
+        userId,
+        name,
+        username,
+        avatar: FEED_SAMPLE_AVATARS[name],
+        tapCount: Math.max(1, Math.round(preview.taps * [1, .58, .32][rank])),
+      }];
+    }),
+  );
+  if (taps > 0) likesByUser[viewer.userId] = { ...viewer, tapCount: taps };
+  const post: FeedPost = {
+    id: preview.id,
+    author,
+    content: preview.caption,
+    media: { type: "image", url: preview.images[0] },
+    media_urls: preview.images.length > 1 ? [...preview.images] : undefined,
+    stats: { views: 0 },
+    likesByUser,
+    comments: [],
+    comments_count: 0,
+    likes_count: Object.keys(likesByUser).length,
+    timestamp: new Date().toISOString(),
+  };
+  const rankedLikes = rankPostLikes(post);
+  const color = feedHeartColor(taps);
+  const onLike = () => {
+    if (tapsRef.current >= MAX_FEED_LIKE_TAPS) return;
+    const next = ++tapsRef.current;
+    setTaps(next);
+    if (next % LIKE_DANCE_INTERVAL === 0) {
+      setLikeMilestone(next);
+      if (milestoneTimerRef.current !== null) window.clearTimeout(milestoneTimerRef.current);
+      milestoneTimerRef.current = window.setTimeout(() => {
+        milestoneTimerRef.current = null;
+        setLikeMilestone(null);
+      }, LIKE_MILESTONE_CELEBRATION_MS);
+    }
+    if (next === MAX_FEED_LIKE_TAPS) setShowLikeLimit(true);
+  };
+  const sparkParts = getPostSparkParts({ ...post, ...preview.generated });
+
+  return (
+    <article id={`feed-post-${preview.id}`} className="feed-post-card feed-photo-preview relative" aria-label="Sample feed post">
+      {likeMilestone !== null && <LikeMilestoneStickman key={likeMilestone} author={author} postId={preview.id} heartColor={color} milestone={likeMilestone} />}
+      <div className="feed-post-header flex items-center gap-2.5">
+        <img data-feed-author-avatar className="feed-preview-author-avatar" src={author.avatar} alt={`${author.name}'s profile`} width={40} height={40} decoding="async" />
+        <div><h3>{author.name}</h3><p className="feed-photo-preview-meta">Sample post · Tonight</p></div>
+      </div>
+      <PostMedia
+        post={post}
+        onLike={onLike}
+        heartColor={color}
+        viewerLikeCount={taps}
+        viewerId={viewer.userId}
+        topLikeTapper={rankedLikes[0]}
+        topLikeBadgeSide={index % 2 === 0 ? "left" : "right"}
+        onOpenLikes={() => setSocialSheet("likes")}
+      />
+      <div className="feed-post-caption feed-caption-with-disclosure">
+        <div className="feed-caption-copy">
+          <p>{preview.caption}</p>
+          <button type="button" className="feed-caption-toggle" aria-label="Show cards started from this post" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}><ChevronDown size={19} /></button>
+          {expanded && <p className="feed-caption-generated">This post generated {sparkParts.map((part) => `${part.count} ${part.count === 1 ? part.singular : part.label}`).join(" · ")}</p>}
+        </div>
+        <div className="feed-caption-actions">
+          <button type="button" aria-label="Open comments" onClick={() => setSocialSheet("comments")}><MessageCircle size={19} aria-hidden="true" /></button>
+          <button type="button" aria-label="Start something fun based on this post" onClick={() => setShowSampleSheet(true)}><Wand2 size={19} /></button>
+        </div>
+      </div>
+      {"linkedPlay" in preview && preview.linkedPlay ? (
+        <button
+          type="button"
+          className="feed-preview-play-link"
+          style={{ order: 3 }}
+          onClick={onOpenLinkedPlay}
+          aria-label={`Take a side: ${preview.linkedPlay.prompt}`}
+        >
+          <span>FROM THIS MOMENT</span>
+          <strong>{preview.linkedPlay.prompt}</strong>
+          <b>Take a side <ArrowUpRight size={15} aria-hidden="true" /></b>
+        </button>
+      ) : null}
+      {showSampleHint && <p className="feed-preview-hint">Sample post · Try a live friend post to create a card.</p>}
+      {showLikeLimit && <LikeLimitPopup onClose={() => setShowLikeLimit(false)} />}
+      {socialSheet && <FeedPreviewSocialSheet kind={socialSheet} author={author.name} image={preview.images[0]} viewerAvatar={viewer.avatar} likeEntries={rankedLikes} onClose={() => setSocialSheet(null)} />}
+      {showSampleSheet && <FeedPostInteractionSheet
+        input={{ source: { kind: "post", id: preview.id, circleId: "sample" }, mediaUrl: preview.images[0], mediaType: "image", caption: preview.caption }}
+        onClose={() => setShowSampleSheet(false)}
+        onSelect={() => { setShowSampleSheet(false); setShowSampleHint(true); }}
+      />}
+    </article>
+  );
+}
 
 function FeedHeaderJailIcon() {
   return (
@@ -3324,29 +3557,42 @@ function FeedHeaderJailIcon() {
           />
         ))}
       </svg>
-      <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-white/70 shadow-[0_0_10px_rgba(255,255,255,0.42)]" />
+      <span data-feed-jail-status className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#fb625b] shadow-[0_0_10px_rgba(251,98,91,0.55)]" />
     </span>
   );
 }
 
 export function FeedScreen({
   isActive = true,
+  activeSection = "moments",
+  onActiveSectionChange,
+  dareFocusRequest,
+  dareAudience = "friends",
+  dareResetKey,
+  openCommunityHubRequestKey,
   onBack,
   onCreatePost,
   onNavigateToChat,
+  onDiscussStory,
+  onOpenGroupActivity,
   onNavigateToAlerts,
   onNavigateToSearch,
   onNavigateToDares,
   onNavigateToSocialDares,
   onNavigateToTruths,
+  onOpenLinkedPlay,
   onNavigateToCommunityDares,
   onNavigateToDareCenter,
+  onNavigateToDailyChallenge,
+  onNavigateToCircleWall,
   onNavigateToBirthdayRoom,
   onNavigateToProfile,
-  onNavigateToVerdict,
   onDareUser,
   onAskTruthUser,
   onCreatePrediction,
+  sourceTarget,
+  onSourceHandled,
+  onCreateSourceCard,
   onCreateRumour,
   onSendToDarren,
   onStoryComposerOpenChange,
@@ -3355,19 +3601,33 @@ export function FeedScreen({
   onPostOptionsOpenChange,
 }: {
   isActive?: boolean;
+  activeSection?: "moments" | "dares";
+  onActiveSectionChange?: (section: "moments" | "dares") => void;
+  dareFocusRequest?: {
+    view: MainScreenView;
+    post: TruthPost | DarePost;
+    nonce: number;
+  } | null;
+  dareAudience?: "friends" | "community";
+  dareResetKey?: number;
+  openCommunityHubRequestKey?: number;
   onBack: () => void;
   onCreatePost: () => void;
   onNavigateToChat: () => void;
+  onDiscussStory?: (draft: { id: string; authorName: string; caption: string; mediaUrl: string }) => void;
+  onOpenGroupActivity?: (target: GroupActivityTarget) => void;
   onNavigateToAlerts: () => void;
   onNavigateToSearch: () => void;
   onNavigateToDares: () => void;
   onNavigateToSocialDares: (dare?: DarePost) => void;
   onNavigateToTruths: (truth?: TruthPost) => void;
+  onOpenLinkedPlay?: () => void;
   onNavigateToCommunityDares: () => void;
   onNavigateToDareCenter: () => void;
+  onNavigateToDailyChallenge?: () => void;
+  onNavigateToCircleWall: () => void;
   onNavigateToBirthdayRoom?: () => void;
   onNavigateToProfile?: (userId: string) => void;
-  onNavigateToVerdict?: (verdictId: string) => void;
   onDareUser?: (targetUser: {
     id: string;
     name: string;
@@ -3381,6 +3641,9 @@ export function FeedScreen({
     avatar: string;
   }) => void;
   onCreatePrediction?: () => void;
+  sourceTarget?: CardSourceTarget | null;
+  onSourceHandled?: () => void;
+  onCreateSourceCard?: (kind: SourceCardKind, target?: { id: string; name: string; username: string; avatar: string }) => void;
   onCreateRumour?: () => void;
   onSendToDarren?: () => void;
   onStoryComposerOpenChange?: (isOpen: boolean) => void;
@@ -3388,13 +3651,11 @@ export function FeedScreen({
   onCommentsModalOpenChange?: (isOpen: boolean) => void;
   onPostOptionsOpenChange?: (isOpen: boolean) => void;
 }) {
+  const showcaseMode = useShowcaseMode();
+  const selectedCircleId = useCirclesStore((state) => state.activeId);
+  const [cardSourceInput, setCardSourceInput] = useState<SourceCardInput | null>(null);
+  const addFriendsHighlight = useFriendsHighlightsStore((state) => state.addHighlight);
   const { getOrCreateConversation, sendRealTimeMessage } = useMessagingStore();
-  const unreadCount = useMessagingStore((s) =>
-    s.conversations.reduce(
-      (total: number, conv: any) => total + (conv.unread_count || 0),
-      0,
-    ),
-  );
   const {
     posts,
     loading,
@@ -3433,18 +3694,6 @@ export function FeedScreen({
   const rumours = useDramaStore((s) => s.rumours);
   const promises = useDramaStore((s) => s.promises);
   const customs = useDramaStore((s) => s.customs || []);
-  const feedVerdictFriends = useVerdictsStore((s) => s.friends);
-  const feedVerdictTopics = useVerdictsStore((s) => s.topics);
-  const verdictsLoading = useVerdictsStore((s) => s.loading);
-  const verdictsLoadingMore = useVerdictsStore((s) => s.loadingMore);
-  const verdictsError = useVerdictsStore((s) => s.error);
-  const votingByVerdictId = useVerdictsStore((s) => s.votingById);
-  const loadVerdicts = useVerdictsStore((s) => s.loadVerdicts);
-  const voteVerdict = useVerdictsStore((s) => s.vote);
-  const feedVerdicts = useMemo(
-    () => mergeFeedVerdicts(feedVerdictFriends, feedVerdictTopics),
-    [feedVerdictFriends, feedVerdictTopics],
-  );
   const feedHotTakes = useMemo<FeedHotTakeItem[]>(() => {
     const items: FeedHotTakeItem[] = [
       ...truthPosts
@@ -3496,48 +3745,17 @@ export function FeedScreen({
       )
       .slice(0, 18);
   }, [customs, deals, predictions, promises, rumours, truthPosts]);
-  const predictionMentionCount = useMemo(() => {
-    if (!user?.id) return 0;
-    const viewerId = String(user.id).trim();
-    return predictions.filter(
-      (prediction) =>
-        prediction.subject.type === "friend" &&
-        String(prediction.subject.id).trim() === viewerId &&
-        !prediction.subjectThought &&
-        !prediction.verdict,
-    ).length;
-  }, [predictions, user?.id]);
   const { markAllAsRead } = useAlertStore();
   const jailSession = useJailStore((s) => s.session);
   const hasLiveJail = Boolean(jailSession && !jailSession.released);
   const [showJailEventIcon, setShowJailEventIcon] = useState(false);
+  const jailOpenedFromHeaderRef = useRef(false);
 
   useEffect(() => {
     if (!isActive || !user?.id) return;
     void loadDramaFeed(false);
   }, [isActive, user?.id]);
 
-  useEffect(() => {
-    if (
-      !isActive ||
-      !user?.id ||
-      feedVerdicts.length > 0 ||
-      verdictsLoading ||
-      verdictsLoadingMore ||
-      verdictsError
-    ) {
-      return;
-    }
-    void loadVerdicts("friends");
-  }, [
-    feedVerdicts.length,
-    isActive,
-    loadVerdicts,
-    user?.id,
-    verdictsLoading,
-    verdictsLoadingMore,
-    verdictsError,
-  ]);
 
   useEffect(() => {
     if (!hasLiveJail || !isActive) {
@@ -3585,6 +3803,7 @@ export function FeedScreen({
   );
 
   const [activeMenuPostId, setActiveMenuPostId] = useState<string | null>(null);
+  const [memoryPostId, setMemoryPostId] = useState<string | null>(null);
   const [activeMenuPost, setActiveMenuPost] = useState<FeedPost | null>(null);
   const [locallyDeletedPostIds, setLocallyDeletedPostIds] = useState<Set<string>>(
     () => new Set(),
@@ -3601,6 +3820,14 @@ export function FeedScreen({
   const [expandedSparkPostIds, setExpandedSparkPostIds] = useState<Set<string>>(
     new Set(),
   );
+  const [linkedPostCounts, setLinkedPostCounts] = useState<Record<string, { status: "loading" | "ready" | "error"; counts?: PostGeneratedCounts }>>({});
+  const loadPostGeneratedCounts = (postId: string) => {
+    if (linkedPostCounts[postId] && linkedPostCounts[postId].status !== "error") return;
+    setLinkedPostCounts((current) => ({ ...current, [postId]: { status: "loading" } }));
+    void apiFetch<PostGeneratedCounts>(`/api/posts/${encodeURIComponent(postId)}/related`, { method: "GET" })
+      .then((counts) => setLinkedPostCounts((current) => ({ ...current, [postId]: { status: "ready", counts } })))
+      .catch(() => setLinkedPostCounts((current) => ({ ...current, [postId]: { status: "error" } })));
+  };
   const [showDareCenterPrompt, setShowDareCenterPrompt] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const lastScrollYRef = useRef(0);
@@ -3612,9 +3839,9 @@ export function FeedScreen({
   const [likeMilestonePosts, setLikeMilestonePosts] = useState<Record<string, number>>(
     {},
   );
+  const [showLikeLimit, setShowLikeLimit] = useState(false);
   const likeMilestoneTimersRef = useRef<Record<string, number>>({});
   const pendingLikeMilestonesRef = useRef<Record<string, number[]>>({});
-  const likeFeedbackRef = useRef<ReturnType<typeof createFeedLikeFeedback> | null>(null);
   const [showStoryTypeSheet, setShowStoryTypeSheet] = useState(false);
   const [showStoryUploadModal, setShowStoryUploadModal] = useState(false);
   const [storyComposerStage, setStoryComposerStage] =
@@ -3663,6 +3890,9 @@ export function FeedScreen({
   const [storyPublishAudience, setStoryPublishAudience] = useState<
     "story" | "close-friends"
   >("story");
+  const [storyPollQuestion, setStoryPollQuestion] = useState("");
+  const [storyPollOne, setStoryPollOne] = useState("");
+  const [storyPollTwo, setStoryPollTwo] = useState("");
   const [storyToolbarCollapsed, setStoryToolbarCollapsed] = useState(false);
   const [isStoryMusicModalOpen, setIsStoryMusicModalOpen] = useState(false);
   const [storyMusicSearch, setStoryMusicSearch] = useState("");
@@ -3684,8 +3914,56 @@ export function FeedScreen({
     }[]
   >([]);
   const [showStoryViewerModal, setShowStoryViewerModal] = useState(false);
+  const [sampleStoryIndex, setSampleStoryIndex] = useState<number | null>(null);
   const [selectedStoryIndex, setSelectedStoryIndex] = useState(0);
+  const [linkedStoryId, setLinkedStoryId] = useState<string | null>(null);
   const [viewerStories, setViewerStories] = useState<StoryDTO[]>([]);
+  const [sourcePostToReveal, setSourcePostToReveal] = useState<string | null>(null);
+  const [sourceNavigationError, setSourceNavigationError] = useState('');
+  useEffect(() => {
+    if (!isActive || !sourceTarget || sourceTarget.circleId !== selectedCircleId) return;
+    const target = sourceTarget;
+    let cancelled = false;
+    setSourceNavigationError('');
+    void (async () => {
+      try {
+        if (target.kind === 'post' && target.id === streetFoodPost.id) {
+          if (showcaseMode) setSourcePostToReveal(target.id);
+          return;
+        }
+        if (target.kind === 'story' && target.id === encoreStory.id) {
+          const index = SAMPLE_RAIL_STORIES.findIndex(story => story.id === target.id);
+          if (showcaseMode && index >= 0) {
+            setSampleStoryIndex(index);
+            onStoryViewerOpenChange?.(true);
+          }
+          return;
+        }
+        if (target.kind === 'post') {
+          const exists = await usePostsStore.getState().loadSourcePost(target.id);
+          if (cancelled || target.circleId !== getActiveCircleId()) return;
+          if (!exists) throw new Error('This post is no longer available.');
+          setSourcePostToReveal(target.id);
+        } else if (target.kind === 'story') {
+          const story = await storyService.getSourceStory(target.id);
+          if (cancelled || target.circleId !== getActiveCircleId()) return;
+          if (!story) throw new Error('This story expired or is no longer available. Ask your friends about it.');
+          setLinkedStoryId(story.id); setViewerStories([story]); setSelectedStoryIndex(0); setViewerIsOwner(story.author.id === currentUser.userId);
+          setViewerStoryAuthorId(story.author.id); setShowStoryViewerModal(true); onStoryViewerOpenChange?.(true);
+        }
+      } catch (error) { if (!cancelled) setSourceNavigationError(error instanceof Error ? error.message : 'Could not open the original.'); }
+      finally { if (!cancelled) onSourceHandled?.(); }
+    })();
+    return () => { cancelled = true; };
+  }, [isActive, sourceTarget?.requestId, selectedCircleId, showcaseMode]);
+  useEffect(() => {
+    if (!isActive || !sourcePostToReveal) return;
+    const node = document.getElementById('feed-post-' + sourcePostToReveal);
+    if (!node) return;
+    const clean = revealCardSource(node);
+    const timer = setTimeout(() => setSourcePostToReveal(null), 2700);
+    return () => { clean(); clearTimeout(timer); };
+  }, [isActive, sourcePostToReveal, posts]);
   const [viewerIsOwner, setViewerIsOwner] = useState(false);
   const [viewerStoryAuthorId, setViewerStoryAuthorId] = useState<string | null>(
     null,
@@ -3702,6 +3980,7 @@ export function FeedScreen({
   const [showCommunityChallengeHub, setShowCommunityChallengeHub] =
     useState(false);
   const [showDareEventsScreen, setShowDareEventsScreen] = useState(false);
+  const [showCantSleepRoom, setShowCantSleepRoom] = useState(false);
   const [showRoastJailScreen, setShowRoastJailScreen] = useState(false);
   const [showFriendshipCourtScreen, setShowFriendshipCourtScreen] =
     useState(false);
@@ -3757,7 +4036,6 @@ export function FeedScreen({
   // Imperative handles to each post's PostMedia child so the heart-icon
   // button can trigger a burst inside the media without lifting burst state
   // up to this (heavy) parent component.
-  const postMediaRefs = useRef<Record<string, PostMediaHandle | null>>({});
   const storyDraftPreviewRef = useRef<HTMLDivElement | null>(null);
   const storyMediaMainRef = useRef<HTMLDivElement | null>(null);
   const storyTextLayerRef = useRef<HTMLDivElement | null>(null);
@@ -3815,8 +4093,6 @@ export function FeedScreen({
       Object.values(likeMilestoneTimersRef.current).forEach((timer) =>
         window.clearTimeout(timer),
       );
-      likeFeedbackRef.current?.dispose();
-      likeFeedbackRef.current = null;
       pendingLikeMilestonesRef.current = {};
     },
     [],
@@ -4038,8 +4314,8 @@ export function FeedScreen({
           setIsHeaderVisible(true);
         } else if (
           direction === "down" &&
-          currentScrollY >= 64 &&
-          directionalTravel >= 24
+          currentScrollY >= 112 &&
+          directionalTravel >= 72
         ) {
           setIsHeaderVisible(false);
         } else if (direction === "up" && directionalTravel >= 20) {
@@ -4137,22 +4413,14 @@ export function FeedScreen({
     [locallyDeletedPostIds, posts],
   );
 
-  const feedSocialDares = useMemo(
-    () =>
-      [...darePosts]
-        .filter((dare) => dare.state === "ACCEPTED_REAL" && dare.proof?.url)
-        .sort(
-          (a, b) => getCreatedAtMs(b.createdAt) - getCreatedAtMs(a.createdAt),
-        )
-        .slice(0, 8),
-    [darePosts],
-  );
-
   // Derive selectedPost from live store data (not a stale snapshot)
   const selectedPost = useMemo(
     () => sortedPosts.find((p) => p.id === selectedPostId) || null,
     [sortedPosts, selectedPostId],
   );
+  const selectedLikeEntries = showLikesModal && selectedPost
+    ? rankPostLikes(selectedPost, optimisticLikeProofRef.current[selectedPost.id])
+    : [];
 
   useEffect(() => {
     if (!isActive || currentUser.userId === "me") return;
@@ -4161,9 +4429,8 @@ export function FeedScreen({
       .filter((post) => {
         if (totalLikes(post) <= 0) return false;
         if (requestedLikePreviewPostIdsRef.current.has(post.id)) return false;
-        return !Object.values(getLikesByUser(post)).some(
-          isDisplayableLikeEntry,
-        );
+        const availableLikes = Object.values(getLikesByUser(post)).filter(isDisplayableLikeEntry);
+        return availableLikes.length < Math.min(totalLikes(post), 3);
       })
       .map((post) => post.id);
 
@@ -4400,8 +4667,10 @@ export function FeedScreen({
       showStoryTypeSheet ||
       showStoryUploadModal ||
       showStoryViewerModal ||
+      sampleStoryIndex !== null ||
       showCommunityChallengeHub ||
       showDareEventsScreen ||
+      showCantSleepRoom ||
       showRoastJailScreen ||
       showFriendshipCourtScreen ||
       showCircleSelector ||
@@ -5254,6 +5523,26 @@ export function FeedScreen({
     }
   };
 
+  const makePostSourceInput = (post: FeedPost, author: FeedPost["author"]): SourceCardInput | null => {
+    if (!selectedCircleId) return null;
+    const media = post.media;
+    return { source: { kind: "post", id: post.id, circleId: selectedCircleId },
+      mediaUrl: media?.type === "video" ? media.url : media?.thumbnail || media?.url || post.media_urls?.[0],
+      mediaType: media?.type === "video" ? "video" : "image", caption: getFeedPostCaption(post),
+      author: author.id ? { ...author, id: author.id } : undefined };
+  };
+  const postSourceInput = (): SourceCardInput | null =>
+    activeMenuPost ? makePostSourceInput(activeMenuPost, activeMenuAuthor || activeMenuPost.author) : null;
+  const startPostSourceCard = async (kind: SourceCardKind) => {
+    const input = postSourceInput();
+    if (!input) return;
+    const thumbnail = input.mediaUrl ? await captureSourceThumbnail(input.mediaUrl, input.mediaType || 'image') : undefined;
+    if (input.source.circleId !== getActiveCircleId()) return;
+    setChatSource(null); setCardSource({ ...input.source, thumbnail });
+    if (onCreateSourceCard) onCreateSourceCard(kind, input.author);
+    else if (kind === 'prediction') onCreatePrediction?.(); else if (kind === 'rumour') onCreateRumour?.(); else if (kind === 'truth' && input.author) onAskTruthUser?.(input.author);
+  };
+
   const handleStoryClick = async (index: number) => {
     const storyGroup = storyGroups[index];
     if (!storyGroup) return;
@@ -5345,7 +5634,19 @@ export function FeedScreen({
           currentUser.userId,
           request,
         );
-        if (newStory) createdCount += 1;
+        if (newStory) {
+          if (storyPollQuestion.trim() && index === 0) {
+            if (!selectedCircleId) throw new Error("Select a Circle before adding a Poll.");
+            const response = await fetch("/api/polls", {
+              method: "POST", credentials: "same-origin",
+              headers: { "content-type": "application/json", "x-circle-id": selectedCircleId },
+              body: JSON.stringify({ hostKind: "story", hostId: newStory.id, question: storyPollQuestion, choiceOne: storyPollOne, choiceTwo: storyPollTwo, closesAt: newStory.expiresAt, idempotencyKey: crypto.randomUUID() }),
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.error || "Story posted, but its Poll could not be added.");
+          }
+          createdCount += 1;
+        }
       }
 
       useStoryStore.setState({ uploadProgress: 100, isUploading: false });
@@ -5430,7 +5731,7 @@ export function FeedScreen({
     // Close viewer if no more stories left
     const remaining = userStories.filter((s) => s.id !== storyId);
     if (remaining.length === 0) {
-      setShowStoryViewerModal(false);
+      setShowStoryViewerModal(false); setLinkedStoryId(null);
       setViewerStoryAuthorId(null);
       onStoryViewerOpenChange?.(false);
     } else {
@@ -5441,7 +5742,7 @@ export function FeedScreen({
   };
 
   useEffect(() => {
-    if (!showStoryViewerModal) return;
+    if (!showStoryViewerModal || linkedStoryId) return;
     if (viewerIsOwner) {
       setViewerStories(sortStoriesForPlayback(userStories));
       setSelectedStoryIndex((prev) =>
@@ -5457,7 +5758,7 @@ export function FeedScreen({
     );
 
     if (nextViewerStories.length === 0) {
-      setShowStoryViewerModal(false);
+      setShowStoryViewerModal(false); setLinkedStoryId(null);
       setViewerStoryAuthorId(null);
       onStoryViewerOpenChange?.(false);
       return;
@@ -5469,6 +5770,7 @@ export function FeedScreen({
     );
   }, [
     showStoryViewerModal,
+    linkedStoryId,
     viewerIsOwner,
     viewerStoryAuthorId,
     userStories,
@@ -5588,11 +5890,12 @@ export function FeedScreen({
         optimisticLikeProofRef.current[postId];
       const persistedEntry = storedPost?.likesByUser[currentUser.userId];
 
-      const nextTapCount =
-        Math.max(
-          existingEntry?.tapCount || 0,
-          persistedEntry?.tapCount || 0,
-        ) + 1;
+      const currentTapCount = Math.max(
+        existingEntry?.tapCount || 0,
+        persistedEntry?.tapCount || 0,
+      );
+      if (currentTapCount >= MAX_FEED_LIKE_TAPS) return;
+      const nextTapCount = currentTapCount + 1;
 
       optimisticLikeProofRef.current[postId] = {
         userId: currentUser.userId,
@@ -5602,9 +5905,8 @@ export function FeedScreen({
         tapCount: nextTapCount,
       };
 
-      likeFeedbackRef.current ??= createFeedLikeFeedback();
-      likeFeedbackRef.current.play(nextTapCount);
       void storeAddLike(postId, currentUser.userId);
+      if (nextTapCount === MAX_FEED_LIKE_TAPS) setShowLikeLimit(true);
 
       // Reaching another milestone during a dance queues its new routine;
       // every like still registers immediately and the current dance can finish.
@@ -5633,16 +5935,6 @@ export function FeedScreen({
       currentUser.userId,
       currentUser.username,
     ],
-  );
-
-  const handleHeartIconClick = useCallback(
-    (postId: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      // Burst is owned by the PostMedia child — fire it there, then like.
-      postMediaRefs.current[postId]?.burstAtCenter();
-      addLike(postId);
-    },
-    [addLike],
   );
 
   const handleSubmitComment = useCallback(
@@ -5722,7 +6014,60 @@ export function FeedScreen({
   // Only skeleton-gate when there are genuinely no posts to show.
   // If posts are already in memory (from a previous load or persist cache),
   // render them immediately and let the background subscription refresh silently.
-  const isFeedBootstrapping = feedBootstrapping && sortedPosts.length === 0;
+  const visibleFeedPreviews = showcaseMode ? (process.env.NEXT_PUBLIC_SHOW_ALL_PREVIEWS === "true" ? FEED_PHOTO_PREVIEWS : FEED_PHOTO_PREVIEWS.slice(0, Math.max(3, 8 - sortedPosts.length))) : [];
+  const isFeedBootstrapping = feedBootstrapping && sortedPosts.length === 0 && visibleFeedPreviews.length === 0;
+  const dareCarouselItems: FeedDareRailItem[] = [...darePosts]
+    .sort((a, b) => getCreatedAtMs(b.createdAt) - getCreatedAtMs(a.createdAt))
+    .slice(0, 6)
+    .map((dare) => ({
+      id: dare.id,
+      title: dare.description,
+      mediaUrl: dare.proof?.type === "image" ? dare.proof.url : dare.proof?.thumbnail,
+      challenger: dare.challenger.nickname || "A friend",
+      receiver: dare.receiver.nickname || "a friend",
+      onOpen: () => onNavigateToSocialDares(dare),
+    }));
+  const playCarouselItems: FeedPlayRailItem[] = buildFeedHotTakeCards({
+    items: feedHotTakes,
+    onExploreAll: () => onNavigateToTruths(),
+    onOpenTruth: onNavigateToTruths,
+  }).slice(0, 7).map((card, index) => {
+    const source = feedHotTakes[index];
+    const mediaUrl = source.type === "prediction" ? source.prediction.photoUrl
+      : source.type === "deal" ? source.deal.photoUrl
+      : source.type === "rumour" ? source.rumour.photoUrl
+      : source.type === "promise" ? source.promise.photoUrl
+      : source.type === "custom" ? source.custom.photoUrl : undefined;
+    return { id: card.key, kind: card.type, title: card.title, actor: card.actorName,
+      kicker: card.kicker, mediaUrl, onOpen: card.onOpen };
+  });
+
+  const sectionSwitch = (
+    <div className="home-section-switch" role="group" aria-label="Home feed content">
+      {(["moments", "dares"] as const).map((section) => (
+        <button key={section} type="button" aria-pressed={activeSection === section}
+          onClick={() => onActiveSectionChange?.(section)}>
+          {section === "moments" ? "Moments" : "Dares"}
+        </button>
+      ))}
+    </div>
+  );
+  const daresFeed = (
+      <MainScreen
+        isActive={isActive}
+        activeView="dares"
+        embeddedList
+        headerContent={sectionSwitch}
+        showViewToggle={false}
+        focusRequest={dareFocusRequest?.view === "dares" ? dareFocusRequest : null}
+        initialDareAudience={dareAudience}
+        resetKey={dareResetKey}
+        openCommunityHubRequestKey={openCommunityHubRequestKey}
+        onDaresClick={onNavigateToDares}
+        onNavigateToChat={onNavigateToChat}
+        onNavigateToProfile={onNavigateToProfile}
+      />
+  );
 
   return (
     <div
@@ -5735,7 +6080,38 @@ export function FeedScreen({
           "#000000",
       }}
     >
+      {showLikeLimit && <LikeLimitPopup onClose={() => setShowLikeLimit(false)} />}
       <style>{`
+        .home-stories { display:flex; align-items:flex-start; gap:14px; overflow-x:auto; padding:4px 18px 10px; margin-bottom:4px; scrollbar-width:none; }
+        .home-story-item { position:relative; display:flex; flex-direction:column; align-items:center; flex:0 0 60px; width:60px; }
+        .home-story-item button, button.home-story-item { padding:0; border:0; background:transparent !important; box-shadow:none !important; color:#e9ebec !important; -webkit-tap-highlight-color:transparent; }
+        .home-story-item button { display:flex; flex-direction:column; align-items:center; width:100%; }
+        .home-story-item button:active, button.home-story-item:active { transform:scale(.96); }
+        .home-story-item button:focus-visible, button.home-story-item:focus-visible { outline:2px solid #d5dadd; outline-offset:3px; border-radius:12px; }
+        .home-story-portrait { position:relative; width:56px; height:64px; }
+        .home-story-ring { display:flex; align-items:center; justify-content:center; width:56px; height:56px; padding:2px; border:2px solid; border-radius:50%; background:#0d0f10; color:#c7cdce; }
+        .home-story-ring img { border-radius:50%; }
+        .home-story-item.is-viewed .home-story-ring { border-color:#444b4c !important; }
+        .home-story-feet { position:absolute; left:23px; top:55px; width:12px; height:8px; border-left:1.5px solid #cbd0d1; border-right:1.5px solid #cbd0d1; transform:perspective(12px) rotateX(12deg); }
+        .home-story-name { display:block; max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:500; line-height:18px; color:#dce0e1 !important; }
+        .home-story-add { position:absolute; right:1px; top:39px; display:grid; place-items:center; width:20px; height:20px; border:2px solid #0d0f10; border-radius:50%; color:#0d0f10 !important; background:#f7f7f7; }
+        .home-story-skeleton { width:56px; height:56px; border-radius:50%; background:#242829; }
+        .feed-screen-premium .home-section-switch { display:flex; align-items:center; gap:24px; padding:0; width:fit-content; background:transparent; }
+        .feed-screen-premium .home-section-switch button { position:relative; min-height:44px; padding:0 2px; border:0; border-radius:0; background:transparent !important; box-shadow:none !important; color:#969b9e !important; -webkit-text-fill-color:currentColor !important; font-size:18px; font-weight:750; letter-spacing:-.025em; line-height:1.15; transition:color 240ms ease; }
+        .feed-screen-premium .home-section-switch button[aria-pressed="true"] { color:#f1f3f3 !important; }
+        .feed-screen-premium .home-section-switch button::after { content:none; }
+        @keyframes home-feed-reveal { from { opacity:0; } to { opacity:1; } }
+        .feed-screen-premium .feed-post-list,
+        .feed-screen-premium .home-dare-cards,
+        .feed-screen-premium .community-challenge-list { animation:home-feed-reveal 240ms ease-out both; }
+        .feed-screen-premium .home-section-switch button:focus-visible { outline:2px solid #adb5b8; outline-offset:3px; border-radius:4px; }
+        .home-section-toolbar { display:flex; align-items:center; padding:0 16px 4px; }
+        @media(prefers-reduced-motion:reduce) {
+          .feed-screen-premium .home-section-switch button { transition:none; }
+          .feed-screen-premium .feed-post-list,
+          .feed-screen-premium .home-dare-cards,
+          .feed-screen-premium .community-challenge-list { animation:none; }
+        }
         @keyframes premiumBorderSweep {
           0% {
             opacity: 0;
@@ -6120,19 +6496,12 @@ export function FeedScreen({
           box-shadow: none !important;
           backdrop-filter: blur(22px) saturate(1.18);
           -webkit-backdrop-filter: blur(22px) saturate(1.18);
-          opacity: 1;
-          transition:
-            transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-            opacity 180ms ease;
-          will-change: transform, opacity;
+          transform: translate3d(0, 0, 0);
+          transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+          will-change: transform;
         }
         .feed-main-header.feed-main-header--hidden {
-          background: transparent !important;
-          border-bottom-color: transparent !important;
-          box-shadow: none !important;
-          backdrop-filter: none !important;
-          -webkit-backdrop-filter: none !important;
-          opacity: 0;
+          transform: translate3d(0, -100%, 0);
           pointer-events: none;
         }
         .feed-main-header button {
@@ -6166,7 +6535,7 @@ export function FeedScreen({
         }
         .feed-stickman-row {
           display: flex;
-          height: 148px;
+          height: 156px;
           align-items: stretch;
           justify-content: flex-start;
           gap: 14px;
@@ -6180,7 +6549,7 @@ export function FeedScreen({
           position: relative;
           width: calc((100% - 42px) / 4);
           min-width: calc((100% - 42px) / 4);
-          height: 148px;
+          height: 156px;
           border: 0;
           background: transparent;
           color: inherit;
@@ -6191,13 +6560,13 @@ export function FeedScreen({
         .feed-stickman-item-bottom { z-index: 1; }
         .feed-stickman-button { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
         /* Keep the figure itself free to sit outside the item; the old inset rule made every pose collapse to the bottom edge. */
-        .feed-stickman-item-top > .feed-stickman { position: absolute; top: -12px !important; right: auto; bottom: auto; left: 50%; width: 80px; border: 0; background: transparent; }
+        .feed-stickman-item-top > .feed-stickman { position: absolute; top: -12px !important; right: auto; bottom: auto; left: 50%; width: 84px; border: 0; background: transparent; }
         .feed-stickman-button:focus-visible,
         .feed-stickman-item-top:focus-visible { outline: 2px solid #4ade80; outline-offset: -3px; border-radius: 14px; }
         .feed-stickman-button:hover .feed-stickman,
         .feed-stickman-item-top:hover .feed-stickman { filter: brightness(1.08); }
         .feed-stickman {
-          --stick-head: 80px;
+          --stick-head: 84px;
           --stick-body: 38px;
           --stick-line: 2px;
           --stick-spine: 22px;
@@ -6206,7 +6575,7 @@ export function FeedScreen({
           position: absolute;
           left: 50%;
           display: flex;
-          width: 80px;
+          width: 84px;
           align-items: center;
           flex-direction: column;
           transform: translateX(-50%);
@@ -6227,11 +6596,13 @@ export function FeedScreen({
         }
         /* Bottom figures peek upward; only the head, torso, and arms can enter the strip. */
         .feed-stickman-bottom,
-        .feed-stickman-button .feed-stickman-bottom { top: 48px; right: auto; bottom: auto; left: 50%; }
+        .feed-stickman-button .feed-stickman-bottom { top: 40px; right: auto; bottom: auto; left: 50%; --stick-arm-y: 4px; }
         .feed-stickman .chat-stickman-head { width: var(--stick-head); height: var(--stick-head); font-size: 13px; }
         .feed-stickman .chat-stickman-body { width: var(--stick-body); height: var(--stick-body); }
         .feed-stickman .chat-stickman-face { position: relative; width: 3px; height: 3px; margin-right: 9px; border-radius: 50%; background: #e8f1eb; box-shadow: 9px 0 #e8f1eb; }
         .feed-stickman .chat-stickman-face::after { content: ""; position: absolute; top: 5px; left: 3px; width: 7px; height: 4px; border-bottom: 1.5px solid #e8f1eb; border-radius: 50%; }
+        .feed-stickman-top .chat-stickman-face { transform: rotate(180deg); transform-origin: 6px 4px; }
+        .feed-stickman-top .chat-stickman-head img { transform: rotate(180deg); }
         .feed-stickman .feed-story-spine {
           position: absolute;
           top: 0;
@@ -6274,7 +6645,7 @@ export function FeedScreen({
         .feed-stickman[data-animated="true"][data-hand-motion="2"] .feed-story-arm-right { animation-name: feedStoryRightC !important; animation-duration: 1.6s !important; animation-delay: -.55s !important; }
         .feed-stickman[data-animated="true"][data-hand-motion="3"] .feed-story-arm-left { animation-name: feedStoryLeftD !important; animation-duration: 1.45s !important; animation-delay: -.25s !important; }
         .feed-stickman[data-animated="true"][data-hand-motion="3"] .feed-story-arm-right { animation-name: feedStoryRightD !important; animation-duration: 1.85s !important; animation-delay: -.7s !important; }
-        .feed-stickman-mock { pointer-events: none; opacity: .78; }
+        .feed-stickman-mock { pointer-events: auto; opacity: .78; }
         .feed-stickman[data-animated="true"] { animation: feedStickmanFloat 5.8s ease-in-out infinite; }
         .feed-stickman-item:nth-child(3n) .feed-stickman[data-animated="true"] { animation-delay: -1.1s; }
         .feed-stickman-item:nth-child(4n) .feed-stickman[data-animated="true"] { animation-delay: -2.1s; }
@@ -6285,7 +6656,29 @@ export function FeedScreen({
         .feed-stickman-item:not(:first-child) .feed-stickman-label { display: none; }
         .feed-stickman-plus { position: absolute; top: 59px; left: calc(50% + 24px); z-index: 4; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid #070807; border-radius: 50%; background: #4ade80; color: #070807; }
         .feed-stickman-skeleton { display: grid; place-items: start center; padding-top: 2px; }
-        .feed-stickman-skeleton-head { width: 80px; height: 80px; border: 2px solid rgba(255,255,255,.08); border-radius: 50%; background: #1b211e; }
+        .feed-stickman-skeleton-head {
+          position: relative;
+          width: 84px;
+          height: 84px;
+          border: 2px solid rgba(244,246,244,.1);
+          border-radius: 50%;
+          background: radial-gradient(circle at 35% 28%, rgba(103,103,103,.42), rgba(25,25,25,.9) 64%);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 9px 20px rgba(0,0,0,.18);
+          overflow: visible;
+        }
+        .feed-stickman-skeleton-head::before,
+        .feed-stickman-skeleton-head::after {
+          content: "";
+          position: absolute;
+          right: 50%;
+          left: 50%;
+          width: 2px;
+          margin-left: -1px;
+          border-radius: 999px;
+          background: rgba(244,246,244,.17);
+        }
+        .feed-stickman-skeleton-head::before { top: 82px; height: 19px; }
+        .feed-stickman-skeleton-head::after { top: 94px; width: 28px; height: 2px; margin-left: -14px; }
         @keyframes feedStickmanFloat { 0%,100% { margin-top: 0; } 50% { margin-top: 1px; } }
         @keyframes feedStoryLeftA { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(-17deg); } }
         @keyframes feedStoryRightA { 0%,100% { transform: rotate(30deg); } 50% { transform: rotate(20deg); } }
@@ -6464,6 +6857,71 @@ export function FeedScreen({
           border-radius: 0 !important;
           background: transparent !important;
           box-shadow: none !important;
+        }
+        .feed-post-skeleton {
+          --skeleton-base: rgba(132, 132, 132, .16);
+          --skeleton-raise: rgba(218, 218, 218, .14);
+          --skeleton-glow: rgba(255, 255, 255, .07);
+          isolation: isolate;
+          min-height: 0;
+          padding: 0 0 17px;
+        }
+        .feed-post-skeleton--1 { --skeleton-glow: rgba(218, 218, 218, .06); }
+        .feed-post-skeleton--2 { --skeleton-glow: rgba(148, 148, 148, .08); }
+        .feed-skeleton-shimmer {
+          position: absolute;
+          z-index: -1;
+          top: 0;
+          bottom: 0;
+          left: -58%;
+          width: 42%;
+          background: linear-gradient(90deg, transparent, rgba(226, 244, 230, .055), transparent);
+          transform: skewX(-18deg);
+          animation: feedSkeletonSweep 2.2s ease-in-out infinite;
+        }
+        .feed-skeleton-block {
+          background: linear-gradient(110deg, var(--skeleton-base), var(--skeleton-raise), var(--skeleton-base));
+          background-size: 220% 100%;
+          animation: feedSkeletonBreathe 2.2s ease-in-out infinite;
+        }
+        .feed-skeleton-header {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 13px 6px 11px;
+        }
+        .feed-skeleton-avatar { width: 40px; height: 40px; flex: 0 0 40px; border: 2px solid rgba(255, 255, 255, .12); border-radius: 50%; }
+        .feed-skeleton-author { flex: 1 1 auto; min-width: 0; display: grid; gap: 6px; }
+        .feed-skeleton-name { width: min(31%, 126px); height: 12px; border-radius: 5px; }
+        .feed-skeleton-time { width: 56px; height: 8px; border-radius: 4px; opacity: .78; }
+        .feed-skeleton-menu { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; gap: 3px; opacity: .56; }
+        .feed-skeleton-menu i { width: 3px; height: 3px; border-radius: 50%; background: rgba(211, 224, 214, .55); }
+        .feed-skeleton-media {
+          position: relative;
+          width: calc(100% + 16px);
+          margin-inline: -8px;
+          overflow: hidden;
+          border: 1px solid rgba(244,246,244,.055);
+          border-radius: 24px;
+          background: linear-gradient(145deg, rgba(36, 46, 39, .66), rgba(14, 18, 16, .96));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 16px 44px rgba(0,0,0,.16);
+        }
+        .feed-skeleton-media--portrait { aspect-ratio: 4 / 5; }
+        .feed-skeleton-media--landscape { aspect-ratio: 1.25 / 1; }
+        .feed-skeleton-media::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 18% 14%, var(--skeleton-glow), transparent 36%), linear-gradient(145deg, transparent 25%, rgba(255,255,255,.025) 50%, transparent 74%); }
+        .feed-skeleton-media-orb { position: absolute; top: 18%; right: 16%; width: 28%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(224,224,224,.11), rgba(93,93,93,.08) 52%, transparent 70%); filter: blur(3px); }
+        .feed-skeleton-media-horizon { position: absolute; inset-inline: 10%; bottom: 18%; height: 22%; border-top: 1px solid rgba(230,230,230,.09); background: linear-gradient(180deg, rgba(112,112,112,.07), transparent); transform: skewY(-5deg); }
+        .feed-skeleton-caption { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 11px 7px 0; }
+        .feed-skeleton-copy { min-width: 0; flex: 1 1 auto; display: grid; gap: 7px; padding-top: 4px; }
+        .feed-skeleton-line { height: 10px; border-radius: 5px; }
+        .feed-skeleton-line--primary { width: min(82%, 320px); }
+        .feed-skeleton-line--secondary { width: min(54%, 204px); opacity: .74; }
+        .feed-skeleton-actions { display: flex; flex: 0 0 auto; gap: 11px; }
+        .feed-skeleton-action { width: 34px; height: 34px; border: 1px solid rgba(234,244,235,.06); border-radius: 50%; }
+        @keyframes feedSkeletonSweep { 0%, 15% { transform: translateX(0) skewX(-18deg); opacity: 0; } 38% { opacity: 1; } 65%, 100% { transform: translateX(410%) skewX(-18deg); opacity: 0; } }
+        @keyframes feedSkeletonBreathe { 0%, 100% { background-position: 100% 0; opacity: .7; } 50% { background-position: 0 0; opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+          .feed-skeleton-shimmer, .feed-skeleton-block { animation: none; }
         }
         .feed-screen-premium .app-modal-backdrop {
           background: rgba(0,0,0,0.72) !important;
@@ -6726,6 +7184,9 @@ export function FeedScreen({
           padding-inline: 14px !important;
           gap: 18px !important;
         }
+        .feed-post-list > .feed-post-card ~ .feed-post-card {
+          margin-top: 24px !important;
+        }
         .feed-post-card {
           display: flex !important;
           flex-direction: column !important;
@@ -6785,8 +7246,8 @@ export function FeedScreen({
           margin-top: 0 !important;
         }
         .feed-post-single-media-frame {
-          width: calc(100% + 18px);
-          margin-inline: -9px !important;
+          width: 100%;
+          margin-inline: 0 !important;
         }
         .feed-post-media-frame [data-feed-post-media],
         .feed-post-media-frame [data-feed-post-media] > div:first-child {
@@ -6835,10 +7296,9 @@ export function FeedScreen({
         .feed-post-actions button:hover {
           color: #F4F6F4 !important;
         }
-        .feed-post-actions button[aria-label="Add another like"] svg,
         .feed-post-actions button[aria-label="Like post"]:active svg {
-          color: #ef4444 !important;
-          fill: #ef4444 !important;
+          color: #fb625b !important;
+          fill: #fb625b !important;
           stroke-width: 0 !important;
         }
         .feed-like-proof {
@@ -7074,13 +7534,86 @@ export function FeedScreen({
             max-width: 78px !important;
           }
         }
+
+        /* Mobile feed: preserve the peeking characters, refine only their framing. */
+        .feed-main-header { background:#0d0f10 !important; backdrop-filter:none; -webkit-backdrop-filter:none; }
+        .feed-header-inner { height:72px; padding:0 16px 0 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .feed-title-mark { position:relative; flex:0 0 auto; display:flex; align-items:center; min-height:48px; cursor:pointer; touch-action:manipulation; }
+        .feed-wordmark { margin:0; color:#ffffff; font-family:var(--font-ui); font-size:42px; font-weight:600; letter-spacing:-.05em; line-height:1; text-shadow:none; user-select:none; -webkit-user-select:none; }
+        .feed-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:0; flex:0 0 auto; }
+        .feed-main-header .feed-header-actions>button { width:44px; height:44px; flex:0 0 44px; color:#e4e7e6; border-radius:12px; transition:color 160ms ease,transform 160ms ease-out,background-color 160ms ease; }
+        .feed-header-actions>button>svg,.feed-header-actions>button>span>span>svg { width:21px; height:21px; stroke-width:1.75; }
+        .feed-header-actions>button:focus-visible,.feed-title-mark:focus-visible { outline:2px solid #f7f7f4; outline-offset:2px; }
+        .feed-stickman-shell { position:relative; isolation:isolate; margin-bottom:12px; border-top:1px solid rgba(255,255,255,.055); border-bottom:1px solid rgba(255,255,255,.1); background:#0d0f10; }
+        .feed-stickman-row { position:relative; z-index:1; gap:10px; padding:0 12px; scroll-padding-inline:12px; overscroll-behavior-x:contain; scroll-snap-type:x proximity; }
+        .feed-stickman-item { width:84px; min-width:84px; flex:0 0 84px; scroll-snap-align:start; transition:transform 220ms cubic-bezier(.22,1,.36,1); }
+        .feed-stickman .chat-stickman-head { border-width:2px; background:#121617; box-shadow:0 0 0 1px color-mix(in srgb,var(--feed-story-accent) 18%,transparent),0 0 13px color-mix(in srgb,var(--feed-story-accent) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.12); transition:border-width 180ms ease,box-shadow 220ms ease,opacity 220ms ease; }
+        .feed-stickman-item.is-viewed .chat-stickman-head { border-width:1.5px; opacity:.76; box-shadow:0 0 8px color-mix(in srgb,var(--feed-story-accent) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.08); }
+        .feed-stickman-mock { opacity:1; }
+        .feed-stickman-plus { width:22px; height:22px; top:63px; left:calc(50% + 25px); background:#f7f7f4; color:#101214; border:2px solid #0d0f10; }
+        .feed-stickman-bottom { --stick-arm-y: 9px !important; }
+        /* Carry the lower peeper's torso through the rail edge at the top of its peek. */
+        .feed-stickman-bottom .feed-story-spine { height: 48px; }
+        .feed-stickman[data-animated="true"] { animation: feedStoryPeek 4s ease-in-out infinite; transform-origin: 50% 82%; }
+        .feed-stickman-top[data-animated="true"] { animation-name: feedStoryHangSway; transform-origin: 50% 0; }
+        .feed-stickman-item:nth-child(3n) .feed-stickman[data-animated="true"] { animation-delay:-1.35s; }
+        .feed-stickman-item:nth-child(4n) .feed-stickman[data-animated="true"] { animation-delay:-2.7s; }
+        .feed-stickman .feed-story-arm { animation-duration:4s !important; }
+        .feed-stickman[data-animated="true"][data-hand-motion] .feed-story-arm-left { animation-duration:3.1s !important; }
+        .feed-stickman[data-animated="true"][data-hand-motion] .feed-story-arm-right { animation-duration:3.45s !important; }
+        @keyframes feedStoryPeek {
+          0%,100% { transform:translateX(-50%) translateY(0) rotate(0); }
+          42% { transform:translateX(-50%) translateY(-4px) rotate(2.5deg); }
+          72% { transform:translateX(-50%) translateY(-1px) rotate(-1.5deg); }
+        }
+        @keyframes feedStoryHangSway {
+          0%,100% { transform:translateX(-50%) rotate(0); }
+          42% { transform:translateX(-50%) rotate(-2.5deg); }
+          75% { transform:translateX(-50%) rotate(2deg); }
+        }
+        .feed-screen-premium,
+        .feed-screen-premium .feed-scroll-surface,
+        .feed-screen-premium .feed-editorial-rail,
+        .feed-screen-premium .feed-rail-card { background:#0d0f10 !important; background-color:#0d0f10 !important; }
+        .feed-post-media-frame [data-feed-post-media],
+        .feed-post-media-frame [data-feed-post-media] > div:first-child,
+        .feed-post-media-frame [data-feed-post-media] [class*="rounded-"] { border-radius:22px !important; }
+        .feed-post-media-frame [data-carousel-slide] { border:0 !important; border-radius:22px !important; }
+        .feed-post-card:has([data-feed-post-media]) .feed-post-caption { order:2; padding:9px 4px 12px !important; }
+        .feed-post-card:has([data-feed-post-media]) .feed-caption-copy > p:first-child {
+          color:#fff !important; font-size:clamp(18px,5vw,23px) !important; font-weight:800 !important;
+          letter-spacing:-.035em; line-height:1.2 !important; text-wrap:pretty;
+        }
+        .feed-photo-preview .feed-post-header { gap:10px; }
+        .feed-preview-author-avatar { display:block; flex:0 0 40px; width:40px; height:40px; border:1.5px solid #444b4c; border-radius:50%; object-fit:cover; object-position:center; background:#202426; }
+        .feed-post-header .feed-post-time { display:block !important; margin-top:3px; color:#929a9b !important; font-size:12px !important; font-weight:500 !important; }
+        .feed-photo-preview-meta { display:block !important; color:#8f9798 !important; font-size:12px !important; }
+        .feed-post-card {
+          border-radius:0 !important;
+          background:transparent !important;
+          padding:0 !important;
+          box-shadow:none !important;
+        }
+        .feed-post-media-frame:not(.feed-post-single-media-frame) { width:calc(100% + 16px); margin-inline:-8px !important; }
+        .feed-caption-with-disclosure { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:5px; }
+        .feed-caption-copy { display:flex; min-width:0; flex-wrap:wrap; align-items:center; }
+        .feed-caption-copy > p:first-child { flex:0 1 auto; max-width:calc(100% - 30px); min-width:0; margin:0; }
+        .feed-caption-toggle { flex:0 0 30px; width:30px; height:40px; margin-left:0; display:grid; place-items:center; color:#a7adae; border:0; border-radius:50%; background:transparent; }
+        .feed-caption-toggle[aria-expanded="true"] { color:#d7dbdb; }
+        .feed-caption-actions { display:flex; flex:none; align-items:center; gap:3px; }
+        .feed-caption-actions button { display:grid; flex:0 0 44px; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:transparent; color:#f4f6f4; -webkit-tap-highlight-color:transparent; }
+        .feed-caption-actions button:active { transform:scale(.92); }
+        .feed-caption-actions button:disabled { opacity:.4; }
+        .feed-caption-actions button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+        .feed-caption-generated { flex:0 0 100%; margin:4px 0 0 !important; color:#aeb4b5 !important; font-size:12px !important; font-weight:550 !important; line-height:1.4 !important; letter-spacing:0 !important; }
+        .feed-caption-retry { min-height:32px; margin-left:4px; padding:2px 8px; border:0; border-radius:8px; background:#262b2c; color:#fff; font-weight:750; }
+        @media(max-width:374px) { .feed-header-inner { padding-inline:16px 10px; gap:8px; } .feed-wordmark { font-size:40px; } .feed-stickman-row { gap:8px; } }
+        @media(prefers-reduced-motion:reduce) { .feed-main-header,.feed-stickman-item,.feed-header-actions>button { transition:none; } .feed-stickman[data-animated="true"],.feed-stickman .feed-story-arm { animation:none !important; } }
       `}</style>
       {/* ── Header ── */}
       <div
-        className={`feed-main-header safe-area-top relative overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-transform duration-300 ease-in-out ${
-          isHeaderVisible
-            ? "translate-y-0"
-            : "feed-main-header--hidden -translate-y-full"
+        className={`feed-main-header safe-area-top relative overflow-hidden shadow-[0_14px_38px_rgba(0,0,0,0.28)] backdrop-blur-xl ${
+          isHeaderVisible ? "" : "feed-main-header--hidden"
         }`}
         style={{
           position: "absolute",
@@ -7088,36 +7621,33 @@ export function FeedScreen({
           left: 0,
           right: 0,
           zIndex: 50,
-          /* ORIGINAL HEADER BG (green gradient):
-             "radial-gradient(ellipse at 28% -42%, rgba(74,222,128,0.11), transparent 66%), radial-gradient(ellipse at 76% -34%, rgba(14,165,233,0.07), transparent 64%), linear-gradient(180deg, rgba(6,8,6,0.94) 0%, rgba(10,15,10,0.93) 54%, rgba(3,4,3,0.92) 100%)"
-          */
-          background:
-            "linear-gradient(180deg, rgba(20,20,20,0.98) 0%, rgba(15,15,15,0.97) 100%)",
+          background: "#0d0f10",
         }}
       >
-        <div className="px-4 pb-3 pt-3">
-          <div className="relative flex items-center justify-between">
-            <div className="z-10 flex items-center gap-2">
+        <div className="feed-header-inner">
+          <div className="feed-title-mark" role="button" tabIndex={0}
+            onPointerDown={handleDareLogoPointerDown} onPointerUp={handleDareLogoPointerUp}
+            onPointerCancel={handleDareLogoPointerUp} onPointerLeave={handleDareLogoPointerUp}
+            onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDareCenterPrompt(); } }}
+            aria-label="Open Dare Center">
+            <h1 className="feed-wordmark">dare</h1>
+          </div>
+          <div className="feed-header-actions">
+
               <button
-                onClick={onNavigateToDares}
-                className="relative flex h-10 w-10 items-center justify-center text-[#94a3b8] transition-all duration-200 hover:text-[#4ade80]"
-                aria-label="Dares received"
-              >
-                <Target size={18} />
-                {predictionMentionCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex min-w-[20px] items-center justify-center rounded-full border border-black bg-[#4ade80] px-1.5 py-0.5 text-[10px] font-bold leading-none text-black shadow-md">
-                    {predictionMentionCount > 99
-                      ? "99+"
-                      : predictionMentionCount}
-                  </span>
-                )}
-              </button>
-              <button
-                onClick={() => setShowDareEventsScreen(true)}
+                onClick={() => {
+                  if (hasLiveJail && showJailEventIcon) {
+                    jailOpenedFromHeaderRef.current = true;
+                    setShowDareEventsScreen(false);
+                    setShowCircleJailScreen(true);
+                  } else {
+                    setShowDareEventsScreen(true);
+                  }
+                }}
                 className="flex h-10 w-10 items-center justify-center text-[#94a3b8] transition-all duration-200 hover:text-[#4ade80]"
                 aria-label={
-                  hasLiveJail
-                    ? `${jailSession?.prisoner.name || "Someone"} is in jail. Open event rooms`
+                  hasLiveJail && showJailEventIcon
+                    ? `${jailSession?.prisoner.name || "Someone"} is in jail. Open friendship jail`
                     : "Open event rooms"
                 }
               >
@@ -7142,44 +7672,6 @@ export function FeedScreen({
                   </span>
                 </span>
               </button>
-            </div>
-            <div
-              className="absolute left-1/2 flex min-w-[88px] -translate-x-1/2 items-center justify-center sm:min-w-[148px]"
-              onPointerDown={handleDareLogoPointerDown}
-              onPointerUp={handleDareLogoPointerUp}
-              onPointerCancel={handleDareLogoPointerUp}
-              onPointerLeave={handleDareLogoPointerUp}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                openDareCenterPrompt();
-              }}
-              aria-label="Long press Dare to open Dare Center"
-            >
-              <h1
-                className="absolute inset-0 flex items-center justify-center text-center text-[27px] font-extrabold tracking-[-0.04em] text-white"
-                style={{
-                  textShadow: "0 0 10px rgba(74, 222, 128, 0.22)",
-                  fontFamily: "var(--font-ui)",
-                  userSelect: "none",
-                  WebkitUserSelect: "none",
-                }}
-              >
-                <span>dare</span>
-                <span
-                  style={{
-                    display: "inline-block",
-                    marginLeft: "3px",
-                    verticalAlign: "sub",
-                    transform: "translateY(-5px)",
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "50%",
-                    backgroundColor: "#4ade80",
-                  }}
-                />
-              </h1>
-            </div>
-            <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center space-x-1">
               <button
                 onClick={() => {
                   if (alertUnreadCount > 0) {
@@ -7197,19 +7689,7 @@ export function FeedScreen({
                   </span>
                 )}
               </button>
-              <button
-                onClick={onNavigateToChat}
-                className="relative flex h-11 w-11 items-center justify-center text-[#94a3b8] transition-all duration-200 hover:text-[#4ade80]"
-                aria-label="Messages"
-              >
-                <MessageSquare size={18} />
-                {unreadCount > 0 && (
-                  <span className="pointer-events-none absolute right-2 top-1.5 text-[10px] font-black leading-none text-[#4ade80]">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
-            </div>
+
           </div>
         </div>
       </div>
@@ -7217,70 +7697,40 @@ export function FeedScreen({
       {/* ── Scrollable content ── */}
       {showDareCenterPrompt && (
         <div
-          className="app-modal-backdrop fixed inset-0 z-[120] flex items-end bg-black/70 backdrop-blur-sm"
+          className="app-modal-backdrop feed-center-backdrop fixed inset-0 z-[120] flex items-end"
           onClick={() => setShowDareCenterPrompt(false)}
         >
           <div
-            className="app-modal-sheet mb-[calc(var(--safe-area-bottom)+86px)] flex h-[min(348px,calc(100dvh-var(--safe-area-top)-var(--safe-area-bottom)-124px))] max-h-[calc(100dvh-var(--safe-area-top)-var(--safe-area-bottom)-124px)] w-full flex-col overflow-hidden rounded-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,24,20,0.98),rgba(6,8,7,0.99))] shadow-[0_-24px_70px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)]"
+            className="app-modal-sheet feed-center-prompt"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feed-center-title"
+            aria-describedby="feed-center-description"
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setShowDareCenterPrompt(false);
+              if (event.key === "Tab") {
+                const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+                const first = buttons[0];
+                const last = buttons[buttons.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+              }
+            }}
           >
-            <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-[#3a3a3a]" />
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 scrollbar-hide">
-              <div className="mb-4 flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#4ade80]/20 bg-[#4ade80]/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#86efac]">
-                    <Sparkles size={13} />
-                    Hidden hub
-                  </div>
-                  <h3 className="text-[24px] font-black leading-tight text-white">
-                    Enter Dare Center?
-                  </h3>
-                  <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-[#94a3b8]">
-                    A guided tour of the features that make Dare different, with
-                    animated screens and quick ways to understand each flow.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDareCenterPrompt(false)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/8 bg-white/[0.04] text-[#94a3b8] transition-colors hover:text-white"
-                  aria-label="Close"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-2 pb-3">
-                {[
-                  ["Proof", "real/fake"],
-                  ["Signals", "live alerts"],
-                ].map(([top, bottom]) => (
-                  <div
-                    key={`${top}-${bottom}`}
-                    className="rounded-[20px] border border-white/8 bg-white/[0.035] px-3 py-3 text-center"
-                  >
-                    <p className="text-base font-black text-white">{top}</p>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#64748b]">
-                      {bottom}
-                    </p>
-                  </div>
-                ))}
+            <div className="feed-center-handle" aria-hidden="true" />
+            <div className="feed-center-copy">
+              <div className="feed-center-kicker"><Sparkles size={14} /> The inside guide</div>
+              <button type="button" autoFocus onClick={() => setShowDareCenterPrompt(false)} className="feed-center-close" aria-label="Close Dare Center prompt"><X size={18} /></button>
+              <h3 id="feed-center-title">Enter Dare Center?</h3>
+              <p id="feed-center-description">Big dares. Tiny secrets. Your guide to everything you can do together.</p>
+              <div className="feed-center-topics" aria-label="Explore in Dare Center">
+                <span>Challenge friends</span><span>Share proof</span><span>Make memories</span>
               </div>
             </div>
-            <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-white/8 bg-[linear-gradient(180deg,rgba(6,8,7,0.72),rgba(6,8,7,0.99))] px-5 pb-4 pt-3">
-              <button
-                type="button"
-                onClick={() => setShowDareCenterPrompt(false)}
-                className="min-h-[48px] rounded-full border border-white/8 bg-white/[0.04] px-5 text-sm font-black text-white transition-colors hover:bg-white/[0.07]"
-              >
-                Stay here
-              </button>
-              <button
-                type="button"
-                onClick={handleEnterDareCenter}
-                className="min-h-[48px] rounded-full bg-[linear-gradient(135deg,#4ade80,#22c55e)] px-5 text-sm font-black text-black shadow-[0_16px_36px_rgba(74,222,128,0.28)] transition-transform active:scale-[0.98]"
-              >
-                Enter center
-              </button>
+            <div className="feed-center-actions">
+              <button type="button" onClick={() => setShowDareCenterPrompt(false)} className="feed-center-secondary">Stay here</button>
+              <button type="button" onClick={handleEnterDareCenter} className="feed-center-primary">Enter center <ArrowRight size={17} /></button>
             </div>
           </div>
         </div>
@@ -7290,7 +7740,7 @@ export function FeedScreen({
         ref={scrollContainerRef}
         className="feed-scroll-surface flex-1 overflow-y-auto"
         style={{
-          paddingTop: "calc(var(--safe-area-top) + 64px)",
+          paddingTop: "calc(var(--safe-area-top) + 72px)",
           paddingBottom: "calc(var(--bottom-nav-total-height) + 24px)",
         }}
       >
@@ -7342,14 +7792,14 @@ export function FeedScreen({
                 >
                   <button
                     type="button"
-                    className="feed-stickman-button"
                     onClick={() => handleStoryClick(index)}
+                    className="feed-stickman-button"
                     aria-label={`Open ${story.author.displayName}'s story`}
                   >
                     <FeedStickman
                       label={story.author.displayName}
                       avatar={story.author.avatar}
-                      accent={storyGroup.hasViewed ? "#7d8790" : story.storyType === "dedication" ? "#facc15" : "#4ade80"}
+                      accent={story.storyType === "dedication" ? "#facc15" : feedStoryRingColor(storyGroup.authorId)}
                       placement={placement}
                     />
                     <span className="feed-stickman-label">{story.author.displayName}</span>
@@ -7358,23 +7808,19 @@ export function FeedScreen({
               );
             })}
 
-            {TEMP_FEED_STICKMEN.map((mock) => (
-              <div
-                key={mock.label}
-                className={`feed-stickman-item feed-stickman-item-${mock.placement} feed-stickman-mock`}
-                aria-hidden="true"
-              >
-                <FeedStickman
-                  label={mock.label}
-                  accent={mock.accent}
-                  placement={mock.placement}
-                  animate
-                />
+            {showcaseMode && TEMP_FEED_STICKMEN.map((mock, index) => (
+              <div key={mock.label} className={`feed-stickman-item feed-stickman-item-${mock.placement} feed-stickman-mock`}>
+                <button type="button" className="feed-stickman-button" aria-label={`Preview ${mock.label}'s sample story`} onClick={() => { setSampleStoryIndex(index); onStoryViewerOpenChange?.(true); }}>
+                  <FeedStickman label={mock.label} avatar={FEED_SAMPLE_AVATARS[mock.label]} accent={mock.accent} placement={mock.placement} animate />
+                  <span className="feed-stickman-label">{mock.label}</span>
+                </button>
               </div>
             ))}
           </div>
         </div>
 
+        {selectedCircleId && onOpenGroupActivity && <GroupPulse circleId={selectedCircleId} showcase={showcaseMode} onOpen={onOpenGroupActivity} />}
+        {activeSection === "dares" ? daresFeed : <>
         <div className="feed-stories-shell hidden px-4 pt-2 pb-1">
           <div className="feed-stories-row flex space-x-4 overflow-x-auto px-3 py-2 scrollbar-hide">
             {/* Your Story Circle */}
@@ -7550,26 +7996,36 @@ export function FeedScreen({
 
         {isFeedBootstrapping ? (
           <div className="feed-post-list px-2 pb-6 space-y-5">
-            <PostSkeleton />
-            <PostSkeleton />
-            <PostSkeleton />
+            <PostSkeleton variation={0} />
+            <PostSkeleton variation={1} />
+            <PostSkeleton variation={2} />
           </div>
         ) : (
           <div className="feed-post-list px-2 pb-6 space-y-5">
+            {visibleFeedPreviews.map((preview, index) => (
+              <Fragment key={preview.id}>
+                <FeedPhotoPreview
+                  preview={preview}
+                  index={index}
+                  viewer={currentUser}
+                  onOpenLinkedPlay={onOpenLinkedPlay ?? onNavigateToTruths}
+                />
+              </Fragment>
+            ))}
             {sortedPosts.map((post: FeedPost, index) => {
-              const liked = iLiked(post, currentUser.userId);
-              const likeCount = totalLikes(post);
-              const heartColor = feedHeartColor(Math.max(
+              const viewerLikeCount = Math.max(
                 post.likesByUser?.[currentUser.userId]?.tapCount ?? 0,
                 optimisticLikeProofRef.current[post.id]?.tapCount ?? 0,
-              ));
+              );
+              const heartColor = feedHeartColor(viewerLikeCount);
               const likeMilestone = likeMilestonePosts[post.id];
               const isLikeMilestoneCelebrating = Boolean(likeMilestone);
-              const topLikeTapper = getTopLikeTapper(
+              const topLikeTapper = rankPostLikes(
                 post,
                 optimisticLikeProofRef.current[post.id],
-              );
-              const sparkParts = getPostSparkParts(post);
+              )[0];
+              const linkedCounts = linkedPostCounts[post.id];
+              const sparkParts = getPostSparkParts({ ...post, ...(linkedCounts?.counts || {}) });
               const caption = getFeedPostCaption(post);
               const isSparkExpanded = expandedSparkPostIds.has(post.id);
               const author = resolveAuthor(post.author);
@@ -7579,34 +8035,7 @@ export function FeedScreen({
                 COMMUNITY_RAIL_FIRST_INSERT_AFTER,
                 COMMUNITY_RAIL_REPEAT_EVERY,
               );
-              const showVerdictCard = shouldShowRailAfterPost(
-                index,
-                sortedPosts.length,
-                VERDICT_CARD_FIRST_INSERT_AFTER,
-                VERDICT_CARD_REPEAT_EVERY,
-              ) && feedVerdicts.length > 0;
-              const feedVerdictIndex =
-                feedVerdicts.length > 0
-                  ? (Math.floor(
-                      (index - VERDICT_CARD_FIRST_INSERT_AFTER + 1) /
-                        VERDICT_CARD_REPEAT_EVERY,
-                    ) +
-                      feedVerdicts.length) %
-                    feedVerdicts.length
-                  : 0;
-              const feedVerdict = feedVerdicts[feedVerdictIndex];
-              const showSocialDaresRail = shouldShowRailAfterPost(
-                index,
-                sortedPosts.length,
-                SOCIAL_DARES_RAIL_FIRST_INSERT_AFTER,
-                SOCIAL_CONTENT_RAIL_REPEAT_EVERY,
-              );
-              const showTruthsRail = shouldShowRailAfterPost(
-                index,
-                sortedPosts.length,
-                TRUTHS_RAIL_FIRST_INSERT_AFTER,
-                SOCIAL_CONTENT_RAIL_REPEAT_EVERY,
-              );
+              const feedPosition = visibleFeedPreviews.length + index + 1;
 
               return (
                 <Fragment key={post.id}>
@@ -7661,6 +8090,7 @@ export function FeedScreen({
                           <h3 className="truncate text-[14px] font-semibold leading-tight text-white">
                             {author.name}
                           </h3>
+                          <p className="feed-post-time">{formatTimeAgo(post.timestamp)}</p>
                         </button>
                       </div>
                       <button
@@ -7681,12 +8111,11 @@ export function FeedScreen({
 
                     {/* Media — carousel or single (self-contained burst layer) */}
                     <PostMedia
-                      ref={(h) => {
-                        postMediaRefs.current[post.id] = h;
-                      }}
                       post={post}
                       onLike={addLike}
                       heartColor={heartColor}
+                      viewerLikeCount={viewerLikeCount}
+                      viewerId={currentUser.userId}
                       topLikeTapper={topLikeTapper}
                       topLikeBadgeSide={index % 2 === 0 ? "left" : "right"}
                       onOpenLikes={() => {
@@ -7696,167 +8125,61 @@ export function FeedScreen({
                     />
 
                     {/* Caption — primary post copy */}
-                    {caption && (
-                      <div className="feed-post-caption relative z-10 px-4 pt-3">
-                        <p className="text-[15px] font-medium leading-relaxed text-white">
-                          <span className="font-semibold text-[#F4F6F4]">
-                            {author.name}
-                          </span>{" "}
-                          {caption}
+                    <div className="feed-post-caption feed-caption-with-disclosure relative z-10 px-4 pt-3">
+                      <div className="feed-caption-copy">
+                      {caption && <p className="text-white">{caption}</p>}
+                      <button
+                        type="button"
+                        className="feed-caption-toggle"
+                        aria-label="Show cards started from this post"
+                        aria-expanded={isSparkExpanded}
+                        aria-controls={`feed-spark-details-${post.id}`}
+                        onClick={() => {
+                          if (!isSparkExpanded) loadPostGeneratedCounts(post.id);
+                          setExpandedSparkPostIds((current) => {
+                            const next = new Set(current);
+                            if (next.has(post.id)) next.delete(post.id);
+                            else next.add(post.id);
+                            return next;
+                          });
+                        }}
+                      ><ChevronDown size={19} /></button>
+                      {isSparkExpanded && (
+                        <p id={`feed-spark-details-${post.id}`} className="feed-caption-generated">
+                          {linkedCounts?.status === "error" ? <>
+                              Couldn’t load cards from this post. <button type="button" className="feed-caption-retry" onClick={() => loadPostGeneratedCounts(post.id)}>Retry</button>
+                            </>
+                            : linkedCounts?.status === "ready"
+                              ? sparkParts.length > 0
+                                ? `This post generated ${sparkParts.map((part) => `${part.count} ${part.count === 1 ? part.singular : part.label}`).join(" · ")}`
+                                : "No cards started from this post yet."
+                              : "Checking cards started from this post…"}
                         </p>
+                      )}
                       </div>
-                    )}
-
-                    {sparkParts.length > 0 && (
-                      <div className="feed-spark-summary relative z-10 px-4 pt-3">
+                      <div className="feed-caption-actions">
                         <button
                           type="button"
-                          className="feed-spark-pill app-pressable w-full justify-between text-left"
-                          aria-expanded={isSparkExpanded}
-                          aria-controls={`feed-spark-details-${post.id}`}
+                          aria-label="Open comments"
                           onClick={() => {
-                            setExpandedSparkPostIds((current) => {
-                              const next = new Set(current);
-                              if (next.has(post.id)) next.delete(post.id);
-                              else next.add(post.id);
-                              return next;
-                            });
+                            setSentTo(new Set());
+                            setSelectedPostId(post.id);
+                            setShowCommentsModal(true);
                           }}
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <Zap size={15} className="shrink-0 text-[#7dd3fc]" />
-                            <span className="truncate text-[12px] font-bold text-white/60">
-                              This post started {sparkParts.map((item, sparkIndex) => (
-                                <Fragment key={item.label}>
-                                  {sparkIndex > 0 ? ", " : ""}
-                                  {formatNumber(item.count)} {item.count === 1 ? item.singular : item.label}
-                                </Fragment>
-                              ))}
-                            </span>
-                          </span>
-                          <ChevronDown
-                            size={16}
-                            className={`shrink-0 text-white/45 transition-transform duration-200 ${
-                              isSparkExpanded ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-                        {isSparkExpanded && (
-                          <div
-                            id={`feed-spark-details-${post.id}`}
-                            className="mt-1 flex flex-wrap items-center gap-2 pb-1 pl-7"
-                          >
-                            {sparkParts.map((item) => (
-                              <span
-                                key={item.label}
-                                className={`rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold ${item.tone}`}
-                              >
-                                {formatNumber(item.count)} {item.count === 1 ? item.singular : item.label}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Actions */}
-                    <div className="feed-post-actions relative z-10 px-2 pt-3">
-                      <div className="grid grid-cols-3 items-center gap-1 px-3 py-2.5">
-                        <div className="flex min-w-0 items-center justify-center">
-                          <button
-                            onClick={(e) => handleHeartIconClick(post.id, e)}
-                            className="group app-pressable flex min-w-0 items-center justify-center text-white transition-colors hover:text-[#4ade80]"
-                            aria-label={liked ? "Add another like" : "Like post"}
-                          >
-                            <Heart
-                              size={20}
-                              fill={liked ? "currentColor" : "none"}
-                              style={{ color: liked ? heartColor : undefined, transition: "color 650ms ease, transform 200ms ease" }}
-                              strokeWidth={liked ? 0 : 2}
-                              className={`shrink-0 transition-all duration-200 ${
-                                liked
-                                  ? "scale-110 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.42)]"
-                                  : "text-white group-hover:scale-110"
-                              }`}
-                            />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setSelectedPostId(post.id);
-                              setShowLikesModal(true);
-                            }}
-                            className="ml-1 truncate text-sm font-bold text-white transition-colors hover:text-[#4ade80]"
-                            aria-label="Open likes"
-                          >
-                            {formatNumber(likeCount)}
-                          </button>
-                        </div>
-                        <div className="flex min-w-0 items-center justify-center">
-                          <button
-                            onClick={() => {
-                              setSentTo(new Set());
-                              setSelectedPostId(post.id);
-                              setShowCommentsModal(true);
-                            }}
-                            className="app-pressable flex min-w-0 items-center justify-center gap-2 text-white transition-colors hover:text-[#4ade80]"
-                            aria-label="Open comments"
-                          >
-                            <MessageCircle
-                              size={20}
-                              fill="none"
-                              strokeWidth={2}
-                              className="shrink-0"
-                            />
-                            <span className="truncate text-sm font-bold">
-                              {formatNumber(post.comments_count)}
-                            </span>
-                          </button>
-                        </div>
-                        <div className="flex items-center justify-center">
-                          <button
-                            onClick={() => {
-                              setSelectedPostId(post.id);
-                              setSentTo(new Set());
-                              setShowShareModal(true);
-                            }}
-                            className="app-pressable flex items-center justify-center text-white transition-colors hover:text-[#4ade80]"
-                            aria-label="Share to DM"
-                          >
-                            <Send size={18} fill="none" strokeWidth={2} />
-                          </button>
-                        </div>
+                        ><MessageCircle size={19} fill="none" strokeWidth={2} /></button>
+                        <button
+                          type="button"
+                          aria-label="Start something fun based on this post"
+                          onClick={() => {
+                            const input = makePostSourceInput(post, author);
+                            if (input) setCardSourceInput(input);
+                          }}
+                          disabled={!selectedCircleId}
+                        ><Wand2 size={19} /></button>
                       </div>
                     </div>
 
                   </div>
-                  {showVerdictCard && (
-                    <FeedVerdictCard
-                      data={toFeedVerdictPreview(feedVerdict!)}
-                      voting={Boolean(votingByVerdictId[feedVerdict!.id])}
-                      onVote={(choice) => {
-                        void voteVerdict(feedVerdict!.id, choice);
-                      }}
-                      onNavigate={
-                        onNavigateToVerdict
-                          ? () => onNavigateToVerdict(feedVerdict!.id)
-                          : undefined
-                      }
-                    />
-                  )}
-                  {showSocialDaresRail && feedSocialDares.length > 0 && (
-                    <SocialDaresFeedRail
-                      dares={feedSocialDares}
-                      onExploreAll={onNavigateToSocialDares}
-                      onOpenDare={onNavigateToSocialDares}
-                    />
-                  )}
-                  {showTruthsRail && feedHotTakes.length > 0 && (
-                    <HotTakesFeedRail
-                      items={feedHotTakes}
-                      onExploreAll={onNavigateToTruths}
-                      onOpenTruth={onNavigateToTruths}
-                    />
-                  )}
                   {showCommunityRail && (
                     <CommunityDareFeedRail
                       challenges={hydratedCommunityChallenges}
@@ -7870,6 +8193,7 @@ export function FeedScreen({
             })}
           </div>
         )}
+        </>}
       </div>
 
       {/* ══════════════════════════════════════════
@@ -7877,10 +8201,10 @@ export function FeedScreen({
       ══════════════════════════════════════════ */}
       {showCommentsModal && selectedPost && (
         <div
-          className="app-modal-backdrop fixed inset-0 z-50 flex items-end"
+          className="app-modal-backdrop feed-social-modal feed-comments-modal fixed inset-0 z-50 flex items-end"
           style={{
             backgroundColor: "rgba(0, 0, 0, 0.7)",
-            animation: "backdropFadeIn 0.25s ease-out forwards",
+            animation: "backdropFadeIn 320ms ease-out forwards",
           }}
           onClick={() => setShowCommentsModal(false)}
         >
@@ -7903,7 +8227,7 @@ export function FeedScreen({
             .comment-fade-in { animation: fadeIn 0.2s ease-out forwards; }
           `}</style>
           <div
-            className="app-modal-sheet w-full overflow-hidden rounded-t-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,24,20,0.98),rgba(6,8,7,0.99))] shadow-[0_-24px_70px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col"
+            className="app-modal-sheet feed-social-sheet w-full overflow-hidden rounded-t-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,24,20,0.98),rgba(6,8,7,0.99))] shadow-[0_-24px_70px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col"
             style={{
               minHeight: "min(68dvh, 720px)",
             }}
@@ -7912,7 +8236,7 @@ export function FeedScreen({
             <div className="px-6 pt-4 pb-3 border-b border-white/8 shrink-0">
               <div className="w-10 h-1 bg-white/18 rounded-full mx-auto mb-4" />
               <div className="flex items-center justify-between">
-                <h3 className="text-white font-bold text-lg">Comments</h3>
+                <h3 className="text-white font-bold text-lg">Comments <span>{selectedPost.comments.length}</span></h3>
                 <button
                   onClick={() => setShowCommentsModal(false)}
                   className="text-[#64748b] hover:text-white"
@@ -7965,7 +8289,7 @@ export function FeedScreen({
       ══════════════════════════════════════════ */}
       {showLikesModal && selectedPost && (
         <div
-          className="app-modal-backdrop fixed inset-0 z-50 flex items-end"
+          className="app-modal-backdrop feed-social-modal fixed inset-0 z-50 flex items-end"
           style={{
             backgroundColor: "rgba(0, 0, 0, 0.7)",
             animation: "backdropFadeIn 0.25s ease-out forwards",
@@ -7986,87 +8310,32 @@ export function FeedScreen({
             .modal-fade-in { animation: fadeIn 0.2s ease-out forwards; }
           `}</style>
           <div
-            className="app-modal-sheet w-full rounded-t-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,24,20,0.98),rgba(6,8,7,0.99))] shadow-[0_-24px_70px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col"
-            style={{
-              minHeight: "min(60dvh, 640px)",
-            }}
+            className="app-modal-sheet feed-social-sheet flex w-full flex-col overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feed-like-ranking-title"
+            style={{ minHeight: "min(45dvh, 420px)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 pt-4 pb-3 shrink-0">
               <div className="w-10 h-1 bg-white/18 rounded-full mx-auto mb-5" />
-              <h3 className="text-white font-bold text-lg mb-1">Likes</h3>
-              <p className="text-[#64748b] text-sm mb-3">
-                {totalLikeTaps(selectedPost)} total likes ·{" "}
-                {Object.keys(getLikesByUser(selectedPost)).length}{" "}
-                {Object.keys(getLikesByUser(selectedPost)).length === 1
-                  ? "person"
-                  : "people"}
-              </p>
+              <div className="flex items-center justify-between">
+                <h3 id="feed-like-ranking-title" className="mb-1 text-lg font-bold text-white">Likes</h3>
+                <button type="button" aria-label="Close likes" onClick={() => setShowLikesModal(false)} className="feed-social-close"><X size={20} /></button>
+              </div>
+              <p className="text-sm text-[#a7afb0]">Most taps first</p>
             </div>
             {selectedPost.likesLoading ? (
               <div className="flex items-center justify-center py-8">
                 <div className="text-[#64748b] text-sm">Loading likes...</div>
               </div>
-            ) : Object.keys(getLikesByUser(selectedPost)).length === 0 ? (
+            ) : selectedLikeEntries.length === 0 ? (
               <p className="text-[#64748b] text-center py-8 text-sm">
                 No likes yet
               </p>
             ) : (
-              <div className="app-modal-sheet-scroll px-5 pb-[calc(var(--safe-area-bottom)+16px)] space-y-2.5">
-                {Object.values(getLikesByUser(selectedPost))
-                  .sort((a, b) => b.tapCount - a.tapCount)
-                  .map((entry, index) => (
-                    <div
-                      key={entry.userId}
-                      className="flex items-center gap-3 rounded-2xl border border-white/8 bg-[linear-gradient(180deg,rgba(15,22,18,0.96),rgba(7,10,8,0.98))] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] modal-fade-in"
-                      style={{ animationDelay: `${index * 50}ms` }}
-                    >
-                      <Avatar
-                        src={entry.avatar}
-                        alt={entry.name}
-                        size={52}
-                        userId={entry.userId}
-                      />
-                      <div className="flex-1">
-                        <p
-                          onClick={() => {
-                            if (onNavigateToProfile && entry.userId) {
-                              onNavigateToProfile(entry.userId);
-                            }
-                          }}
-                          className="cursor-pointer text-[14px] font-bold leading-tight text-white transition-colors hover:text-[#4ade80]"
-                        >
-                          {entry.name}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onNavigateToProfile && entry.userId) {
-                              onNavigateToProfile(entry.userId);
-                            }
-                          }}
-                          className={`text-[12px] font-semibold leading-tight text-[#94a3b8] transition-colors ${
-                            onNavigateToProfile && entry.userId
-                              ? "cursor-pointer hover:text-[#4ade80]"
-                              : "cursor-default"
-                          }`}
-                        >
-                          {entry.username}
-                        </button>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/8 bg-[#101713] px-3 py-1.5">
-                        <Heart
-                          size={12}
-                          fill="#f0f0f0"
-                          className="text-white"
-                        />
-                        <span className="text-[12px] font-bold text-white">
-                          liked {entry.tapCount}{" "}
-                          {entry.tapCount === 1 ? "time" : "times"}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+              <div className="app-modal-sheet-scroll min-h-0 overflow-y-auto px-5 pb-[calc(var(--safe-area-bottom)+16px)]">
+                <FeedLikeRanking entries={selectedLikeEntries} onOpenProfile={onNavigateToProfile} />
               </div>
             )}
           </div>
@@ -8098,7 +8367,7 @@ export function FeedScreen({
       ══════════════════════════════════════════ */}
       {showShareModal && selectedPost && (
         <div
-          className="app-modal-backdrop fixed inset-0 z-50 flex items-end"
+          className="app-modal-backdrop feed-social-modal fixed inset-0 z-50 flex items-end"
           style={{
             backgroundColor: "rgba(0, 0, 0, 0.7)",
             animation: "backdropFadeIn 0.25s ease-out forwards",
@@ -8119,7 +8388,7 @@ export function FeedScreen({
             .share-fade-in { animation: fadeIn 0.2s ease-out forwards; }
           `}</style>
           <div
-            className="app-modal-sheet w-full rounded-t-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,24,20,0.98),rgba(6,8,7,0.99))] shadow-[0_-24px_70px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col"
+            className="app-modal-sheet feed-social-sheet w-full rounded-t-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(19,24,20,0.98),rgba(6,8,7,0.99))] shadow-[0_-24px_70px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col"
             style={{
               height: "min(86dvh, 760px)",
             }}
@@ -8254,7 +8523,7 @@ export function FeedScreen({
       ══════════════════════════════════════════ */}
       {showStoryTypeSheet && (
         <div
-          className="app-modal-backdrop fixed inset-0 z-[130] flex items-end bg-black/72 backdrop-blur-sm"
+          className="app-modal-backdrop feed-story-type-backdrop fixed inset-0 z-[130] flex items-end bg-black/72 backdrop-blur-sm"
           onClick={closeStoryTypeSheet}
         >
           <div
@@ -8272,8 +8541,7 @@ export function FeedScreen({
                   Choose your story type
                 </h3>
                 <p className="mt-2 text-sm font-semibold leading-relaxed text-[#94a3b8]">
-                  Pick the story style first, then continue into the story
-                  picker flow.
+                  A moment for everyone, or one person in particular.
                 </p>
               </div>
               <button
@@ -8294,9 +8562,9 @@ export function FeedScreen({
                 <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#4ade80]/20 bg-[#4ade80]/10 text-[#4ade80] shadow-[0_12px_28px_rgba(74,222,128,0.12)]">
                   <UserRound size={20} />
                 </div>
-                <p className="font-bold text-white">Normal story</p>
+                <p className="font-bold text-white">Your story</p>
                 <p className="mt-1 text-xs leading-relaxed text-[#94a3b8]">
-                  Continue with the regular story flow.
+                  Share a moment with your circle.
                 </p>
               </button>
               <button
@@ -8307,9 +8575,9 @@ export function FeedScreen({
                 <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#facc15]/20 bg-[#facc15]/10 text-[#facc15] shadow-[0_12px_28px_rgba(250,204,21,0.12)]">
                   <Gift size={20} />
                 </div>
-                <p className="font-bold text-white">Dedication story</p>
+                <p className="font-bold text-white">For someone</p>
                 <p className="mt-1 text-xs leading-relaxed text-[#94a3b8]">
-                  Choose one person, then keep building the story.
+                  Make the moment about a friend.
                 </p>
               </button>
             </div>
@@ -9690,6 +9958,14 @@ export function FeedScreen({
                 </button>
               )}
               {storyDraftFile && (
+                <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3">
+                  <p className="text-xs font-black uppercase tracking-[.12em] text-[#a5f3c7]">Optional Story Poll</p>
+                  <input value={storyPollQuestion} maxLength={240} onChange={(event) => setStoryPollQuestion(event.target.value)} placeholder="Ask your close friends…" className="mt-2 w-full rounded-xl bg-black/25 px-3 py-2 text-sm text-white" />
+                  {storyPollQuestion && <div className="mt-2 grid grid-cols-2 gap-2"><input value={storyPollOne} maxLength={80} onChange={(event) => setStoryPollOne(event.target.value)} placeholder="Choice one" className="rounded-xl bg-black/25 px-3 py-2 text-sm text-white" /><input value={storyPollTwo} maxLength={80} onChange={(event) => setStoryPollTwo(event.target.value)} placeholder="Choice two" className="rounded-xl bg-black/25 px-3 py-2 text-sm text-white" /></div>}
+                  <p className="mt-2 text-[11px] text-white/55">One Poll per Story · closes with your Story</p>
+                </div>
+              )}
+              {storyDraftFile && (
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -9702,7 +9978,7 @@ export function FeedScreen({
                   <button
                     type="button"
                     onClick={() => void publishStoryDraft()}
-                    disabled={isUploading}
+                    disabled={isUploading || (Boolean(storyPollQuestion.trim()) && (!storyPollOne.trim() || !storyPollTwo.trim() || storyPollOne.trim() === storyPollTwo.trim()))}
                     className="rounded-2xl bg-[#4ade80] py-4 font-bold text-black transition-colors hover:bg-[#22c55e] disabled:cursor-not-allowed disabled:bg-[#2a2a2a] disabled:text-[#64748b]"
                   >
                     {isUploading
@@ -9761,6 +10037,7 @@ export function FeedScreen({
       {showDareEventsScreen && (
         <DareEventsScreen
           onClose={() => setShowDareEventsScreen(false)}
+          onOpenCircleWall={onNavigateToCircleWall}
           onOpenDareCenter={() => {
             setShowDareEventsScreen(false);
             handleEnterDareCenter();
@@ -9774,10 +10051,31 @@ export function FeedScreen({
             setShowFriendshipCourtScreen(true);
           }}
           onOpenJail={() => {
+            jailOpenedFromHeaderRef.current = false;
             setShowDareEventsScreen(false);
             setShowCircleJailScreen(true);
           }}
+          onOpenDailyChallenge={() => {
+            setShowDareEventsScreen(false);
+            onNavigateToDailyChallenge?.();
+          }}
+          onOpenCantSleepRoom={() => {
+            setShowDareEventsScreen(false);
+            setShowCantSleepRoom(true);
+          }}
         />
+      )}
+
+      {showCantSleepRoom && (
+        <div className="fixed inset-0 z-[10001] bg-[#030403]">
+          <CantSleepRoomScreen
+            isActive={isActive}
+            onBack={() => {
+              setShowCantSleepRoom(false);
+              setShowDareEventsScreen(true);
+            }}
+          />
+        </div>
       )}
 
       {showRoastJailScreen && (
@@ -9788,6 +10086,7 @@ export function FeedScreen({
         <FriendshipCourtScreen
           onClose={() => setShowFriendshipCourtScreen(false)}
           onSentenced={() => {
+            jailOpenedFromHeaderRef.current = false;
             setShowFriendshipCourtScreen(false);
             setShowCircleJailScreen(true);
           }}
@@ -9798,7 +10097,8 @@ export function FeedScreen({
         <CircleJailScreen
           onClose={() => {
             setShowCircleJailScreen(false);
-            setShowDareEventsScreen(true);
+            if (!jailOpenedFromHeaderRef.current) setShowDareEventsScreen(true);
+            jailOpenedFromHeaderRef.current = false;
           }}
         />
       )}
@@ -10000,14 +10300,34 @@ export function FeedScreen({
         />
       )}
 
+      {sourceNavigationError && <div role="status" className="fixed inset-x-4 bottom-24 z-[10001] rounded-2xl bg-zinc-800 p-4 text-sm text-white" onClick={() => setSourceNavigationError('')}>{sourceNavigationError}</div>}
+      {cardSourceInput && (cardSourceInput.source.kind === "post" || cardSourceInput.source.kind === "story" ? <FeedPostInteractionSheet input={cardSourceInput} onClose={() => setCardSourceInput(null)} onSelect={(kind, source) => {
+        if (source.circleId !== getActiveCircleId()) { setCardSourceInput(null); return; }
+        setChatSource(null); setCardSource(source); onCreateSourceCard?.(kind, cardSourceInput.author); setCardSourceInput(null);
+      }} /> : <SourceCardPicker input={cardSourceInput} onClose={() => setCardSourceInput(null)} onSelect={(kind, source) => {
+        if (source.circleId !== getActiveCircleId()) { setCardSourceInput(null); return; }
+        setChatSource(null); setCardSource(source); onCreateSourceCard?.(kind, cardSourceInput.author); setCardSourceInput(null);
+      }} />)}
+
+      {showcaseMode && sampleStoryIndex !== null && (
+        <StoryViewer previewMode stories={SAMPLE_RAIL_STORIES} initialIndex={sampleStoryIndex} isOwner={false} currentUserId=""
+          onDiscussStory={onDiscussStory ? story => { onDiscussStory({ id: story.id, authorName: story.author.displayName, caption: story.caption || story.storyText?.text || "", mediaUrl: story.media.url }); setSampleStoryIndex(null); onStoryViewerOpenChange?.(false); } : undefined}
+          onClose={() => { setSampleStoryIndex(null); onStoryViewerOpenChange?.(false); }} />
+      )}
       {showStoryViewerModal && viewerStories.length > 0 && (
         <StoryViewer
           stories={viewerStories}
+          onDiscussStory={onDiscussStory ? story => { onDiscussStory({ id: story.id, authorName: story.author.displayName, caption: story.caption || story.storyText?.text || "", mediaUrl: story.media.url }); setShowStoryViewerModal(false); setLinkedStoryId(null); onStoryViewerOpenChange?.(false); } : undefined}
+          onMakeCard={story => {
+            if (!selectedCircleId) return;
+            setCardSourceInput({ source: { kind: "story", id: story.id, circleId: selectedCircleId }, mediaUrl: story.media.url, mediaType: story.media.type, caption: story.caption || story.storyText?.text || undefined, author: { id: story.author.id, name: story.author.displayName, username: story.author.username, avatar: story.author.avatar } });
+            setShowStoryViewerModal(false); setLinkedStoryId(null); onStoryViewerOpenChange?.(false);
+          }}
           initialIndex={selectedStoryIndex}
           isOwner={viewerIsOwner}
           currentUserId={currentUser.userId}
           onClose={() => {
-            setShowStoryViewerModal(false);
+            setShowStoryViewerModal(false); setLinkedStoryId(null);
             setViewerStoryAuthorId(null);
             onStoryViewerOpenChange?.(false);
           }}
@@ -10030,9 +10350,26 @@ export function FeedScreen({
             onPostOptionsOpenChange?.(false);
           }}
           onDare={onDareUser}
-          onTruth={onAskTruthUser}
-          onPrediction={onCreatePrediction}
-          onRumour={onCreateRumour}
+          onTruth={() => void startPostSourceCard("truth")}
+          onPrediction={() => void startPostSourceCard("prediction")}
+          onRumour={() => void startPostSourceCard("rumour")}
+          onMakeCard={() => { const input = postSourceInput(); if (input) setCardSourceInput(input); }}
+          onAddToFriendsHighlights={() => {
+            if (!selectedCircleId) return;
+            addFriendsHighlight({
+              circleId: selectedCircleId,
+              sourceKind: "feed",
+              sourceId: activeMenuPost.id,
+              imageUrl:
+                activeMenuPost.media?.thumbnail ||
+                (activeMenuPost.media?.type === "image" ? activeMenuPost.media.url : "") ||
+                activeMenuPost.media_urls?.[0] ||
+                "",
+              caption: getFeedPostCaption(activeMenuPost),
+              author: activeMenuAuthor,
+            });
+          }}
+          onAddToMemory={() => { if (selectedCircleId) setMemoryPostId(activeMenuPost.id); }}
           onDelete={async () => {
             if (!window.confirm("Delete this post? This cannot be undone.")) return;
             const deleted = await storeDeletePost(activeMenuPost.id, currentUser.userId);
@@ -10048,6 +10385,9 @@ export function FeedScreen({
           }}
           onNavigateToProfile={onNavigateToProfile}
         />
+      )}
+      {memoryPostId && selectedCircleId && currentUser.userId && (
+        <AddPostToMemorySheet circleId={selectedCircleId} postId={memoryPostId} userId={currentUser.userId} onClose={() => setMemoryPostId(null)} />
       )}
     </div>
   );

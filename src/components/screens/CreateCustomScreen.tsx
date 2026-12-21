@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { OptionalCardPhoto, uploadCardPhoto } from "../ui/OptionalCardPhoto";
 import { ArrowLeft, Check, Sparkles, Wand2 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore-v2";
 import {
@@ -25,39 +26,52 @@ export function CreateCustomScreen({
   const { user } = useAuthStore();
   const createCustom = useDramaStore((state) => state.createCustom);
   const [statement, setStatement] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [choiceOneText, setChoiceOneText] = useState("");
   const [choiceTwoText, setChoiceTwoText] = useState("");
   const [toneLabel, setToneLabel] = useState("inside joke");
   const [scope, setScope] = useState<CustomScope>("friends");
-  const [status, setStatus] = useState<"idle" | "posted">("idle");
+  const [duration, setDuration] = useState<"86400" | "604800" | "2592000" | "open">("604800");
+  const [status, setStatus] = useState<"idle" | "posting" | "posted">("idle");
 
+  const [publishError, setPublishError] = useState("");
   const canPost =
     Boolean(user?.id) &&
     statement.trim().length > 0 &&
     choiceOneText.trim().length > 0 &&
     choiceTwoText.trim().length > 0;
 
-  const handleSubmit = () => {
-    if (!user?.id || !canPost) return;
+  const handleSubmit = async () => {
+    if (!user?.id || !canPost || status !== "idle") return;
+    setStatus("posting"); setPublishError("");
+    try {
+      const photoUrl = await uploadCardPhoto(photoFile, user.id);
 
-    createCustom({
-      statement,
-      choiceOneText,
-      choiceTwoText,
-      toneLabel,
-      scope,
-      creator: {
-        id: user.id,
-        name: user.displayName || user.username || "You",
-        username: user.username,
-        avatar: user.avatar || "",
-      },
-    });
+      await createCustom({
+        photoUrl,
+        statement,
+        choiceOneText,
+        choiceTwoText,
+        toneLabel,
+        scope,
+        votingDurationSeconds: duration === "open" ? undefined : Number(duration),
+        openUntilClosed: duration === "open",
+        creator: {
+          id: user.id,
+          name: user.displayName || user.username || "You",
+          username: user.username,
+          avatar: user.avatar || "",
+        },
+      });
 
-    setStatus("posted");
-    window.setTimeout(() => {
-      onCreated?.();
-    }, 520);
+      setStatus("posted");
+      window.setTimeout(() => {
+        onCreated?.();
+      }, 520);
+    } catch (error) {
+      setStatus("idle");
+      setPublishError(error instanceof Error ? error.message : "Could not publish this card. Please try again.");
+    }
   };
 
   return (
@@ -87,7 +101,7 @@ export function CreateCustomScreen({
             <p className="m-0 text-[11px] font-black uppercase tracking-[0.18em] text-[#5eead4]">
               Custom
             </p>
-            <h1 className="m-0 text-[28px] font-black leading-none tracking-[-0.03em]">
+            <h1 className="m-0 text-[34px] font-black leading-[1.06] tracking-[-0.05em]">
               Make any card
             </h1>
           </div>
@@ -110,6 +124,7 @@ export function CreateCustomScreen({
               <span>One sentence. Two sides. Instant room lore.</span>
               <span>{statement.trim().length}/150</span>
             </div>
+            <OptionalCardPhoto file={photoFile} onChange={setPhotoFile} accent="#facc15" disabled={status !== "idle"} />
           </section>
 
           <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,24,22,0.92),rgba(5,8,8,0.97))] p-4 shadow-[0_18px_54px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
@@ -178,12 +193,25 @@ export function CreateCustomScreen({
               className="mt-3 h-[50px] w-full rounded-[18px] border border-white/8 bg-black/24 px-4 text-[14px] font-black text-white outline-none placeholder:text-white/25 focus:border-[#facc15]/34"
             />
           </section>
+
+          <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(15,24,22,0.9),rgba(5,8,8,0.96))] p-4">
+            <div className="mb-1 text-[12px] font-black uppercase tracking-[0.14em] text-white/42">Vote window</div>
+            <p className="mb-3 text-[12px] font-semibold leading-5 text-white/50">Friends can vote until this closes. Only you can end it early.</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ["86400", "1 day"], ["604800", "7 days"], ["2592000", "30 days"], ["open", "Open until I close"],
+              ] as const).map(([value, label]) => (
+                <button key={value} type="button" onClick={() => setDuration(value)} className={`rounded-[16px] border px-3 py-3 text-left text-[12px] font-black ${duration === value ? "border-[#2dd4bf]/60 bg-[#2dd4bf]/16 text-[#baf8e9]" : "border-white/8 bg-black/20 text-white/50"}`}>{label}</button>
+              ))}
+            </div>
+          </section>
         </div>
 
+        {publishError && <p role="alert" className="fixed inset-x-4 bottom-24 z-40 rounded-xl bg-zinc-800 p-3 text-sm text-white">{publishError}</p>}
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-[linear-gradient(180deg,rgba(5,7,5,0.82),rgba(5,7,5,0.98))] px-4 pb-[calc(16px+var(--safe-area-bottom))] pt-4 backdrop-blur-xl">
           <button
             type="button"
-            disabled={!canPost || status === "posted"}
+            disabled={!canPost || status !== "idle"}
             onClick={handleSubmit}
             className={`flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-black uppercase tracking-[0.08em] transition-all ${
               canPost
@@ -192,7 +220,7 @@ export function CreateCustomScreen({
             }`}
           >
             {status === "posted" ? <Check size={19} /> : <Wand2 size={18} />}
-            {status === "posted" ? "Posted" : "Post Custom"}
+            {status === "posted" ? "Posted" : status === "posting" ? "Posting..." : "Post Custom"}
           </button>
         </div>
       </div>

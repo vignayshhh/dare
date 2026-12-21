@@ -1,0 +1,67 @@
+﻿"use client";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, ChevronRight, Clock3, MapPin, Plus, Search, Sparkles } from "lucide-react";
+import type { Circle } from "@/middleware/services/circles.service";
+import { circleEventsService } from "@/middleware/services/circle-events.service";
+import { circleTimelineService, type CircleTimelineItem } from "@/middleware/services/circle-timeline.service";
+import type { CircleEventSummary } from "@/backend/types/circleEvents";
+import { Avatar } from "@/components/ui/Avatar";
+import { CircleCrewFigure } from "./CircleCrewFigure";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
+import { GroupHubActivityPreview } from "./GroupHubActivityPreview";
+import { GroupHubCalendar, GroupHubHeader } from "./GroupHubCalendar";
+import { previewActivities } from "./groupHubPreviewActivities";
+import "./group-hub.css";
+type View = "calendar" | "activity";
+const fmt=(d:string|null)=>d?new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"}).format(new Date(d)):"Date TBD";
+const time=(d:string|null)=>d?new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date(d)):"Time TBD";
+const demoEvents=(circleId:string):CircleEventSummary[]=>{
+ const today=new Date(); const at=(offset:number,hour=18)=>{const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+offset,hour,0);return d.toISOString()};
+ const base={circleId,creatorId:"demo-mira",organizerId:"demo-mira",description:"A little circle lore in the making.",coverAssetId:"/images/events/during-party.jpg",lifecycle:"scheduled" as const,chapter:"before" as const,scheduleRevision:1,version:1,confirmedAt:null,completedAt:null,cancelledAt:null};
+ return [
+  {...base,id:"preview-cat",name:"Mira's CAT mock test",eventType:"other",location:"One last coffee, then focus mode",coverAssetId:"/images/friend-circle-previews/mira.webp",confirmation:"not_due",schedule:{startsAt:at(2,9),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-bday",name:"Rahul's birthday: operation surprise",eventType:"birthday",location:"Somewhere he won't guess",coverAssetId:"/images/events/during-cake.jpg",confirmation:"awaiting",schedule:{startsAt:at(5,19),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-marina",name:"Marina Beach, no plans allowed",eventType:"hangout",location:"Chennai Marina Beach",coverAssetId:"/images/friend-circle-previews/memory-rooftop.webp",confirmation:"not_due",schedule:{startsAt:at(8,17),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-pondy",name:"Pondicherry weekend?",eventType:"trip",location:"Pondicherry",coverAssetId:"/images/friend-circle-previews/upcoming-rooftop.webp",confirmation:"awaiting",schedule:{startsAt:at(13,8),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-fest",name:"College cultural fest",eventType:"party",location:"Campus",coverAssetId:"/images/events/during-dance.jpg",confirmation:"not_due",schedule:{startsAt:at(19,16),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-shravan",name:"Shravan's college gig",eventType:"other",location:"College Amphitheatre",coverAssetId:"/images/friend-circle-previews/college-gig-friends.png",confirmation:"not_due",schedule:{startsAt:at(3,20),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-ananya",name:"Ananya's placement interview",eventType:"other",location:"Wish her luck in the chat",coverAssetId:"/images/friend-circle-previews/tara.webp",confirmation:"not_due",schedule:{startsAt:at(7,10),endsAt:null,timezone:"Asia/Kolkata"}},
+  {...base,id:"preview-goa",name:"Goa trip",eventType:"trip",location:"The group chat is manifesting it",coverAssetId:"/images/friend-circle-previews/memory-afterhours.webp",confirmation:"awaiting",schedule:{startsAt:at(25,8),endsAt:null,timezone:"Asia/Kolkata"}},
+ ];
+};
+const demoLore=[
+ {id:"d1",type:"dare",title:"Karthik still owes the group that dare",by:"Mira  to  Karthik",status:"Pending",deadline:"Due tomorrow",member:"Karthik"},
+ {id:"d2",type:"prediction",title:"Who gets placed first? Six predictions are in.",by:"The whole gang",status:"Active",deadline:"Results after interviews",member:"Ananya"},
+ {id:"d3",type:"deal",title:"Found a Pondy stay that won't destroy our budget",by:"Rahul",status:"Decision needed",deadline:"3 people interested",member:"Rahul"},
+ {id:"d4",type:"truth",title:"Shravan's performance setlist is under investigation",by:"Mira  to  Shravan",status:"Awaiting answer",deadline:"Before Saturday",member:"Shravan"},
+ {id:"d5",type:"game",title:"Placement season: who's next?",by:"Ananya + 4 friends",status:"Awaiting results",deadline:"This week",member:"Ananya"},
+ {id:"d6",type:"jail",title:"Friendship Jail vote: who leaked the surprise?",by:"Circle vote",status:"Decision needed",deadline:"Vote together",member:"Mira"},
+];
+const isLiveInMotion=(activity:{status:string;deadline:string})=>!/decision|completed|resolved|closed|expired|cancelled|rejected/i.test(activity.status)&&(/active|open|pending|awaiting|due soon|in progress/i.test(activity.status)||/tomorrow|today/i.test(activity.deadline));
+export function GroupHubScreen({circle,onBack,onOpenEvent,onCreateEvent,onCreateActivity}:{circle:Circle;onBack:()=>void;onOpenEvent:(id:string)=>void;onCreateEvent:()=>void;onCreateActivity:(kind:"dare"|"prediction"|"deal",eventId:string|null)=>void}){
+ const showcase=useShowcaseMode(); const [view,setView]=useState<View>("calendar"); const [openActivityId,setOpenActivityId]=useState<string|null>(null); const [events,setEvents]=useState<CircleEventSummary[]>([]);const [timeline,setTimeline]=useState<CircleTimelineItem[]>([]);
+ const [month,setMonth]=useState(()=>new Date());const [selected,setSelected]=useState(()=>new Date());const [full,setFull]=useState(false);const [search,setSearch]=useState("");const [category,setCategory]=useState("All");const [status,setStatus]=useState("All statuses");const [person,setPerson]=useState("Everyone");
+ useEffect(()=>{let ok=true;void Promise.all([circleEventsService.list(circle.id),circleTimelineService.list(circle.id,30)]).then(([e,t])=>{if(ok){setEvents(e);setTimeline(t);}}).catch(()=>{});return()=>{ok=false}},[circle.id]);
+ const samples=useMemo(()=>demoEvents(circle.id),[circle.id]);const items=useMemo(()=>showcase?[...samples.filter(sample=>!events.some(event=>event.id===sample.id)),...events]:events,[showcase,samples,events]);const agenda=items.filter(e=>e.schedule.startsAt&&new Date(e.schedule.startsAt).toDateString()===selected.toDateString());
+ const activities=[...(showcase?demoLore:[]),...timeline.filter(i=>i.type!=="post"&&i.type!=="verdict").map(i=>({id:i.id,type:i.type,title:i.title,by:i.targetId?`${circle.members.find(m=>m.id===i.actorId)?.name||"A friend"}  to  ${circle.members.find(m=>m.id===i.targetId)?.name||"a friend"}`:circle.members.find(m=>m.id===i.actorId)?.name||"Your circle",status:i.status,deadline:i.milestoneAt?fmt(i.milestoneAt):"Still in motion",member:circle.members.find(m=>m.id===i.targetId)?.name||circle.members.find(m=>m.id===i.actorId)?.name||""}))];
+ const filtered=activities.filter(a=>(category==="All"||a.type.toLowerCase()===category.toLowerCase())&&(status==="All statuses"||(status==="Ongoing"?isLiveInMotion(a):status==="Due soon"?/due soon/i.test(a.status)||/due|tomorrow|today/i.test(a.deadline):status==="Awaiting result"?/awaiting results?/i.test(a.status):a.status.toLowerCase().includes(status.toLowerCase())))&&(person==="Everyone"||a.member===person)&&`${a.title} ${a.by} ${a.type}`.toLowerCase().includes(search.toLowerCase()));
+ const inMotion=activities.filter(isLiveInMotion).length,decisions=activities.filter(a=>/decision/i.test(a.status)).length;
+ const first=items.filter(e=>e.schedule.startsAt&&Date.parse(e.schedule.startsAt)>=Date.now()).sort((a,b)=>Date.parse(a.schedule.startsAt!)-Date.parse(b.schedule.startsAt!))[0];const days=Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>i+1);const offset=new Date(month.getFullYear(),month.getMonth(),1).getDay();
+ if (view === "calendar" && items.length >= 0) return <GroupHubCalendar events={items} activities={showcase?previewActivities:[]} onBack={onBack} onActivity={()=>{setOpenActivityId(null);setView("activity")}} onOpenActivity={id=>{setOpenActivityId(id);setView("activity")}} onCreateEvent={onCreateEvent} onCreateActivity={(kind,event)=>onCreateActivity(kind,event.id.startsWith("preview-")?null:event.id)} onOpenEvent={event=>onOpenEvent(event.id)} />;
+ if (showcase && view === "activity") return <main className="gh-calendar-screen gh-preview-shell"><GroupHubHeader onBack={onBack}/><nav className="gh-cal-tabs" aria-label="Group Hub views"><button onClick={()=>setView("calendar")}>Calendar</button><button className="is-active" aria-current="page">Activity</button></nav><GroupHubActivityPreview openActivityId={openActivityId}/></main>;
+ return <main className="group-hub circle-home-cinematic gh-calendar-screen gh-live-activity"><GroupHubHeader onBack={onBack}/>
+ <nav className="gh-cal-tabs" aria-label="Group Hub views"><button onClick={()=>setView("calendar")}>Calendar</button><button className="is-active" aria-current="page">Activity</button></nav>
+ {view==="calendar"?<>
+ {first?<button className="gh-feature" onClick={()=>onOpenEvent(first.id)}><img src={first.coverAssetId||"/images/friend-circle-previews/upcoming-rooftop.webp"} alt="Friends gathered under warm lights"/><span className="gh-scrim"/><div className="gh-feature-copy"><small>NEXT UP  ·  {fmt(first.schedule.startsAt)}</small><h3>{first.name}</h3><p><MapPin size={14}/>{first.location} <i> · </i> <Clock3 size={14}/>{time(first.schedule.startsAt)}</p></div><ChevronRight className="gh-arrow"/></button>:null}
+ <section className={`gh-calendar ${full?"expanded":""}`}><div className="gh-month"><div><small>THE CIRCLE CALENDAR</small><h3>{new Intl.DateTimeFormat(undefined,{month:"long",year:"numeric"}).format(month)}</h3></div><div><button onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}><ArrowLeft/></button><button onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}><ArrowRight/></button></div></div><div className="gh-grid">{["S","M","T","W","T","F","S"].map((x,i)=><small key={i}>{x}</small>)}{Array.from({length:offset},(_,i)=><span key={`e${i}`}/>)}{days.map(d=>{const date=new Date(month.getFullYear(),month.getMonth(),d);const marked=items.some(e=>e.schedule.startsAt&&new Date(e.schedule.startsAt).toDateString()===date.toDateString());return <button key={d} className={`${date.toDateString()===selected.toDateString()?"chosen":""} ${marked?"marked":""}`} onClick={()=>setSelected(date)}><span>{d}</span>{marked&&<i/>}</button>})}</div><button className="gh-expand" onClick={()=>setFull(!full)}>{full?"Show compact calendar":"Open full calendar"}<ChevronDown size={15}/></button></section>
+ <section className="gh-agenda"><div className="gh-heading"><div><small>{selected.toDateString()===new Date().toDateString()?"TODAY'S PLANS":"ON THIS DAY"}</small><h3>{fmt(selected.toISOString())}</h3></div><button onClick={onCreateEvent}><Plus size={15}/> Add moment</button></div>{agenda.length?agenda.map(e=><button className="gh-agenda-row" key={e.id} onClick={()=>onOpenEvent(e.id)}><time>{time(e.schedule.startsAt)}</time><span><strong>{e.name}</strong><small>{e.eventType}  ·  {e.location}</small></span><ChevronRight size={18}/></button>):<div className="gh-day-empty"><Sparkles size={17}/><span>No plans on this date. The group chat could change that.</span></div>}{items.filter(e=>e.schedule.startsAt&&Date.parse(e.schedule.startsAt)>=Date.now()&&new Date(e.schedule.startsAt).toDateString()!==selected.toDateString()).slice(0,3).map(e=><button className="gh-agenda-row" key={e.id} onClick={()=>onOpenEvent(e.id)}><time>{fmt(e.schedule.startsAt)}</time><span><strong>{e.name}</strong><small>{e.eventType}  ·  {e.location}</small></span><ChevronRight size={18}/></button>)}</section>
+ </>:<section className="gh-activity"><div className="gh-counts">{[[inMotion,"Ongoing","Ongoing"],[decisions,"Decisions needed","Decision needed"]].map(([n,l,f])=><button type="button" key={String(l)} onClick={()=>setStatus(status===f?"All statuses":String(f))} aria-pressed={status===f}><strong>{n}</strong><small>{l}</small><span>{status===f?"Showing these":"Tap to filter"}</span></button>)}</div><label className="gh-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a bit of circle lore"/></label><div className="gh-filters"><select value={category} onChange={e=>setCategory(e.target.value)}>{["All","Dare","Truth","Prediction","Deal","Game","Jail","Other"].map(x=><option key={x}>{x}</option>)}</select><select value={status} onChange={e=>setStatus(e.target.value)}>{["All statuses","Ongoing","Pending","Due soon","Awaiting result","Decision needed","Active","Overdue","Completed"].map(x=><option key={x}>{x}</option>)}</select><select value={person} onChange={e=>setPerson(e.target.value)}><option>Everyone</option>{circle.members.map(m=><option key={m.id}>{m.name}</option>)}</select></div>{filtered.map(a=><article className={`gh-activity-card kind-${a.type}`} key={a.id}><span className="gh-kind">{a.type}</span><div><h3>{a.title}</h3><p>{a.by} <i> · </i> {a.deadline}</p><small>{a.status}</small></div><ChevronRight/></article>)}</section>}
+ </main>
+}
+
+
+
+
+
+
+

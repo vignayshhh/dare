@@ -1,0 +1,142 @@
+{
+  "frozenHash": "fde1e1eb7a48e348cc28942a56c250a35a84b38ae60527fc32be91fd10487931",
+  "total": 180,
+  "positive": 90,
+  "negative": 90,
+  "exactPositiveRecall": 47.8,
+  "suggestionPrecision": 93.5,
+  "negativeSpecificity": 98.9,
+  "byCategory": [
+    {
+      "category": "promise",
+      "tp": 7,
+      "fp": 2,
+      "fn": 8,
+      "tn": 163,
+      "precision": 77.8,
+      "recall": 46.7,
+      "falsePositiveRate": 1.2
+    },
+    {
+      "category": "deal",
+      "tp": 5,
+      "fp": 1,
+      "fn": 10,
+      "tn": 164,
+      "precision": 83.3,
+      "recall": 33.3,
+      "falsePositiveRate": 0.6
+    },
+    {
+      "category": "dare",
+      "tp": 9,
+      "fp": 0,
+      "fn": 6,
+      "tn": 165,
+      "precision": 100,
+      "recall": 60,
+      "falsePositiveRate": 0
+    },
+    {
+      "category": "prediction",
+      "tp": 5,
+      "fp": 0,
+      "fn": 10,
+      "tn": 165,
+      "precision": 100,
+      "recall": 33.3,
+      "falsePositiveRate": 0
+    },
+    {
+      "category": "rumour",
+      "tp": 8,
+      "fp": 0,
+      "fn": 7,
+      "tn": 165,
+      "precision": 100,
+      "recall": 53.3,
+      "falsePositiveRate": 0
+    },
+    {
+      "category": "verdict",
+      "tp": 9,
+      "fp": 0,
+      "fn": 6,
+      "tn": 165,
+      "precision": 100,
+      "recall": 60,
+      "falsePositiveRate": 0
+    }
+  ],
+  "byLanguage": [
+    {
+      "language": "english",
+      "total": 60,
+      "exactAccuracy": 73.3
+    },
+    {
+      "language": "tanglish",
+      "total": 60,
+      "exactAccuracy": 83.3
+    },
+    {
+      "language": "mixed",
+      "total": 60,
+      "exactAccuracy": 63.3
+    }
+  ],
+  "falsePositives": [
+    "neg-english-4"
+  ],
+  "misses": [
+    "pr-english-1",
+    "pr-english-2",
+    "pr-tanglish-4",
+    "pr-tanglish-5",
+    "pr-mixed-1",
+    "pr-mixed-2",
+    "pr-mixed-3",
+    "pr-mixed-5",
+    "de-english-4",
+    "de-english-5",
+    "de-tanglish-3",
+    "de-tanglish-4",
+    "de-mixed-1",
+    "de-mixed-3",
+    "de-mixed-4",
+    "de-mixed-5",
+    "da-english-1",
+    "da-english-5",
+    "da-tanglish-3",
+    "da-mixed-1",
+    "da-mixed-2",
+    "da-mixed-3",
+    "pr-english-1",
+    "pr-english-2",
+    "pr-english-4",
+    "pr-english-5",
+    "pr-tanglish-2",
+    "pr-tanglish-3",
+    "pr-tanglish-4",
+    "pr-mixed-1",
+    "pr-mixed-2",
+    "pr-mixed-4",
+    "ru-english-3",
+    "ru-english-4",
+    "ru-tanglish-1",
+    "ru-tanglish-4",
+    "ru-mixed-1",
+    "ru-mixed-2",
+    "ru-mixed-3",
+    "ve-english-2",
+    "ve-english-4",
+    "ve-mixed-1",
+    "ve-mixed-3",
+    "ve-mixed-4",
+    "ve-mixed-5"
+  ],
+  "confusions": [
+    "de-english-3",
+    "de-mixed-2"
+  ]
+}

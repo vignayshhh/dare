@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DARE · Photo embedded Play cards</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #08090a; color: #fff; }
+    .canvas { max-width: 1328px; margin: auto; padding: 38px 24px 54px; }
+    .canvas-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 0 0 30px; }
+    .eyebrow { color: #a6a8aa; font-size: 11px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 8px 0 0; font-size: clamp(28px, 3vw, 38px); line-height: 1.05; letter-spacing: -.055em; }
+    .canvas-note { max-width: 410px; margin: 0; color: #9da0a2; font-size: 13px; line-height: 1.45; }
+    .screen-grid { display: grid; grid-template-columns: repeat(3, 390px); justify-content: center; gap: 26px; }
+    .screen-unit { min-width: 0; }
+    .screen-label { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 10px; }
+    .screen-label strong { font-size: 15px; letter-spacing: -.02em; }
+    .screen-label span { color: #777d80; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .phone { position: relative; width: 390px; height: 844px; overflow: hidden; border: 1px solid #242729; border-radius: 43px; background: #070909; box-shadow: 0 26px 85px #0009, inset 0 0 0 5px #111314; }
+    .phone::before { content: ""; position: absolute; z-index: 10; top: 8px; left: 50%; width: 108px; height: 18px; transform: translateX(-50%); border-radius: 20px; background: #020303; }
+    .app { position: absolute; inset: 22px 7px 9px; display: flex; flex-direction: column; }
+    .app-top { padding: 14px 8px 10px; }
+    .main-toggle { height: 45px; display: flex; align-items: center; padding: 3px; border: 1px solid #252829; border-radius: 28px; background: #151819; }
+    .main-toggle span { display: grid; flex: 1; height: 37px; place-items: center; color: #a7aaac; font-size: 15px; font-weight: 800; }
+    .main-toggle .active { color: #070808; border-radius: 23px; background: #f7f8f8; }
+    .filters { display: flex; align-items: center; gap: 7px; margin: 13px 0 0; }
+    .filters span { display: grid; height: 32px; padding: 0 12px; place-items: center; border: 1px solid #323537; border-radius: 18px; color: #929799; font-size: 10px; font-weight: 900; white-space: nowrap; }
+    .filters .active { border-color: #808487; background: #383b3d; color: #fff; }
+    .filters .settings { width: 32px; margin-left: auto; padding: 0; border-radius: 50%; font-size: 17px; font-weight: 400; }
+    .play-card { --accent: #4ade80; --accent-soft: #8cbd9a; --accent-deep: #315e42; --accent-deep-2: #4f7c5b; position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; margin: 0 2px 10px; padding: 16px 16px 15px; border: 1px solid #2b3030; border-radius: 30px; background: radial-gradient(circle at 12% 0, color-mix(in srgb, var(--accent) 9%, transparent), transparent 31%), #070a09; }
+    .play-card.promise { --accent: #c4b5fd; --accent-soft: #ad9cc8; --accent-deep: #30283f; --accent-deep-2: #4d405f; }
+    .play-card.deal { --accent: #7dd3fc; --accent-soft: #b3d2df; --accent-deep: #386879; --accent-deep-2: #6d98a9; }
+    .play-card.rumour { --accent: #fb7185; --accent-soft: #ffb5c0; --accent-deep: #82515c; --accent-deep-2: #a97881; }
+    .play-card.truth { --accent: #86efac; --accent-soft: #b6dfc4; --accent-deep: #2a5d3b; --accent-deep-2: #648c70; }
+    .play-card.custom { --accent: #facc15; --accent-soft: #c4ad62; --accent-deep: #746126; --accent-deep-2: #9d8640; }
+    .author-row { display: flex; gap: 10px; min-height: 52px; align-items: flex-start; }
+    .avatar { display: grid; flex: none; width: 46px; height: 46px; place-items: center; border: 2px solid #4ade80; border-radius: 50%; background: #141716; }
+    .avatar svg { width: 35px; height: 35px; }
+    .author-copy { min-width: 0; flex: 1; padding-top: 3px; }
+    .author-name { margin: 0; color: #fff; font-size: 16px; font-weight: 900; letter-spacing: -.025em; }
+    .author-action { margin: 3px 0 0; color: #b8bbbc; font-size: 13px; line-height: 1.27; }
+    .author-action b { color: var(--accent); font-weight: 900; }
+    .dots { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 0; background: transparent; color: #d6dadb; font-size: 22px; letter-spacing: 2px; line-height: 1; }
+    .declaration { margin-top: 8px; }
+    .quote { height: 29px; color: var(--accent); font-family: Georgia, serif; font-size: 48px; font-weight: 900; line-height: .8; }
+    .statement { margin: 0; color: #fff; font-size: 39px; font-weight: 950; line-height: 1.05; letter-spacing: -.055em; }
+    .statement em { color: var(--accent); font-style: normal; }
+    .media-frame { position: relative; flex: 1; min-height: 112px; max-height: 178px; overflow: hidden; margin: 12px 0 11px; border: 1px solid #ffffff2a; border-radius: 18px; background: #161a19; }
+    .media-frame img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .media-frame::after { content: ""; pointer-events: none; position: absolute; inset: 0; box-shadow: inset 0 1px 0 #ffffff26, inset 0 -35px 28px #0002; }
+    .media-frame button { position: absolute; z-index: 1; right: 9px; bottom: 9px; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #ffffff45; border-radius: 50%; background: #090c0cb8; color: #fff; font-size: 15px; cursor: pointer; }
+    .summary { flex: none; min-height: 99px; margin-top: auto; padding: 11px 13px 10px; border: 1px solid #ffffff15; border-radius: 24px; background: #050707b5; }
+    .summary-title { margin: 0 0 7px; color: #8b9092; font-size: 10px; font-weight: 950; letter-spacing: .12em; text-transform: uppercase; }
+    .tug { position: relative; height: 41px; }
+    .tug-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 17px; display: flex; gap: 4px; overflow: hidden; padding: 2px; border: 1px solid #ffffff24; border-radius: 18px; background: #252a27; }
+    .tug-bar .left { width: 50%; border-radius: 16px; background: var(--accent); }
+    .tug-bar .right { flex: 1; border-radius: 16px; background: linear-gradient(90deg, var(--accent-deep), var(--accent-deep-2)); }
+    .stick { position: absolute; z-index: 1; bottom: 8px; width: 28px; height: 37px; overflow: visible; }
+    .stick.left { left: 1px; stroke: var(--accent); }
+    .stick.right { right: 1px; stroke: var(--accent-soft); transform: scaleX(-1); }
+    .tug-labels { display: flex; justify-content: space-between; gap: 8px; margin: 5px 0 0; font-size: 10px; font-weight: 900; line-height: 1.1; text-transform: uppercase; }
+    .tug-labels span:first-child { color: var(--accent); }
+    .tug-labels span:last-child { color: var(--accent-soft); text-align: right; }
+    .vote-row { display: flex; gap: 10px; flex: none; margin-top: 12px; }
+    .vote-row button { min-width: 0; flex: 1; min-height: 61px; padding: 8px 6px; border: 1px solid color-mix(in srgb, var(--accent) 37%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--accent) 13%, #101311); color: var(--accent); font: inherit; font-size: 14px; font-weight: 950; line-height: 1.1; cursor: pointer; }
+    .vote-row button:last-child { border-color: #9a727a80; background: #34282b; color: #f4a5b4; }
+    .vote-row button:active { transform: scale(.97); }
+    .bottom-nav { display: flex; align-items: center; justify-content: space-around; height: 68px; flex: none; margin: 0 8px; border: 1px solid #242829; border-radius: 29px; background: #101313; }
+    .nav-item { display: flex; width: 51px; flex-direction: column; align-items: center; gap: 4px; color: #a1a6a8; font-size: 10px; }
+    .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .nav-item b { font-weight: 600; }
+    .nav-item.play { color: #fff; }
+    .nav-item.create { width: 55px; height: 55px; display: grid; place-items: center; margin-top: -13px; border-radius: 50%; background: #d8ff4d; box-shadow: 0 0 24px #d8ff4d3a; color: #121510; font-size: 30px; font-weight: 300; }
+    .home-indicator { width: 110px; height: 4px; flex: none; align-self: center; margin-top: 8px; border-radius: 4px; background: #e8ebeb; }
+    .deal .statement { font-size: 31px; }
+    .deal .media-frame { max-height: 128px; min-height: 108px; margin: 9px 0 8px; }
+    .stakes { display: grid; gap: 3px; margin: 8px 0 0; }
+    .stakes strong { color: var(--accent); font-size: 10px; font-weight: 950; letter-spacing: .11em; text-transform: uppercase; }
+    .stakes p { margin: 0; color: #f0f3f4; font-size: 14px; font-weight: 800; line-height: 1.18; }
+    .stakes p b { color: var(--accent); }
+    .deal .summary { min-height: 89px; padding-top: 9px; }
+    .deal .tug { height: 32px; }
+    .deal .stick { display: none; }
+    .rumour .statement, .custom .statement { font-size: 36px; }
+    .truth .statement { font-size: 34px; }
+    .truth .media-frame { min-height: 170px; max-height: 205px; margin: 9px 0 7px; }
+    .truth-answer { margin: 0 0 7px; }
+    .truth-answer small { display: block; margin-bottom: 3px; color: #c4c8c7; font-size: 12px; font-weight: 750; }
+    .truth-answer strong { color: #fff; font-size: 25px; font-weight: 900; line-height: 1.06; letter-spacing: -.035em; }
+    .truth .summary { min-height: 45px; padding: 12px 13px; border-top: 1px solid #ffffff1a; border-right: 0; border-bottom: 0; border-left: 0; border-radius: 0; background: transparent; }
+    .truth .summary-title { margin: 0; }
+    .truth .tug, .truth .tug-labels { display: none; }
+    .truth .vote-row button:first-child { border-color: #2c7d47; background: #072617; color: #adf1bd; }
+    .truth .vote-row button:last-child { border-color: #88626b; background: #34282b; color: #f4b5c5; }
+    .custom .summary { min-height: 98px; border: 0; border-top: 1px solid #ffffff1c; border-radius: 0; background: transparent; padding: 9px 1px 0; }
+    .custom .vote-row button:last-child { color: #f4b5c5; }
+    .promise .media-frame img { object-position: center 58%; }
+    .rumour .media-frame img { object-position: center 65%; }
+    .modal { position: fixed; z-index: 100; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; background: #000d; }
+    .modal.open { display: flex; }
+    .modal img { display: block; max-width: min(92vw, 1000px); max-height: 86vh; border: 1px solid #ffffff38; border-radius: 20px; object-fit: contain; }
+    .modal-close { position: fixed; top: 24px; right: 26px; width: 40px; height: 40px; border: 1px solid #ffffff50; border-radius: 50%; background: #181b1b; color: #fff; font-size: 22px; cursor: pointer; }
+    @media (max-width: 1260px) { .screen-grid { grid-template-columns: repeat(2, 390px); } }
+    @media (max-width: 850px) { .canvas { padding: 24px 12px 40px; } .screen-grid { grid-template-columns: 390px; } .canvas-header { display: block; max-width: 390px; margin: 0 auto 24px; } .canvas-note { margin-top: 12px; } }
+    @media (max-width: 420px) { .screen-grid { width: 390px; margin-left: calc(50% - 195px); transform-origin: top center; } }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <header class="canvas-header">
+      <div><div class="eyebrow">DARE / Play cards / design canvas</div><h1>Photo embedded cards</h1></div>
+      <p class="canvas-note">Six mobile examples using the current card language. The photo sits inside the declaration area; category colour, voting rhythm, stickmen, and controls remain recognisable.</p>
+    </header>
+    <div id="screen-grid" class="screen-grid"></div>
+  </main>
+  <div id="media-modal" class="modal" role="dialog" aria-label="Photo preview" aria-modal="true"><button class="modal-close" aria-label="Close photo preview">×</button><img alt="Expanded card photo" /></div>
+  <script>
+    const assets = '../../public/images/';
+    const cards = [
+      { kind: 'prediction', label: 'Prediction', author: 'Maya', action: 'made a', source: 'based on a story', text: ['The rooftop plan', 'actually ', 'happens.'], highlight: 2, photo: assets + 'circle/rooftop-plans.webp', alt: 'Close friends laughing together on a rooftop at night', left: 'HAPPENS', right: 'WON’T HAPPEN', tallyLeft: 'HAPPENS 50%', tallyRight: 'WON’T HAPPEN 50%' },
+      { kind: 'promise', label: 'Promise', author: 'Mira', action: 'made a', source: 'based on group chat', text: ['I’ll bake the', 'birthday ', 'cake.'], highlight: 2, photo: assets + 'events/before-cake.jpg', alt: 'A handmade birthday cake on a stand', left: 'WILL KEEP', right: 'WILL BREAK', tallyLeft: 'WILL KEEP 50%', tallyRight: 'WILL BREAK 50%' },
+      { kind: 'deal', label: 'Deal', author: 'Arjun', action: 'made a', source: 'based on a post', text: ['Seven gym days.', 'Loser buys ', 'breakfast.'], highlight: 2, photo: assets + 'dare-previews/midnight-snack.png', alt: 'Friends eating together at night', left: 'WILL HAPPEN', right: 'WON’T HAPPEN', tallyLeft: 'WILL HAPPEN 50%', tallyRight: 'WON’T HAPPEN 50%', stakes: ['If I win, you buy the crew breakfast.', 'If I lose, breakfast is on me.'] },
+      { kind: 'rumour', label: 'Rumour', author: 'Zoya', action: 'heard a', source: 'based on a post', text: ['Someone booked', 'the surprise ', 'venue.'], highlight: 2, photo: assets + 'events/before-venue.jpg', alt: 'A venue prepared for a celebration', left: 'BELIEVE IT', right: 'CALL CAP', tallyLeft: 'BELIEVE IT 50%', tallyRight: 'CALL CAP 50%' },
+      { kind: 'truth', label: 'Truth', author: 'Rohan', action: 'asked a', source: 'based on a story', text: ['Did you actually', 'go to the ', 'party?'], highlight: 2, photo: assets + 'events/during-party.jpg', alt: 'A crowded party with confetti', left: 'TRUTH', right: 'LIE', answer: 'I was there for ten minutes…' },
+      { kind: 'custom', label: 'Custom', author: 'Maya', action: 'created a', source: 'based on group chat', text: ['Will this crew', 'make it to ', 'sunrise?'], highlight: 2, photo: assets + 'events/after-group.jpg', alt: 'Friends standing together at sunrise', left: 'ABSOLUTELY', right: 'NO CHANCE', tallyLeft: 'ABSOLUTELY 50%', tallyRight: 'NO CHANCE 50%' }
+    ];
+    const avatar = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="16" r="11" fill="#181c1a" stroke="#e9f3df" stroke-width="1.5"/><path d="M16 13h1m6 0h1" stroke="#e9f3df" stroke-width="2.4" stroke-linecap="round"/><path d="M16 19q4 5 8 0" fill="none" stroke="#d7ff4c" stroke-width="1.4" stroke-linecap="round"/><path d="M20 27v9m0-6-7 4m7-4 7 4" fill="none" stroke="#e9f3df" stroke-width="1.6" stroke-linecap="round"/><path d="M9 8l-2-3m23 2 2-3" stroke="#d7ff4c" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+    const stick = `<svg class="stick" viewBox="0 0 28 40" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="10" r="9"/><path d="M13 19v12M13 25l-9 8M13 25l11 8M13 31l-7 8M13 31l11 8"/></svg>`;
+    const homeIcon = '<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-7v-7h-4v7H3z"/></svg>';
+    const playIcon = '<svg viewBox="0 0 24 24"><path d="M5 6h14v12H5zM8 10h8M8 14h5"/></svg>';
+    const chatIcon = '<svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3z"/></svg>';
+    const friendsIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-7 8-7s8 2 8 7"/></svg>';
+    const screen = card => {
+      const declaration = card.text.map((part, index) => index === card.highlight ? `<em>${part}</em>` : part).join('<br>');
+      return `<section class="screen-unit"><div class="screen-label"><strong>${card.label}</strong><span>Photo card</span></div><div class="phone"><div class="app"><div class="app-top"><div class="main-toggle"><span class="active">Play</span><span>Dares</span></div><div class="filters"><span class="active">UPCOMING</span><span>NEEDS RESULT</span><span>COMPLETED</span><span class="settings">☷</span></div></div><article class="play-card ${card.kind}"><div class="author-row"><div class="avatar">${avatar}</div><div class="author-copy"><p class="author-name">${card.author}</p><p class="author-action">${card.action} <b>${card.label}</b><br><b>${card.source}</b></p></div><button class="dots" aria-label="Card options">•••</button></div><div class="declaration"><div class="quote">“</div><p class="statement">${declaration}</p>${card.stakes ? `<div class="stakes"><strong>The stakes</strong><p><b>If I win,</b> ${card.stakes[0].replace('If I win, ', '')}</p><p><b>If I lose,</b> ${card.stakes[1].replace('If I lose, ', '')}</p></div>` : ''}</div><div class="media-frame"><img src="${card.photo}" alt="${card.alt}"><button type="button" aria-label="Expand photo" data-photo="${card.photo}">↗</button></div>${card.answer ? `<div class="truth-answer"><small>Leah answered</small><strong>${card.answer}</strong></div>` : ''}<div class="summary"><p class="summary-title">WHAT YOUR FRIENDS THINK</p><div class="tug">${stick.replace('class="stick"','class="stick left"')}${stick.replace('class="stick"','class="stick right"')}<div class="tug-bar"><span class="left"></span><span class="right"></span></div></div><div class="tug-labels"><span>${card.tallyLeft || ''}</span><span>${card.tallyRight || ''}</span></div></div><div class="vote-row"><button>${card.left}</button><button>${card.right}</button></div></article><nav class="bottom-nav" aria-label="Primary navigation"><div class="nav-item">${homeIcon}<b>Home</b></div><div class="nav-item play">${playIcon}<b>Play</b></div><div class="nav-item create">+</div><div class="nav-item">${chatIcon}<b>Chat</b></div><div class="nav-item">${friendsIcon}<b>Friends</b></div></nav><div class="home-indicator"></div></div></div></section>`;
+    };
+    document.getElementById('screen-grid').innerHTML = cards.map(screen).join('');
+    const grid = document.getElementById('screen-grid');
+    const fitMobileCanvas = () => {
+      if (window.innerWidth > 420) { grid.style.transform = ''; grid.style.marginBottom = ''; return; }
+      const scale = Math.min(1, (window.innerWidth - 24) / 390);
+      grid.style.transform = `scale(${scale})`;
+      grid.style.marginBottom = `${-(1 - scale) * grid.scrollHeight}px`;
+    };
+    fitMobileCanvas();
+    window.addEventListener('resize', fitMobileCanvas);
+    const modal = document.getElementById('media-modal');
+    document.addEventListener('click', event => {
+      const photo = event.target.closest('[data-photo]');
+      if (photo) { modal.querySelector('img').src = photo.dataset.photo; modal.classList.add('open'); }
+      if (event.target === modal || event.target.closest('.modal-close')) modal.classList.remove('open');
+    });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') modal.classList.remove('open'); });
+  </script>
+</body>
+</html>

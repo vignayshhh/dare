@@ -21,6 +21,8 @@ export class TruthEntity {
     public readonly votes?: { truth: number; lie: number; total: number },
     public readonly answeredAt?: string,
     public readonly reviewedAt?: string,
+    public readonly sourceRef?: import("@/lib/cardSource").CardSourceRef,
+    public readonly photoUrl?: string,
   ) {}
 
   static create(data: {
@@ -35,6 +37,8 @@ export class TruthEntity {
     votes?: { truth: number; lie: number; total: number };
     answeredAt?: string;
     reviewedAt?: string;
+    sourceRef?: import("@/lib/cardSource").CardSourceRef;
+    photoUrl?: string;
   }): TruthEntity {
     return new TruthEntity(
       data.id,
@@ -48,6 +52,8 @@ export class TruthEntity {
       data.votes,
       data.answeredAt,
       data.reviewedAt,
+      data.sourceRef,
+      data.photoUrl,
     );
   }
 
@@ -89,6 +95,8 @@ export class TruthEntity {
       this.votes,
       new Date().toISOString(), // answeredAt
       this.reviewedAt,
+      this.sourceRef,
+      this.photoUrl,
     );
   }
 
@@ -111,6 +119,8 @@ export class TruthEntity {
       this.votes,
       this.answeredAt,
       new Date().toISOString(), // reviewedAt
+      this.sourceRef,
+      this.photoUrl,
     );
   }
 
@@ -148,6 +158,8 @@ export class TruthEntity {
       this.votes,
       this.answeredAt,
       new Date().toISOString(),
+      this.sourceRef,
+      this.photoUrl,
     );
   }
 
@@ -164,6 +176,8 @@ export class TruthEntity {
       { truth: truthVotes, lie: lieVotes, total: truthVotes + lieVotes },
       this.answeredAt,
       this.reviewedAt,
+      this.sourceRef,
+      this.photoUrl,
     );
   }
 }

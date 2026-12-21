@@ -557,6 +557,16 @@ export class AlertService {
       STORY_REPLY: "replied to your story",
       IMPERSONATION_REQUEST: "sent you an impersonation request",
       IMPERSONATION_ENDED: "ended the impersonation session",
+      EVENT_INVITATION: "invited you to an Event",
+      EVENT_CONFIRMATION_REQUESTED: "needs your Event confirmation",
+      EVENT_CONFIRMATION_REMINDER: "still needs your Event confirmation",
+      EVENT_UNCONFIRMED: "has not been confirmed by the organiser",
+      EVENT_CONFIRMED: "confirmed the Event",
+      EVENT_RESCHEDULED: "rescheduled the Event",
+      EVENT_POSTPONED: "postponed the Event",
+      EVENT_CANCELLED: "cancelled the Event",
+      EVENT_COMPLETED: "saved the Event to Circle Memories",
+      EVENT_CONCERN: "raised a concern about the Event",
     };
 
     return messageMap[type] || "System notification";

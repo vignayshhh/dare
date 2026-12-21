@@ -1,60 +1,142 @@
-/* Scoped to Promise cards. Same 48px head / 56px body as the chatlist, scaled. */
-.promise-tug-stage { position: relative; padding-top: 35px; }
+/* The original neutral tug remains the stage; real voters accumulate on either side. */
+.promise-tug-stage {
+  --tug-height: 48px;
+  --tug-scale: .7;
+  --tug-slot: 29px;
+  --tug-swing: clamp(24px, 8vw, 32px);
+  position: relative;
+  padding-top: var(--tug-height);
+}
 .promise-tug-rope { position: relative; }
-.promise-tug-figures { position: absolute; z-index: 1; inset: 0 7px auto; height: 40px; pointer-events: none; display: flex; justify-content: space-between; }
-.promise-tug-team { display: flex; gap: 10px; }
-.promise-tug-person { position: relative; width: 33px; height: 38px; }
-.promise-tug-scale { width: 56px; transform: scale(.58); transform-origin: top left; }
-.promise-tug-figures .chat-stickman-motion { animation: none !important; will-change: auto; }
-.promise-tug-figures .chat-stickman-body { height: 32px; }
+.promise-tug-figures {
+  position: absolute;
+  z-index: 1;
+  inset: 0 12px auto;
+  height: var(--tug-height);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.promise-tug-team {
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  /* A fixed crew lane is independent of the vote split. */
+  max-width: 46%;
+}
+.promise-tug-team--keep { flex-direction: row; }
+.promise-tug-team--break { flex-direction: row-reverse; }
+.promise-tug-person {
+  --member-index: 0;
+  position: relative;
+  z-index: calc(8 - var(--member-index));
+  width: var(--tug-slot);
+  height: 100%;
+  flex: 0 0 var(--tug-slot);
+}
+.promise-tug-person + .promise-tug-person { margin-left: -7px; }
+.promise-tug-team--break .promise-tug-person + .promise-tug-person {
+  margin-left: 0;
+  margin-right: -7px;
+}
+.promise-tug-scale {
+  position: absolute;
+  /* Align the grip with the rail at every responsive figure scale. */
+  bottom: calc(var(--tug-scale) * -19px);
+  left: 50%;
+  margin-left: -28px;
+  width: 56px;
+  height: 76px;
+  transform: scale(var(--tug-scale));
+  transform-origin: bottom center;
+}
+.promise-tug-person--voter {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), translate 220ms cubic-bezier(.23, 1, .32, 1);
+  transition-delay: calc((var(--member-index) - 1) * 28ms);
+}
+@starting-style {
+  .promise-tug-person--voter { opacity: 0; translate: 0 7px; }
+}
+
+.promise-tug-figures .chat-stickman-motion {
+  animation: none !important;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+.promise-tug-figures .chat-stickman-motion.is-compact {
+  --stick-head: 48px;
+  --stick-body: 56px;
+  --stick-line: 3px;
+  --stick-spine: 32px;
+  --stick-limb: 23px;
+}
+.promise-tug-figures .chat-stickman-body { height: 28px; }
 .promise-tug-figures .chat-presence-leg { display: none; }
 .promise-tug-team--break .chat-stickman-body { transform: scaleX(-1); }
-.promise-tug-figures .chat-presence-arm {
-  /* One continuous elbow stroke; no rectangular borders or stacked loops. */
-  left: 27px; right: auto; width: 25px; height: 20px;
-  border: 0; border-radius: 0; transform-origin: 24px 17px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='20' viewBox='0 0 25 20'%3E%3Cpath d='M1 3 Q6 17 24 17' fill='none' stroke='%23e8f1eb' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+.promise-tug-figures .chat-stickman-head {
+  animation: none;
+  transform: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .3);
 }
-.promise-tug-figures .chat-presence-arm-left { top: 3px; transform: rotate(-12deg); }
-.promise-tug-figures .chat-presence-arm-right { top: 3px; opacity: .4; transform: rotate(-8deg); }
-/* One inherited clock drives figures and colour seam: they cannot drift apart. */
+.promise-tug-figures .chat-stickman-head img { display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:center 30%; }
+.promise-tug-figures .chat-presence-arm {
+  left: 27px;
+  right: auto;
+  top: 5px;
+  width: 25px;
+  height: 14px;
+  border: 0;
+  border-radius: 0;
+  transform-origin: 1px 3px;
+  /* Elbow above the rail; the rounded hand grips its upper edge. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='14' viewBox='0 0 25 14'%3E%3Cpath d='M1 3 L10 1.5 L23 5' fill='none' stroke='%23e8f1eb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='5' r='2' fill='%23e8f1eb'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.promise-tug-figures .chat-presence-arm-right { opacity: .42; top: 5px; }
+
+/* One inherited clock restores the original alternating tug and moving colour seam. */
 @property --promise-pull {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
 .promise-tug-stage:has([data-pulling="true"]) {
-  animation: promiseSharedPull 2.1s ease-in-out -.525s infinite;
+  animation: promiseSharedPull 2.8s ease-in-out -.7s infinite;
 }
 @keyframes promiseSharedPull {
-  0%, 100% { --promise-pull: 1; }
-  50% { --promise-pull: -1; }
+  0%, 12%, 100% { --promise-pull: 1; }
+  50%, 62% { --promise-pull: -1; }
 }
 .promise-tug-team--keep { --effort: max(0, calc(-1 * var(--promise-pull))); --direction: -1; }
 .promise-tug-team--break { --effort: max(0, var(--promise-pull)); --direction: 1; }
-/* Head and spine remain one rigid connected figure throughout the lean. */
 .promise-tug-figures .chat-stickman-motion {
-  transform-origin: 50% 85%;
-  transform: translateX(calc(var(--direction) * var(--effort) * 14px))
-    rotate(calc(var(--direction) * var(--effort) * -12deg));
+  /* Small outward shoulder lean, no hip thrust or vertical bounce. */
+  transform: translateX(calc(var(--direction) * var(--effort) * 2px))
+    rotate(calc(var(--direction) * var(--effort) * 3deg));
 }
-.promise-tug-figures .chat-stickman-head { animation: none; transform: none; }
-/* Pivot at the shoulder so arms stay attached as the entire figure pulls. */
 .promise-tug-figures .chat-presence-arm {
-  transform-origin: 1px 3px;
-  transform: rotate(calc(-8deg - var(--effort) * 18deg));
+  transform: scaleX(calc(1 - var(--effort) * .12));
 }
 .promise-tug-figures .chat-presence-arm-right {
-  transform: rotate(calc(-5deg - var(--effort) * 14deg));
+  transform: scaleX(calc(1 - var(--effort) * .1));
 }
-.promise-tug-stage:has([data-pulling="true"]) .promise-tug-rope > div {
-  flex-basis: calc(20px + var(--promise-pull) * 20px);
+/* Give the colour seam a visible tug on each beat. The minimum widths stop
+   that larger swing from crowding the losing side; labels remain exact. */
+.promise-tug-stage:has([data-active="true"]) .promise-tug-rope > div {
+  display: block !important;
+  flex-basis: calc(16% + var(--promise-pull) * var(--tug-swing));
+  flex-shrink: 0;
+  min-width: 16% !important;
+  transition: flex-grow 260ms cubic-bezier(.23, 1, .32, 1);
 }
-.promise-tug-stage:has([data-pulling="true"]) .promise-tug-rope > div + div {
-  flex-basis: calc(20px - var(--promise-pull) * 20px);
+.promise-tug-stage:has([data-active="true"]) .promise-tug-rope > div + div {
+  flex-basis: calc(16% - var(--promise-pull) * var(--tug-swing));
 }
 .prediction-reel-is-scrolling .promise-tug-stage { animation-play-state: paused !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .promise-tug-stage { animation: none !important; }
-  .promise-tug-stage:has([data-pulling]) .promise-tug-rope > div { flex-basis: 0; }
+  .promise-tug-person--voter { transition: opacity 160ms cubic-bezier(.23, 1, .32, 1); translate: none; }
+  .promise-tug-stage .promise-tug-rope > div { transition: none !important; }
 }

@@ -1,0 +1,78 @@
+.feed-fun-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 8px 6px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.feed-fun-dialog[open] { display: flex; }
+.feed-fun-dialog::backdrop { background: rgba(0,0,0,.76); opacity:0; transition:opacity 320ms ease-out; }
+.feed-fun-dialog.is-visible::backdrop { opacity:1; }
+.feed-fun-dialog.is-closing::backdrop { transition-duration:210ms; transition-timing-function:ease-in; }
+.feed-fun-sheet {
+  width: min(100%, 640px);
+  max-height: calc(100dvh - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 30px 30px 0 0;
+  background: #0d0f10;
+  padding: 12px 20px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -26px 90px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.045);
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) scale(.985);
+  transition: transform 420ms cubic-bezier(.23,1,.32,1), opacity 320ms ease-out;
+  will-change: transform, opacity;
+}
+.feed-fun-dialog.is-visible .feed-fun-sheet { opacity:1; transform: translate3d(0, 0, 0) scale(1); }
+.feed-fun-dialog.is-closing .feed-fun-sheet { transition-duration:220ms,180ms; transition-timing-function:cubic-bezier(.4,0,.8,.35),ease-in; pointer-events:none; }
+.feed-fun-handle { width: 42px; height: 4px; margin: 0 auto 19px; border-radius: 4px; background: #747b7c; }
+.feed-fun-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; opacity:0; transform:translateY(10px); transition:transform 320ms 40ms cubic-bezier(.23,1,.32,1),opacity 260ms 40ms ease-out; }
+.feed-fun-header > div { min-width: 0; }
+.feed-fun-header h2 { margin: 0; color: #fff; font-size: clamp(26px, 7.4vw, 34px); font-weight: 850; line-height: 1.03; letter-spacing: -.052em; }
+.feed-fun-header h2 span { color: inherit; }
+.feed-fun-close { display: grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; margin-top: -3px; border: 0; border-radius: 50%; background: rgba(255,255,255,.055); color: #eee; }
+.feed-fun-source { display:flex; align-items:center; gap:12px; min-height:62px; margin-top:16px; padding:7px 11px; border-radius:16px; background:#171b1c; box-shadow:inset 0 1px 0 rgba(255,255,255,.045); opacity:0; transform:translateY(12px); transition:transform 380ms 90ms cubic-bezier(.23,1,.32,1),opacity 300ms 90ms ease-out; }
+.feed-fun-source img { width:46px; height:46px; flex:0 0 46px; object-fit:cover; border-radius:11px; border:1px solid rgba(255,255,255,.14); transform:rotate(-5deg) scale(.92); transition:transform 440ms 110ms cubic-bezier(.23,1,.32,1); }
+.feed-fun-source p { display:-webkit-box; min-width:0; flex:1; margin:0; overflow:hidden; color:#f4f5f3; font-size:15px; font-weight:600; line-height:1.35; text-overflow:ellipsis; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.feed-fun-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 17px; opacity:0; transform:translateY(14px); transition:transform 400ms 130ms cubic-bezier(.23,1,.32,1),opacity 300ms 130ms ease-out; }
+.feed-fun-dialog.is-visible .feed-fun-header,.feed-fun-dialog.is-visible .feed-fun-source,.feed-fun-dialog.is-visible .feed-fun-grid,.feed-fun-dialog.is-closing .feed-fun-header,.feed-fun-dialog.is-closing .feed-fun-source,.feed-fun-dialog.is-closing .feed-fun-grid { opacity:1; transform:translateY(0); }
+.feed-fun-dialog.is-visible .feed-fun-source img,.feed-fun-dialog.is-closing .feed-fun-source img { transform:rotate(-3deg) scale(1); }
+.feed-fun-tile { position: relative; display: flex; min-width: 0; min-height: 108px; flex-direction: column; align-items: flex-start; padding: 14px; border: 1px solid rgba(255,255,255,.055); border-radius: 19px; background: #1a1e1f; color: #fff; text-align: left; cursor: pointer; transition: background-color 180ms ease, transform 180ms cubic-bezier(.22,1,.36,1); }
+.feed-fun-tile:active { transform: scale(.975); background: #252a2b; }
+.feed-fun-tile:focus-visible,.feed-fun-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.feed-fun-tile:disabled { opacity: .5; cursor: default; }
+.feed-fun-icon { display:grid; place-items:center; width:auto; height:auto; border-radius:0; background:transparent; color: var(--feed-fun-color); }
+.feed-fun-icon svg { width:24px; height:24px; }
+.feed-fun-tile strong { margin-top: 10px; font-size: 15px; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; }
+.feed-fun-tile-arrow { position: absolute; top: 16px; right: 14px; color: var(--feed-fun-color); opacity: .75; }
+.feed-fun-tile--custom { grid-column: 1 / -1; min-height: 80px; }
+.feed-fun-tile--custom strong { margin-top: 7px; }
+.feed-fun-more { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:48px; margin-top:5px; padding:8px 12px; border:0; border-radius:12px; background:transparent; color:#bdc3c3; font-size:14px; font-weight:750; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.feed-fun-more:active { background:rgba(255,255,255,.06); }
+.feed-fun-more:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.feed-fun-more > svg:last-child { transition:transform 180ms ease; }
+.feed-fun-more > svg:last-child.is-open { transform:rotate(180deg); }
+.feed-fun-grid--more { margin-top:0; }
+.feed-fun-grid--more.is-collapsed { display:none; }
+.feed-fun-footer { margin: 14px 2px 0; color: #929b9b; font-size: 11px; line-height: 1.35; }
+@media (max-width: 639px) { .feed-fun-dialog { padding:0; } .feed-fun-sheet { width:100%; max-height:calc(100dvh - 10px); border-left:0; border-right:0; border-bottom:0; } }
+@media (min-width: 640px) {
+  .feed-fun-dialog { align-items: center; padding:16px; }
+  .feed-fun-dialog::backdrop { backdrop-filter: blur(6px); }
+  .feed-fun-sheet { border-radius:30px; transform:translate3d(0, 24px, 0) scale(.97); }
+  .feed-fun-dialog.is-visible .feed-fun-sheet { opacity:1; transform:translate3d(0, 0, 0) scale(1); }
+}
+@media (max-width: 374px) { .feed-fun-sheet { padding-inline: 14px; } .feed-fun-grid { gap: 8px; } .feed-fun-tile { padding: 13px; min-height: 108px; } }
+@media (prefers-reduced-motion: reduce) { .feed-fun-sheet,.feed-fun-dialog::backdrop,.feed-fun-header,.feed-fun-source,.feed-fun-source img,.feed-fun-grid,.feed-fun-tile { transition:none; } }

@@ -132,6 +132,43 @@ assert(
   "switch must hide previous circle content",
 );
 console.log("PASS active-Circle isolation, including shared owner");
+// Exercise the same authenticated INSERT ... RETURNING used by POST /api/verdicts.
+const createVerdict = (author = users[0], circle = null, votes = 0) => one(
+  `insert into verdicts(author_id,question,choice_one_text,choice_two_text,
+    media_url,media_type,scope,circle_id,total_votes)
+   values($1,'Verdict creation regression','Yes','No',
+    'https://example.com/verdict.png','PHOTO','friends',
+    coalesce($2::uuid,public.active_circle_id()),$3)
+   returning id,circle_id,author_id,total_votes,comments_count`,
+  [author, circle, votes],
+);
+await actor(users[0], a);
+const verdict = await createVerdict();
+assert(verdict.circle_id === a && verdict.author_id === users[0], "verdict belongs to its author and active Circle");
+assert(verdict.total_votes === 0 && verdict.comments_count === 0, "new verdict counters start at zero");
+for (const mediaType of ["VIDEO", "GIF"]) {
+  await one(
+    `insert into verdicts(author_id,question,choice_one_text,choice_two_text,
+      media_url,media_type,scope,topic)
+     values($1,'Topic verdict regression','Yes','No',
+      'https://example.com/verdict',$2,'topics','Memes') returning id`,
+    [users[0], mediaType],
+  );
+}
+await rejects(() => createVerdict(users[1]), "verdict author impersonation blocked");
+await rejects(() => createVerdict(users[0], b), "verdict insert into a different selected Circle blocked");
+await rejects(() => createVerdict(users[0], null, 10), "fabricated verdict vote count blocked");
+await actor(users[0], b);
+assert((await one("select count(*)::int n from verdicts where id=$1", [verdict.id])).n === 0, "verdict hidden after Circle switch");
+await actor(users[2], a);
+await rejects(() => createVerdict(users[2]), "outsider verdict creation blocked");
+await actor(users[0]);
+await rejects(() => createVerdict(), "verdict creation without a selected Circle blocked");
+console.log("PASS authenticated verdict creation and Circle isolation");
+if (process.argv.includes("--verdicts-only")) {
+  await db.close();
+  process.exit(0);
+}
 await actor(users[2], a);
 assert(
   (await one("select count(*)::int n from posts")).n === 0,

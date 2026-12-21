@@ -48,6 +48,38 @@ test("new users get three optional creation slots and a join route", async () =>
   ).toBeInTheDocument();
 });
 
+test("returning users resume their Circle without showing the finding screen", async () => {
+  const circle = {
+    id: "circle-1",
+    chatEpoch: "epoch-1",
+    ownerId: "user-1",
+    name: "Besties",
+    avatar: "star",
+    invitePermission: "members",
+    createdAt: "2026-01-01T00:00:00Z",
+    members: [{ id: "user-1", name: "Ari", avatar: "star" }],
+  };
+  localStorage.setItem(
+    "dare-circles-cache:user-1",
+    JSON.stringify({ circles: [circle], activeId: circle.id }),
+  );
+  let finishLoad: (circles: typeof circle[]) => void = () => {};
+  (circlesService.list as jest.Mock).mockImplementation(
+    () => new Promise((resolve) => { finishLoad = resolve; }),
+  );
+
+  render(
+    <CircleGate userId="user-1">
+      <div>private content</div>
+    </CircleGate>,
+  );
+
+  expect(screen.getByText("private content")).toBeInTheDocument();
+  expect(screen.queryByText(/Finding your/)).not.toBeInTheDocument();
+  finishLoad([circle]);
+  await waitFor(() => expect(circlesService.list).toHaveBeenCalled());
+});
+
 test("previewing a six-digit invite never accepts it automatically", async () => {
   (circlesService.preview as jest.Mock).mockResolvedValue({
     circleId: "circle-1",

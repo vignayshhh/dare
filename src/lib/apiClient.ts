@@ -15,6 +15,7 @@ import { recordResourceMetric } from "@/lib/observability/resourceMetrics";
 
 import { getActiveCircleId, getActiveEventId } from "@/lib/circleContext";
 import { getChatSource } from "@/lib/chatContext";
+import { getCardSource } from "@/lib/cardSource";
 
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -67,6 +68,7 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   const circleId = getActiveCircleId();
   const chatSourceId = getChatSource()?.id;
+  const cardSource = getCardSource();
   const eventId = getActiveEventId();
   recordResourceMetric("api_requests");
   const token = await waitForIdToken();
@@ -91,6 +93,8 @@ export async function apiFetch<T = unknown>(
 
   const res = await fetch(path, {
     ...opts,
+    ...(cardSource && opts.method === 'POST' && /^\/api\/(dares|truth|drama)$/.test(path) && typeof opts.body === 'string'
+      ? { body: JSON.stringify({ ...JSON.parse(opts.body), sourceRef: cardSource }) } : {}),
     headers,
     credentials: "same-origin",
   });

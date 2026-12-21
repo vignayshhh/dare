@@ -1,4 +1,6 @@
-"use client";
+﻿"use client";
+
+import "../screens/creation-viewport.css";
 
 import {
   memo,
@@ -10,7 +12,8 @@ import {
 } from "react";
 import { MainScreen } from "../screens/MainScreen";
 import { FeedScreen } from "../screens/FeedScreen";
-import { DaresReceivedScreen } from "../screens/DaresReceivedScreen";
+import { CircleWallScreen } from "../screens/CircleWallScreen";
+import { ActivityScreen } from "../screens/ActivityScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 import { CreateDareScreen } from "../screens/CreateDareScreen";
 import { CreateCommunityDareScreen } from "../screens/CreateCommunityDareScreen";
@@ -29,11 +32,8 @@ import { CreateDealScreen } from "../screens/CreateDealScreen";
 import { CreateCustomScreen } from "../screens/CreateCustomScreen";
 import { CreateRumourScreen } from "../screens/CreateRumourScreen";
 import { CreatePromiseScreen } from "../screens/CreatePromiseScreen";
-import { CreateVerdictScreen } from "../screens/CreateVerdictScreen";
 import { ProfileCreationScreen } from "../screens/ProfileCreationScreen";
-import { AlertsScreen } from "../screens/AlertsScreen";
 import { ChallengeFriendTimelineScreen } from "../screens/ChallengeFriendTimelineScreen";
-import { FriendsInviteAlertsScreen } from "../screens/FriendsInviteAlertsScreen";
 import { UserSearchScreen } from "../screens/UserSearchScreen";
 import { UserProfileScreen } from "../screens/UserProfileScreen";
 import { ProfileEditScreen } from "../screens/ProfileEditScreen";
@@ -45,8 +45,11 @@ import { DailyChallengeRevealScreen } from "../screens/DailyChallengeRevealScree
 import { DareCenterScreen } from "../screens/DareCenterScreen";
 import { BirthdayRoomScreen } from "../screens/BirthdayRoomScreen";
 import { BirthdayPartyRoomScreen } from "../screens/BirthdayPartyRoomScreen";
-import { VerdictsScreen } from "../screens/VerdictsScreen";
 import { FriendCircleScreen } from "../screens/FriendCircleScreen";
+import { MembersExperience } from "../circles/MembersExperience";
+import { GroupIdentityScreen } from "../circles/GroupIdentityScreen";
+import { CircleEventsExperience } from "../circles/CircleEventsExperience";
+import { GroupHubScreen } from "../circles/GroupHubScreen";
 import { AppearanceThemeRuntime } from "../ui/AppearanceToggle";
 import type {
   BirthdayDrop,
@@ -57,6 +60,8 @@ import { useImmersiveOverlayStore } from "../../stores/useImmersiveOverlayStore"
 import { useMessagingStore } from "../../stores/useMessagingStore";
 import { useAlertStore } from "../../stores/useAlertStore";
 import { useCirclesStore } from "../../stores/useCirclesStore";
+import type { WeekHighlight } from "../../stores/useWeekHighlightsStore";
+import type { FriendsHighlight } from "../../stores/useFriendsHighlightsStore";
 import { messagingService } from "../../middleware/services/messaging.service";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { startAvatarSync } from "../../utils/avatarSync";
@@ -78,13 +83,18 @@ import type { AlertEntity } from "../../backend/domain/entities/Alert";
 import { setActiveEventId } from "@/lib/circleContext";
 import { CircleGate } from "../circles/CircleExperience";
 import { CircleChatScreen } from "../circles/CircleChatScreen";
+import { playCardForChatPreview } from "@/lib/groupChatShowcase";
+import { DARE_PREVIEW_POSTS } from "../screens/darePreviewData";
 import { ChatInteractionScreen } from "../circles/ChatInteractionScreen";
 import { CircleJailVotesScreen } from "../circles/CircleJailVotesScreen";
+import { CircleJailScreen } from "../screens/CircleJailScreen";
 import { setChatSource, type ChatSource } from "@/lib/chatContext";
+import { setCardSource, type CardSourceTarget } from "@/lib/cardSource";
 import { circleChatService } from "@/middleware/services/circle-chat.service";
 import { getActiveCircleId } from "@/lib/circleContext";
 import type { CircleChatMessage } from "@/middleware/services/circle-chat.service";
 import { AuraSystemHost } from "../aura/AuraSystem";
+import { InvestorWalkthrough } from "../investor-guide/InvestorWalkthrough";
 
 type Screen =
   | "truth"
@@ -95,14 +105,20 @@ type Screen =
   | "create-dare"
   | "create-community-dare"
   | "create-feed"
-  | "create-verdict"
   | "feed"
   | "verdicts"
   | "circle"
+  | "circle-members"
+  | `circle-member:${string}`
+  | "circle-identity"
+  | "circle-events"
+  | "circle-hub"
+  | "circle-wall"
   | "auth"
   | "circle-chat"
   | "chat-interaction"
   | "circle-jail-votes"
+  | "circle-jail-preview"
   | "chat-list"
   | "chat"
   | "action-picker"
@@ -123,7 +139,8 @@ type Screen =
   | "dare-center"
   | "birthday-room"
   | "birthday-party-room"
-  | "challenge-timeline";
+  | "challenge-timeline"
+  | "investor-walkthrough";
 
 type DaresNavigationRequest = {
   tab?: "received" | "sent";
@@ -160,6 +177,7 @@ type InteractionRecipient = {
 };
 
 type TextCardPostKind =
+  | "truth"
   | "prediction"
   | "deal"
   | "rumour"
@@ -169,6 +187,8 @@ type TextCardPostKind =
 type TextCardReturnRequest = {
   kind: TextCardPostKind;
   nonce: number;
+  focusId?: string;
+  deadlineReview?: boolean;
 };
 
 function getScreenLayerClassName(
@@ -190,12 +210,10 @@ function memoizeInactiveScreen<P extends { isActive?: boolean }>(
 }
 
 const MemoMainScreen = memoizeInactiveScreen(MainScreen);
-const MemoDaresReceivedScreen = memoizeInactiveScreen(DaresReceivedScreen);
 const MemoProfileScreen = memoizeInactiveScreen<
   NonNullable<ComponentProps<typeof ProfileScreen>>
 >(ProfileScreen);
 const MemoFeedScreen = memoizeInactiveScreen(FeedScreen);
-const MemoVerdictsScreen = memoizeInactiveScreen(VerdictsScreen);
 const MemoFriendCircleScreen = memoizeInactiveScreen(FriendCircleScreen);
 const MemoDailyChallengeScreen = memoizeInactiveScreen(DailyChallengeScreen);
 const MemoChatListScreen = memoizeInactiveScreen(ChatListScreen);
@@ -247,14 +265,34 @@ export default function AuthenticatedApp() {
     useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [isGuestMode, setIsGuestMode] = useState(false);
+  const [investorWalkthroughRequested, setInvestorWalkthroughRequested] = useState(false);
   const activeCircleId = useCirclesStore((state) => state.activeId);
   const circleReady = useCirclesStore((state) => state.ready);
   const subscribeToAlerts = useAlertStore((s) => s.subscribeToAlerts);
   const [currentScreen, setCurrentScreen] = useState<Screen>("feed");
+  const [identityReturnScreen, setIdentityReturnScreen] = useState<Screen>("circle");
+  const [membersReturnScreen, setMembersReturnScreen] = useState<Screen>("circle");
+  const [openCircleCollectionsRequest, setOpenCircleCollectionsRequest] = useState(0);
+  const [playMode, setPlayMode] = useState<"truth" | "dares">("truth");
+  const [eventRouteId, setEventRouteId] = useState<string | null>(null);
+  const [eventRouteCreate, setEventRouteCreate] = useState(false);
+  const [eventRouteChapter, setEventRouteChapter] = useState<"before" | "during" | "after" | undefined>(undefined);
+  const [sourceTarget, setSourceTarget] = useState<CardSourceTarget | null>(null);
+  const [dailyActivityTargetId, setDailyActivityTargetId] = useState<string | undefined>();
+  useEffect(() => {
+    const openSource = (event: Event) => {
+      const target = (event as CustomEvent<CardSourceTarget>).detail;
+      if (target.circleId !== activeCircleId) return;
+      setSourceTarget(target);
+      setCurrentScreen(target.kind === "message" ? "circle-chat" : "feed");
+    };
+    window.addEventListener("dare:open-card-source", openSource);
+    return () => window.removeEventListener("dare:open-card-source", openSource);
+  }, [activeCircleId]);
   const [chatOrigin, setChatOrigin] = useState<ChatSource | null>(null);
   const [chatInteraction, setChatInteraction] = useState<CircleChatMessage | null>(null);
   const [jailCaseId, setJailCaseId] = useState<string | undefined>();
-  useEffect(() => { if (!currentScreen.startsWith("create-")) setChatSource(null); }, [currentScreen]);
+  useEffect(() => { if (!currentScreen.startsWith("create-")) { setChatSource(null); setCardSource(null); } }, [currentScreen]);
   const [dailyChallengeSkipWait, setDailyChallengeSkipWait] = useState(false);
   const [dailyChallengeDraft, setDailyChallengeDraft] =
     useState<DailyChallengeDraft | null>(null);
@@ -271,6 +309,13 @@ export default function AuthenticatedApp() {
   // Mark as mounted after first client render to avoid SSR/client hydration mismatch
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setInvestorWalkthroughRequested(
+      window.sessionStorage.getItem("dare:investor-walkthrough-requested") === "true",
+    );
   }, []);
 
   // Initialize auth on mount
@@ -332,6 +377,28 @@ export default function AuthenticatedApp() {
     }
   };
 
+  const requestInvestorWalkthrough = () => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("dare:investor-walkthrough-requested", "true");
+    }
+    setInvestorWalkthroughRequested(true);
+  };
+
+  const exitInvestorWalkthrough = () => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem("dare:investor-walkthrough-requested");
+    }
+    setInvestorWalkthroughRequested(false);
+    setCurrentScreen("feed");
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated || !user || !circleReady || !investorWalkthroughRequested) return;
+    setCurrentScreen("investor-walkthrough");
+    setInvestorWalkthroughRequested(false);
+    window.sessionStorage.removeItem("dare:investor-walkthrough-requested");
+  }, [circleReady, isAuthenticated, investorWalkthroughRequested, user]);
+
   const [chatConversationId, setChatConversationId] = useState<string>("");
   const [lastActiveConversationId, setLastActiveConversationId] =
     useState<string>("");
@@ -356,16 +423,29 @@ export default function AuthenticatedApp() {
   const [interactionRecipient, setInteractionRecipient] =
     useState<InteractionRecipient | null>(null);
   const [daresScreenResetKey, setDaresScreenResetKey] = useState(0);
-  const [pendingVerdictId, setPendingVerdictId] = useState<string | null>(null);
   const [daresNavigationRequest, setDaresNavigationRequest] =
     useState<DaresNavigationRequest | null>(null);
   const [isStoryViewerOpen, setIsStoryViewerOpen] = useState(false);
+  const [storyChatDraft, setStoryChatDraft] = useState<{ id: string; authorName: string; caption: string; mediaUrl: string } | null>(null);
   const [isStoryComposerOpen, setIsStoryComposerOpen] = useState(false);
   const [isFeedCommentsOpen, setIsFeedCommentsOpen] = useState(false);
   const [isFeedPostOptionsOpen, setIsFeedPostOptionsOpen] = useState(false);
   const isImmersiveOverlayActive = useImmersiveOverlayStore((s) => s.active);
   const [selectedChallengeFriendAlert, setSelectedChallengeFriendAlert] =
     useState<AlertEntity | null>(null);
+
+  // Browser history and older deep links can still contain retired tab names.
+  // Normalize them before any old mounted surface has a chance to reactivate.
+  useEffect(() => {
+    if (currentScreen === "truth") {
+      setCurrentScreen("main");
+    } else if (currentScreen === "dares") {
+      setPlayMode("dares");
+      setCurrentScreen("main");
+    } else if (currentScreen === "verdicts") {
+      setCurrentScreen("feed");
+    }
+  }, [currentScreen]);
   const goBackInApp = usePwaScreenHistory<Screen, AppHistorySnapshot>(
     currentScreen,
     setCurrentScreen,
@@ -759,6 +839,9 @@ export default function AuthenticatedApp() {
       post: dare,
       nonce: Date.now(),
     });
+    setMainDareAudience("friends");
+    setPlayMode("dares");
+    setMainScreenResetKey((key) => key + 1);
     setCurrentScreen("main");
   };
 
@@ -775,6 +858,9 @@ export default function AuthenticatedApp() {
         post: darePost,
         nonce: Date.now(),
       });
+      setMainDareAudience("friends");
+      setPlayMode("dares");
+      setMainScreenResetKey((key) => key + 1);
       setCurrentScreen("main");
     } catch (error) {
       console.error("Error opening completed friend dare alert:", error);
@@ -791,11 +877,12 @@ export default function AuthenticatedApp() {
     setMainFocusRequest(null);
     setTextCardReturnRequest({ kind, nonce: Date.now() });
     setMainScreenResetKey((key) => key + 1);
-    setCurrentScreen("truth");
+    setCurrentScreen("main");
   };
 
-  const handleActionSelect = (action: "truth" | "prediction" | "deal" | "custom" | "rumour" | "promise" | "dare" | "community-dare" | "feed" | "verdict") => {
+  const handleActionSelect = (action: "truth" | "prediction" | "deal" | "custom" | "rumour" | "promise" | "dare" | "community-dare" | "feed") => {
     setChatSource(null);
+    setCardSource(null);
     setChatOrigin(null);
     setInteractionRecipient(null);
     switch (action) {
@@ -826,47 +913,29 @@ export default function AuthenticatedApp() {
       case "feed":
         setCurrentScreen("create-feed");
         break;
-      case "verdict":
-        setCurrentScreen("create-verdict");
-        break;
     }
   };
 
-  const handleTabScreenChange = (screen: "truth" | "main" | "dares" | "profile" | "feed" | "verdicts") => {
+  const handleTabScreenChange = (screen: "feed" | "main" | "chat-list" | "circle") => {
     setChatOrigin(null);
     setActiveEventId(null);
     // Commit the destination first so the new tab can paint before any
     // scroll/reset bookkeeping runs on the large mounted screen trees.
     setCurrentScreen(screen);
 
-    if (screen === "truth" || screen === "main") {
+    if (screen === "main") {
       window.requestAnimationFrame(() => {
         setMainFocusRequest(null);
-        if (screen === "main") {
-          setMainDareAudience("friends");
-        }
         setMainScreenResetKey((key) => key + 1);
-      });
-    }
-
-    if (screen === "dares") {
-      window.requestAnimationFrame(() => {
-        setDaresNavigationRequest(null);
-        setDaresScreenResetKey((key) => key + 1);
       });
     }
   };
 
   const TAB_SCREENS = [
     "feed",
-    "dares",
-    "profile",
-    "truth",
     "main",
-    "verdicts",
     "circle",
     "chat-list",
-    "daily",
   ];
   const effectiveScreen =
     isAuthenticated &&
@@ -876,26 +945,111 @@ export default function AuthenticatedApp() {
       ? "profile-creation"
       : currentScreen;
   const isTabScreen = TAB_SCREENS.includes(effectiveScreen);
-  useEffect(() => { if (effectiveScreen !== "circle" && !effectiveScreen.startsWith("create-")) setActiveEventId(null); }, [effectiveScreen]);
+  useEffect(() => { if (effectiveScreen !== "circle" && effectiveScreen !== "circle-events" && !effectiveScreen.startsWith("create-")) setActiveEventId(null); }, [effectiveScreen]);
 
   const renderOverlayScreen = () => {
+    if (effectiveScreen === "circle-members" || effectiveScreen.startsWith("circle-member:")) {
+      return <div className="app-overlay-screen h-full overflow-hidden"><MembersExperience
+        memberId={effectiveScreen.startsWith("circle-member:") ? effectiveScreen.slice("circle-member:".length) : undefined}
+        onBack={() => setCurrentScreen(membersReturnScreen)}
+        onOverview={() => setCurrentScreen("circle-members")}
+        onOpen={(id) => setCurrentScreen(`circle-member:${id}`)}
+      /></div>;
+    }
     switch (effectiveScreen) {
+      case "investor-walkthrough":
+        return <InvestorWalkthrough onExit={exitInvestorWalkthrough} />;
       case "circle-chat":
         return <div className="app-overlay-screen chat-viewport-overlay h-full overflow-hidden"><CircleChatScreen
-          onBack={() => setCurrentScreen("chat-list")}
+          storyDraft={storyChatDraft}
+          onStoryDraftHandled={() => setStoryChatDraft(null)}
+          activityTargetId={dailyActivityTargetId}
+          onCreateDailyPhoto={() => { setDailyActivityTargetId(undefined); setCurrentScreen("create-feed"); }}
+          sourceTarget={sourceTarget?.kind === "message" ? sourceTarget : null}
+          onSourceHandled={() => setSourceTarget(null)}
+          onBack={() => { setDailyActivityTargetId(undefined); setCurrentScreen("chat-list"); }}
+          onOpenGroupHub={() => setCurrentScreen("circle-hub")}
+          onOpenMembers={() => { setMembersReturnScreen("circle-chat"); setCurrentScreen("circle-members"); }}
+          onOpenIdentity={() => { setIdentityReturnScreen("circle-chat"); setCurrentScreen("circle-identity"); }}
+          onOpenJail={(preview) => { if (preview) setCurrentScreen("circle-jail-preview"); else { setJailCaseId(undefined); setCurrentScreen("circle-jail-votes"); } }}
           onCreate={(kind, source) => {
-            setChatOrigin(source);
-            setChatSource(source);
+            // Preview messages can open the creation flow, but cannot be used
+            // as persisted source IDs or preselect fictional recipients.
+            const creationSource = source.demo ? { ...source, id: "", author_id: "" } : source;
+            setChatOrigin(creationSource);
+            setChatSource(creationSource);
+            setCardSource(null);
             setActiveEventId(null);
-            setInteractionRecipient(source.author_id !== user?.id ? { id: source.author_id, name: source.author_name, username: "", avatar: "" } : null);
+            setInteractionRecipient(creationSource.author_id && creationSource.author_id !== user?.id ? { id: creationSource.author_id, name: creationSource.author_name, username: "", avatar: "" } : null);
             if (kind === "jail") { setJailCaseId(undefined); setCurrentScreen("circle-jail-votes"); }
             else setCurrentScreen(kind === "dare" ? "create-dare-interaction" : (`create-${kind}` as Screen));
           }}
           onOpen={message => {
+            const previewCard = message.demo ? playCardForChatPreview(message.id) : null;
+            if (previewCard) {
+              if (previewCard.kind === "dare") {
+                const dare = DARE_PREVIEW_POSTS.find((post) => post.id === previewCard.id);
+                if (dare) {
+                  setTextCardReturnRequest(null);
+                  setMainFocusRequest({ view: "dares", post: dare, nonce: Date.now() });
+                  setMainDareAudience("friends");
+                  setPlayMode("dares");
+                  setMainScreenResetKey((key) => key + 1);
+                  setCurrentScreen("main");
+                }
+                return;
+              }
+              setMainFocusRequest(null);
+              setPlayMode("truth");
+              setTextCardReturnRequest({ kind: previewCard.kind, nonce: Date.now(), focusId: previewCard.id });
+              setMainScreenResetKey((key) => key + 1);
+              setCurrentScreen("main");
+              return;
+            }
             setChatInteraction(message);
             if (message.interaction_kind === "jail") { setChatOrigin(null); setJailCaseId(message.interaction_id!); setCurrentScreen("circle-jail-votes"); }
             else setCurrentScreen("chat-interaction");
           }} /></div>;
+      case "circle-hub": {
+        const state = useCirclesStore.getState();
+        const activeCircle = state.circles.find((circle) => circle.id === state.activeId);
+        if (!activeCircle) return null;
+        return <div className="app-overlay-screen full-height-scroll"><GroupHubScreen circle={activeCircle} onBack={() => setCurrentScreen("circle-chat")} onOpenEvent={(id) => { setEventRouteId(id); setEventRouteCreate(false); setEventRouteChapter(undefined); setActiveEventId(id); setCurrentScreen("circle-events"); }} onCreateEvent={() => { setEventRouteId(null); setEventRouteCreate(true); setEventRouteChapter(undefined); setCurrentScreen("circle-events"); }} onCreateActivity={(kind, eventId) => { setActiveEventId(eventId); setCurrentScreen(kind === "dare" ? "create-dare-interaction" : (`create-${kind}` as Screen)); }} /></div>;
+      }
+      case "circle-identity":
+        return <div className="app-overlay-screen h-full overflow-hidden"><GroupIdentityScreen
+          onBack={() => setCurrentScreen(identityReturnScreen)}
+          onOpenMembers={() => { setMembersReturnScreen("circle-identity"); setCurrentScreen("circle-members"); }}
+          onOpenMember={(id) => { setMembersReturnScreen("circle-identity"); setCurrentScreen(`circle-member:${id}`); }}
+          onOpenCollections={() => { setOpenCircleCollectionsRequest(value => value + 1); setCurrentScreen("circle"); }}
+          onOpenChat={() => setCurrentScreen("circle-chat")}
+          onExitCircle={() => setCurrentScreen("circle")}
+        /></div>;
+      case "circle-wall":
+        return (
+          <div className="app-overlay-screen h-full overflow-hidden">
+            <CircleWallScreen onBack={() => goBackInApp("feed")} />
+          </div>
+        );
+      case "circle-events": {
+        const state = useCirclesStore.getState();
+        const activeCircle = state.circles.find((circle) => circle.id === state.activeId);
+        if (!activeCircle || !user?.id) return null;
+        return <div className="app-overlay-screen full-height-scroll"><CircleEventsExperience
+          circle={activeCircle}
+          userId={user.id}
+          initialEventId={eventRouteId}
+          initialCreate={eventRouteCreate}
+          initialChapter={eventRouteChapter}
+          onBack={() => {
+            window.sessionStorage.removeItem("dare-events-friend-preview");
+            setCurrentScreen("circle");
+          }}
+          onCreatePost={(eventId) => { if (typeof eventId === "string") setActiveEventId(eventId); setCurrentScreen("create-feed"); }}
+          onCreateDare={(eventId) => { if (typeof eventId === "string") setActiveEventId(eventId); setCurrentScreen("create-dare-interaction"); }}
+          onCreateInteraction={(kind, eventId) => { setActiveEventId(eventId); setCurrentScreen(`create-${kind}` as Screen); }}
+        /></div>;
+      }
       case "chat-interaction":
         return chatInteraction ? <div className="app-overlay-screen h-full overflow-hidden"><ChatInteractionScreen message={chatInteraction} onBack={() => setCurrentScreen("circle-chat")} onOpenChallenge={async (message, source) => {
           setChatOrigin(source);
@@ -912,6 +1066,8 @@ export default function AuthenticatedApp() {
         }} /></div> : null;
       case "circle-jail-votes":
         return <div className="app-overlay-screen h-full overflow-hidden"><CircleJailVotesScreen onBack={() => { setChatOrigin(null); setCurrentScreen("circle-chat"); }} source={jailCaseId ? null : chatOrigin} initialId={jailCaseId} /></div>;
+      case "circle-jail-preview":
+        return <CircleJailScreen onClose={() => setCurrentScreen("circle-chat")} />;
       case "profile-edit":
         return (
           <div className="app-overlay-screen full-height-scroll">
@@ -930,15 +1086,6 @@ export default function AuthenticatedApp() {
             <CreateFeedPostScreen onBack={() => { setActiveEventId(null); setCurrentScreen("feed"); }} />
           </div>
         );
-      case "create-verdict":
-        return (
-          <div className="app-overlay-screen interaction-flow-screen h-full overflow-hidden">
-            <CreateVerdictScreen
-              onBack={handleBackToMain}
-              onCreated={() => setCurrentScreen("verdicts")}
-            />
-          </div>
-        );
       case "create-community-dare":
         return (
           <div className="app-overlay-screen interaction-flow-screen h-full overflow-hidden">
@@ -947,6 +1094,7 @@ export default function AuthenticatedApp() {
               onCreated={() => {
                 setMainFocusRequest(null);
                 setMainDareAudience("community");
+                setPlayMode("dares");
                 setMainScreenResetKey((key) => key + 1);
                 setCurrentScreen("main");
               }}
@@ -1054,24 +1202,15 @@ export default function AuthenticatedApp() {
       case "alerts":
         return (
           <div className="app-overlay-screen full-height-scroll">
-            <AlertsScreen
-              onOpenInteraction={(kind, id, messageId) => void openCategoryInteraction(kind, id, messageId)}
+            <ActivityScreen
               onBack={handleBackToMain}
-              onNavigateToDares={(request) => {
-                setDaresNavigationRequest({
-                  ...request,
-                  nonce: Date.now(),
-                });
-                setCurrentScreen("dares");
+              onOpenInteraction={(kind, id, _direction, messageId) => {
+                void openCategoryInteraction(kind, id, messageId);
               }}
-              onNavigateToFeed={() => setCurrentScreen("feed")}
-              onNavigateToChallengeTimeline={(alert) => {
-                setSelectedChallengeFriendAlert(alert);
-                setCurrentScreen("challenge-timeline");
+              onOpenChat={(conversationId) => {
+                setChatConversationId(conversationId);
+                setCurrentScreen("chat");
               }}
-              onNavigateToFriendCompletedDare={
-                handleOpenFriendCompletedDareAlert
-              }
             />
           </div>
         );
@@ -1087,9 +1226,10 @@ export default function AuthenticatedApp() {
       case "chat-invites":
         return (
           <div className="app-overlay-screen full-height-scroll">
-            <FriendsInviteAlertsScreen
+            <ActivityScreen
               onBack={() => goBackInApp("chat-list")}
-              onOpenConversation={(conversationId) => {
+              onOpenInteraction={(kind, id, _direction, messageId) => void openCategoryInteraction(kind, id, messageId)}
+              onOpenChat={(conversationId) => {
                 setChatConversationId(conversationId);
                 setCurrentScreen("chat");
               }}
@@ -1155,6 +1295,7 @@ export default function AuthenticatedApp() {
               onOpenAlerts={() => setCurrentScreen("alerts")}
               onOpenChat={() => setCurrentScreen("chat-list")}
               onOpenBirthdayRoom={() => openBirthdayRoom("dare-center")}
+              onOpenCircle={() => setCurrentScreen("circle")}
             />
           </div>
         );
@@ -1206,10 +1347,14 @@ export default function AuthenticatedApp() {
 
   // Show AuthScreen when not authenticated (after all hooks have been called)
   if (!isAuthenticated || !user) {
+    if (investorWalkthroughRequested) {
+      return <InvestorWalkthrough onExit={exitInvestorWalkthrough} />;
+    }
     return (
       <AuthScreen
         onLogin={handleAuth}
         onContinueAsGuest={() => setIsGuestMode(true)}
+        onStartInvestorWalkthrough={requestInvestorWalkthrough}
       />
     );
   }
@@ -1221,40 +1366,22 @@ export default function AuthenticatedApp() {
       <AppearanceThemeRuntime />
       <AuraSystemHost />
       <div className="app-fixed-viewport relative overflow-hidden bg-[#0a0f0a]">
-        <div className={getScreenLayerClassName(effectiveScreen === "truth")}>
-          <MemoMainScreen
-            isActive={effectiveScreen === "truth"}
-            onDaresClick={() => setCurrentScreen("dares")}
-            onNavigateToChat={() => setCurrentScreen("chat-list")}
-            onNavigateToProfile={handleUserSelect}
-            focusRequest={mainFocusRequest}
-            activeView="truth"
-            showViewToggle={false}
-            resetKey={mainScreenResetKey}
-            textCardReturnRequest={textCardReturnRequest}
-          />
-        </div>
         <div className={getScreenLayerClassName(effectiveScreen === "main")}>
           <MemoMainScreen
             isActive={effectiveScreen === "main"}
-            onDaresClick={() => setCurrentScreen("dares")}
+            onDaresClick={() => setCurrentScreen("alerts")}
             onNavigateToChat={() => setCurrentScreen("chat-list")}
             onNavigateToProfile={handleUserSelect}
-            focusRequest={mainFocusRequest}
-            activeView="dares"
+            activeView={playMode}
+            onActiveViewChange={setPlayMode}
+            showViewToggle
+            truthLabel="Play"
+            dareLabel="Dare"
             initialDareAudience={mainDareAudience}
-            showViewToggle={false}
+            focusRequest={mainFocusRequest}
             resetKey={mainScreenResetKey}
+            textCardReturnRequest={textCardReturnRequest}
             openCommunityHubRequestKey={communityHubRequestKey}
-          />
-        </div>
-        <div className={getScreenLayerClassName(effectiveScreen === "dares")}>
-          <MemoDaresReceivedScreen
-            chatSource={chatOrigin}
-            onOpenInteraction={(kind, id) => void openCategoryInteraction(kind, id)}
-            isActive={effectiveScreen === "dares"}
-            navigationRequest={daresNavigationRequest}
-            resetKey={daresScreenResetKey}
           />
         </div>
         <div className={getScreenLayerClassName(effectiveScreen === "profile")}>
@@ -1268,13 +1395,36 @@ export default function AuthenticatedApp() {
         </div>
         <div className={getScreenLayerClassName(effectiveScreen === "feed")}>
           <MemoFeedScreen
+            activeSection="moments"
+            dareFocusRequest={mainFocusRequest?.view === "dares" ? mainFocusRequest : null}
+            dareAudience={mainDareAudience}
+            dareResetKey={mainScreenResetKey}
+            openCommunityHubRequestKey={communityHubRequestKey}
+            sourceTarget={sourceTarget?.kind !== "message" ? sourceTarget : null}
+            onSourceHandled={() => setSourceTarget(null)}
+            onCreateSourceCard={(kind, target) => {
+              setChatOrigin(null); setActiveEventId(null);
+              setInteractionRecipient(target && target.id !== user?.id ? target : null);
+              setCurrentScreen(kind === "dare" ? "create-dare-interaction" : (`create-${kind}` as Screen));
+            }}
             isActive={effectiveScreen === "feed"}
             onBack={handleBackToMain}
             onCreatePost={() => setCurrentScreen("create-feed")}
             onNavigateToChat={() => setCurrentScreen("chat-list")}
+            onDiscussStory={draft => { setStoryChatDraft(draft); setCurrentScreen("circle-chat"); }}
+            onOpenGroupActivity={(target) => {
+              if (target.kind === "daily") {
+                setDailyActivityTargetId(target.id);
+                setSourceTarget(null);
+              } else {
+                setDailyActivityTargetId(undefined);
+                setSourceTarget({ kind: "message", id: target.id, circleId: target.circleId, requestId: Date.now() });
+              }
+              setCurrentScreen("circle-chat");
+            }}
             onNavigateToAlerts={() => setCurrentScreen("alerts")}
             onNavigateToSearch={handleNavigateToSearch}
-            onNavigateToDares={() => handleTabScreenChange("dares")}
+            onNavigateToDares={() => setCurrentScreen("alerts")}
             onNavigateToSocialDares={(dare?: DarePost) => {
               setMainFocusRequest(
                 dare
@@ -1286,12 +1436,13 @@ export default function AuthenticatedApp() {
                   : null,
               );
               setMainDareAudience("friends");
+              setPlayMode("dares");
               setMainScreenResetKey((key) => key + 1);
               setCurrentScreen("main");
             }}
             onNavigateToTruths={(truth?: TruthPost) => {
               if (!truth) {
-                handleTabScreenChange("truth");
+                setCurrentScreen("main");
                 return;
               }
 
@@ -1301,21 +1452,30 @@ export default function AuthenticatedApp() {
                 nonce: Date.now(),
               });
               setMainScreenResetKey((key) => key + 1);
-              setCurrentScreen("truth");
+              setCurrentScreen("main");
+            }}
+            onOpenLinkedPlay={() => {
+              setMainFocusRequest(null);
+              setTextCardReturnRequest({
+                kind: "promise",
+                nonce: Date.now(),
+                focusId: "local-promise-tug-preview",
+              });
+              setMainScreenResetKey((key) => key + 1);
+              setCurrentScreen("main");
             }}
             onNavigateToCommunityDares={() => {
               setMainFocusRequest(null);
               setMainDareAudience("community");
+              setPlayMode("dares");
               setMainScreenResetKey((key) => key + 1);
               setCurrentScreen("main");
             }}
             onNavigateToDareCenter={() => setCurrentScreen("dare-center")}
+            onNavigateToDailyChallenge={() => setCurrentScreen("daily")}
+            onNavigateToCircleWall={() => setCurrentScreen("circle-wall")}
             onNavigateToBirthdayRoom={() => openBirthdayRoom("feed")}
             onNavigateToProfile={handleUserSelect}
-            onNavigateToVerdict={(verdictId) => {
-              setPendingVerdictId(verdictId);
-              setCurrentScreen("verdicts");
-            }}
             onDareUser={(targetUser) => {
               setInteractionRecipient(targetUser);
               setCurrentScreen("create-dare-interaction");
@@ -1336,16 +1496,68 @@ export default function AuthenticatedApp() {
             onPostOptionsOpenChange={setIsFeedPostOptionsOpen}
           />
         </div>
-        <div className={getScreenLayerClassName(effectiveScreen === "verdicts")}>
-          <MemoVerdictsScreen
-            isActive={effectiveScreen === "verdicts"}
-            initialVerdictId={pendingVerdictId}
-          />
-        </div>
         <div className={getScreenLayerClassName(effectiveScreen === "circle")}>
           <MemoFriendCircleScreen
             isActive={effectiveScreen === "circle"}
-            onNavigateToOwnProfile={() => handleTabScreenChange("profile")}
+            openCollectionsRequest={openCircleCollectionsRequest}
+            onNavigateToIdentity={() => { setIdentityReturnScreen("circle"); setCurrentScreen("circle-identity"); }}
+            onNavigateToMembers={() => { setMembersReturnScreen("circle"); setCurrentScreen("circle-members"); }}
+            onNavigateToOwnProfile={() => setCurrentScreen("profile")}
+            onNavigateToEvents={(eventId) => {
+              setEventRouteId(eventId === "__create__" ? null : eventId ?? null);
+              setEventRouteCreate(eventId === "__create__");
+              setEventRouteChapter(undefined);
+              setActiveEventId(eventId === "__create__" ? null : eventId ?? null);
+              setCurrentScreen("circle-events");
+            }}
+            onNavigateToHighlight={(highlight: WeekHighlight) => {
+              setMainFocusRequest(null);
+              setTextCardReturnRequest({
+                kind: highlight.kind,
+                nonce: Date.now(),
+                focusId: highlight.kind === "truth" ? `truth-${highlight.sourceId}` : highlight.sourceId,
+                deadlineReview: highlight.sourceSection === "happened",
+              });
+              setMainScreenResetKey((key) => key + 1);
+              setCurrentScreen("main");
+            }}
+            onNavigateToFriendsHighlight={(highlight: FriendsHighlight) => {
+              if (highlight.sourceKind === "feed") {
+                window.sessionStorage.setItem("highlightPostId", highlight.sourceId);
+                setCurrentScreen("feed");
+                return;
+              }
+              if (highlight.conversationId) {
+                window.sessionStorage.setItem("highlightChatMessageId", highlight.sourceId);
+                setChatConversationId(highlight.conversationId);
+                setCurrentScreen("chat");
+              }
+            }}
+            onNavigateToPost={(postId) => {
+              window.sessionStorage.setItem("highlightPostId", postId);
+              setCurrentScreen("feed");
+            }}
+            onNavigateToActivity={async (item) => {
+              if (item.type === "dare") {
+                try {
+                  const response = await dareService.getDareById(item.sourceId);
+                  if (response.success && response.dare) {
+                    const post = await buildDareFocusPost(response.dare);
+                    setMainFocusRequest({ view: "dares", post, nonce: Date.now() });
+                  } else setMainFocusRequest(null);
+                } catch { setMainFocusRequest(null); }
+                setMainDareAudience("friends");
+                setPlayMode("dares");
+              } else if (["truth", "prediction", "deal", "rumour", "promise", "custom"].includes(item.type)) {
+                setMainFocusRequest(null);
+                setTextCardReturnRequest({ kind: item.type as TextCardPostKind, nonce: Date.now(), focusId: item.type === "truth" ? `truth-${item.sourceId}` : item.sourceId });
+              } else {
+                setCurrentScreen("feed");
+                return;
+              }
+              setMainScreenResetKey((key) => key + 1);
+              setCurrentScreen(item.type === "dare" ? "feed" : "main");
+            }}
           />
         </div>
         <div
@@ -1373,11 +1585,10 @@ export default function AuthenticatedApp() {
             onBack={handleBackToMain}
             onChatSelect={handleChatSelect}
             onCircleChatClick={() => { setChatOrigin(null); setCurrentScreen("circle-chat"); }}
-            onInviteAlertsClick={() => setCurrentScreen("chat-invites")}
-            onDailyChallengeClick={() => setCurrentScreen("daily")}
             onNavigateToCommunityDares={() => {
               setMainFocusRequest(null);
-              setMainDareAudience("friends");
+              setMainDareAudience("community");
+              setPlayMode("dares");
               setCommunityHubRequestKey((key) => key + 1);
               setCurrentScreen("main");
             }}
@@ -1389,19 +1600,12 @@ export default function AuthenticatedApp() {
         {showBottomNav && (
           <BottomNavigation
             currentScreen={
-              effectiveScreen as
-                | "truth"
-                | "main"
-                | "dares"
-                | "profile"
-                | "feed"
-                | "verdicts"
-                | "circle"
+              (effectiveScreen === "main" || effectiveScreen === "chat-list" || effectiveScreen === "circle"
+                ? effectiveScreen
+                : "feed")
             }
             onScreenChange={handleTabScreenChange}
             onCreateClick={handleCreateClick}
-            onVerdictsClick={() => setCurrentScreen("verdicts")}
-            onCircleClick={() => setCurrentScreen("circle")}
           />
         )}
       </div>

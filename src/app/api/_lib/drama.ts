@@ -219,6 +219,7 @@ export function toClientDramaPost(
   if (!DRAMA_KINDS.includes(kind)) return null;
 
   const data = (docData.data || {}) as Record<string, unknown>;
+  const photoUrl = typeof data.photoUrl === "string" ? data.photoUrl : undefined;
   const creator = participantOrFallback(
     docData.creator,
     String(docData.creator_id || ""),
@@ -274,6 +275,8 @@ export function toClientDramaPost(
         kind,
         post: {
           id,
+          sourceRef: docData.source_ref ?? undefined,
+          photoUrl,
           text: data.text,
           subject: data.subject,
           deadline: data.deadline,
@@ -304,6 +307,8 @@ export function toClientDramaPost(
         kind,
         post: {
           id,
+          sourceRef: docData.source_ref ?? undefined,
+          photoUrl,
           confirmations: docData.confirmations || [],
           scope: data.scope,
           subject: data.subject,
@@ -315,6 +320,7 @@ export function toClientDramaPost(
           creator,
           votes,
           voters,
+          comments,
           result: resolution || undefined,
           resolvedAt,
           interactionSummary,
@@ -331,6 +337,8 @@ export function toClientDramaPost(
         kind,
         post: {
           id,
+          sourceRef: docData.source_ref ?? undefined,
+          photoUrl,
           statement: data.statement,
           sourceLabel: data.sourceLabel,
           heatLabel: data.heatLabel,
@@ -350,6 +358,8 @@ export function toClientDramaPost(
         kind,
         post: {
           id,
+          sourceRef: docData.source_ref ?? undefined,
+          photoUrl,
           confirmations: docData.confirmations || [],
           targetId: data.targetId,
           promise: data.promise,
@@ -370,6 +380,8 @@ export function toClientDramaPost(
         kind,
         post: {
           id,
+          sourceRef: docData.source_ref ?? undefined,
+          photoUrl,
           statement: data.statement,
           choiceOneText: data.choiceOneText,
           choiceTwoText: data.choiceTwoText,
@@ -377,8 +389,11 @@ export function toClientDramaPost(
           createdAt,
           creator,
           scope: data.scope,
+          closesAt: docData.closes_at ? toIsoString(docData.closes_at) : undefined,
+          closedAt: docData.closed_at ? toIsoString(docData.closed_at) : undefined,
           votes,
           voters,
+          comments,
           interactionSummary,
         },
       };
@@ -429,6 +444,8 @@ export async function hydrateDramaRows(rows: Array<Record<string, any>>) {
       subject_thought: row.subject_thought,
       proof_label: row.proof_label,
       proof_url: row.proof_url,
+      closes_at: row.closes_at,
+      closed_at: row.closed_at,
       created_at: row.created_at,
       updated_at: row.updated_at,
     };

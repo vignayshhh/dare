@@ -1,0 +1,114 @@
+{
+  "date": "2026-10-25",
+  "tool": "built-in image_gen.imagegen",
+  "sharedPrompt": "Use case: ui-mockup. Create ONE high-fidelity mobile screen for DARE, a private close-friend social app. One standalone tall portrait image, one front-facing graphite iPhone with subtle thin frame, Dynamic Island, consistent iOS safe areas. Warm gray backdrop with narrow even margins, phone fully visible. Aim for 853x1844 proportions; no perspective, no multi-phone collage, no labels outside phone.\nMatch supplied references' dark green-black #101410, surface #1C211C, warm off-white #F5F0E5, muted #ACB3A7, mint #A5E6C5 primary actions, peach #F6B28F for dares/plans. Subtle texture, fine separators, little shadow, no glass/neon/gradient effects. Readable rounded grotesk typography, large headings, roughly16sp body/14sp minimum labels,20px side insets,44px touch areas. Clear hierarchy and comfortable spacing, no decorative dashboard.\nIMPORTANT REVISED NAVIGATION: On root screens bottom bar is EXACTLY FIVE evenly spaced controls in THIS ORDER: Feed (stacked-post icon), Play (target/bullseye icon), Create (mint circular +), Chats (speech bubble), Plans (calendar). NO Circle tab, NO Inbox tab. All labels legible. Highlight only specified active destination. A pushed detail screen has Back and no bottom tabs. Create opens a sheet.\nFeed header is ONLY permanent Jail bars/stickman icon at left, centered lowercase dare wordmark, Activity outline heart with tiny dot, then personal avatar at right. REMOVE the old Play target from Feed header because Play now has a bottom tab. Group selector reads \"The usuals⌄\" and gives access to Circle details.\nIDENTITY MUST BE PRESERVED: original stickmen use a large CIRCULAR PHOTOGRAPHIC avatar as their HEAD in a colored ring, attached directly to a small thin off-white rounded straight-bar torso, two arms and two legs. The photo IS the head; never add separate doodle people next to avatars. No smiley-drawn heads, cartoons or 3D human figures. Identity colors: You mint (long dark-haired Indian woman), Maya blue (smiling East Asian woman), Leo rose (curly dark-haired man), Zoe lavender (curly brown-haired woman), Amir yellow (South Asian man with short black hair and light stubble), Nia green (Black woman with curly hair). All are adult fictional friends in their20s, same appearances across images. Use characters for presence, participation and celebration, not as decorative list icons.\nThe EXISTING Multi-like badge is a slightly tilted ROUND sticker ON MEDIA, dark tinted face with offset colored backing, heart over bold personal count such as24×, tiny glint. Unique liker count separately says \"4 friends liked this\". Keep photo-headed stickmen and Jail as DARE signatures.\nRender ONLY exact requested UI content with sensible cropping of scrollable content. This is a future concept, not a claim of implementation. Do not invent extra tabs, repeat menus, or add features not requested in the screen spec.",
+  "screens": [
+    {
+      "id": "01-feed",
+      "title": "Feed — moments, with Play one tap away",
+      "file": "01-feed.png",
+      "prompt": "Precisely redesign the reference Feed for the revised architecture. Keep same phone, group, four original photo-headed story stickmen You/Maya/Leo/Amir, Maya's noodle-store post photograph and circular rose24× badge.\nTop header: Jail bars icon with tiny peach dot on FAR LEFT; centered dare; Activity heart and Your avatar on right. Remove the Play target icon from this header. Below small lock \"The usuals⌄\", sublabel \"6 friends • Private circle\". Same story rail, compact with full little bodies and names. REMOVE the entire All/Moments/Play filter strip. Replace it with just one slim quiet text row target icon \"2 Plays need you\" and right arrow, no large card.\nThe main media post starts immediately below: Maya •12min ago, noodle-store photo, bottom-left existing tilted24× rose circular heart badge, caption \"Pre-dinner essentials.\", action row heart \"You ×12\" and \"4 friends liked this\", comments3.\nBelow it show only the upper part of next genuine shared post: Zoe avatar, small label \"Dare completed\", title \"She actually did the dance.\" and a wide video thumbnail of Zoe laughing and making a silly dance pose in a kitchen, playtriangle. No pending Prediction/Truth/Deal cards, no task dashboard and no Jail case list in this Feed. The photo post is dominant. Bottom nav EXACT Feed | Play | Create(+) | Chats | Plans, Feed active. No Circle. Keep story characters, visible Jail, likes badge intact. Create enough vertical room by keeping main photo around280logicalpx, not giant.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\01-feed.png"
+      ]
+    },
+    {
+      "id": "02-play-cards",
+      "title": "Play — focused Cards view",
+      "file": "02-play-cards.png",
+      "prompt": "Edit this exact screenshot to improve header hierarchy. REMOVE the entire row containing Jail, dare wordmark, Activity heart and avatar. Below the iOS status bar the screen starts directly with \"Play\" and search icon, then The usuals selector, Cards/Dares tabs, All types/Open dropdowns. Preserve all Prediction, Truth and Deal content below exactly, move it upward into recovered room; leave enough breathing room, do not add new content. The root Play screen needs no duplicated Feed header. Bottom nav remains Feed | Play | Create | Chats | Plans with Play active. Adjust Feed icon only to the reference app's two stacked rounded post rectangles. Do not alter labels, identities, vote count or question. No header avatar or logo.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-262ada34-bb16-434d-b9a9-6c3f37e6dfa8.png"
+      ]
+    },
+    {
+      "id": "03-play-dares",
+      "title": "Play — Dares has its own workflow",
+      "file": "03-play-dares.png",
+      "prompt": "Use references for style and identities, but root Play header MUST start directly with heading \"Play\", search icon right and \"The usuals⌄\" below. NO dare logo/Jail/Activity/profile row on this screen. Prominent same two-view segmented control \"Cards\" inactive and \"Dares\" SELECTED MINT. Under it secondary lightweight text tabs \"For me\" selected, \"Sent\", \"Finished\". No All types filter or Cards collection here.\nSmall sectionheading \"Your dares\".\nFirst main card peach accent, label \"ACCEPTED • Friday,8PM\", sender row Maya photoavatar then \"Maya dared you\". Large playful headline \"Order using your best movie voice.\" Beside headline one small original You photographic-head stickman with mint ring and white bar limbs holding a little paper menu. Keep head as photo. Subline \"At Friday noodles\". Small thin progress line \"Accepted → Add proof → Review\" with Accepted checked. Primary peach button \"Add proof\" and secondary text \"Open dare →\". This is an accepted dare awaiting your proof.\nSecond card calmer with blue accent, label \"NEW • From Leo\"; title \"Get everyone in one selfie. One take.\"; short text \"You have until Saturday.\" Two equal actions \"Accept\" mint and \"Pass\" outline.\nBelow simple helpful archive row \"Finished dares\" / \"Your proofs and the group's reactions\" / chevron, no scores or rankings. Bottom nav EXACT Feed | Play | Create(+) | Chats | Plans, Play active. Full usable screen, not grid. No Prediction, Truth, Rumour cards in this Dares view. Preserve original photo-head characters and visual continuity. Cards and Dares tabs are obvious and equal in hierarchy.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-262ada34-bb16-434d-b9a9-6c3f37e6dfa8.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-ade2b47b-54d8-4165-8f96-cf72786207b8.png"
+      ]
+    },
+    {
+      "id": "04-dare-detail",
+      "title": "Dare detail — acceptance, proof and review",
+      "file": "04-dare-detail.png",
+      "prompt": "Create the pushed DARE DETAIL for the first accepted challenge in reference, same exact phone, colors, identities and typography. No bottom navigation. Header back chevron, title \"Dare\", overflow. Top small peach label \"ACCEPTED\", sender \"Maya dared you\". Large headline \"Order using your best movie voice.\" Under it original You photo-headed stickman, mint ring and thin white rounded-bar body, holding little paper menu; beside Maya smaller photo-headed stickman blue ring smiling with arms raised. This scene occupies110logicalpx, no giant decorative hero.\nSimple context row calendar \"Friday noodles\" chevron, another \"Due Friday •8:00PM\". Horizontal lifecycle \"Accepted\" checked / \"Proof\" current / \"Review\" future.\nSection \"Your proof\" with calm dark outlined upload area, video camera icon, text \"Give the group the full performance.\" and small \"Record a clip or upload one.\" No fake uploaded proof or progress bar.\nPrivacy row lock \"Proof audience: The usuals\" and \"Change\" right. Small readable process text \"Maya reviews your proof before it's shared.\"\nSection \"From Maya\" with single attributed note \"No normal voice allowed. Commit to the bit.\"\nBottom anchored peach full-width button cameraicon \"Record proof\"; secondary outlined \"Upload a clip\"; quiet text \"Withdraw from dare\" accessible above homeindicator. No polls, no Happens/Won't controls, no publicshare, no mandatorycamera permission modal. Different workflow than Prediction.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-6798b1e8-941f-4692-82cf-cb932a19e5e8.png"
+      ]
+    },
+    {
+      "id": "05-prediction-detail",
+      "title": "Prediction detail — calls, context and outcome",
+      "file": "05-prediction-detail.png",
+      "prompt": "Create pushed PREDICTION DETAIL for \"Leo gets there before7.\" Samephone andcolors. No bottomnav, noFeedheader. Header backchevron, \"Prediction\", overflow. Small scope lock \"The usuals\". Byline \"Maya made a call\", Mayaavatar. Large strong text \"Leo gets there before7.\" Beside/below an original Leo photohead stickman rose ring, tiny whitebody leaning against a simple clock icon. Secondary deadline \"Closes Friday at7:00PM\".\nSource quote in a small flat block: \"Leo • Circle chat\" / \"I'm actually going to be early.\" / link \"View message →\".\nVoting section has three original photohead characters: You and Maya above mintleftside, Amir above mutedrightside. Visible figures connected heads+bodies, not separated cartoon. Labels \"Happens ·2\" and \"Won't happen ·1\". Below full-width mint tinted selection row tick \"You called: Happens\" with small \"Change\" right.\nAttached Deal row distinct lavender handshake icon: heading \"Attached deal\"; body \"Leo buys dessert if he's late.\"; small \"Maya + Leo agreed\"; action \"View terms →\". Do not offer agreementactiontoYou.\nOutcome section quiet empty state with flagicon \"The result comes next\", copy \"Add what happened after7PM.\" Subtle locked \"Awaiting outcome\", NOT already resolved.\nBottom one reply from Maya \"I believe in miracles.\" and a small rounded comment composer \"Say something...\" sendarrow. Keep readable and calm; no Addproofbutton, no Darecontrols, no repetitive nestedcards. Distinguish a futurecall fromanagreement. This explains returning to check outcome.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-d9463ae2-83a7-4057-a027-56fd53082b86.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-ade2b47b-54d8-4165-8f96-cf72786207b8.png"
+      ]
+    },
+    {
+      "id": "06-plans",
+      "title": "Plans — quick hangouts, events and birthdays",
+      "file": "06-plans.png",
+      "prompt": "Edit first reference Plans root screen to the NEW bottom navigation from reference2. Preserve originalcolors, typographicstyle, graphitephone. Header starts Plans andplusright, \"The usuals⌄\" below; no Feed logo/header orstoryrail. Segmented Upcoming / Now / Past. Fridaynoodles card retainswarmnoodlebarphoto, FRI30OCT7PM, title, LittleNoodle,4going2haven'treplied, Going andOpenplanbuttons. Keep birthdaysectionNiaturns23,Sat31Oct, originalphotoheadstickmanwithsmallpartyhat, Birthdayboard link, PartyopensSaturday. Replace lowestemptyrow with a useful quickplan starter: \"Something spontaneous?\" and mint \"Start a quick plan →\", littlecalendaricon. BottomNAV MUST be exact Feed | Play | Create(+) | Chats | Plans, final Plansactive. DO NOT keepoldCircle tab oroldorder. This shows three kinds of occasion inonepurposefuldestination. Same screenshot composition mostly, cleanunchangedfunctional layout, no Cards/Dares content mixed into collection.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\07-plans.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-ade2b47b-54d8-4165-8f96-cf72786207b8.png"
+      ]
+    },
+    {
+      "id": "07-event-detail",
+      "title": "Event detail — the same plan, wherever you open it",
+      "file": "07-event-detail.png",
+      "prompt": "Edit first reference eventdetailscreen, preserve sameFridaynoodlesphoto, frontphone, darkgreenpalette, eventtitleFridaynoodles, Fri30Oct7PM,LittleNoodle,TheusualsPrivateplan, Beforeselected/During/After tabs,4going2pendingRSVP, navigationDirections/Circlechat andpeachAddtothisplanbutton. No bottomrootnav ondetail. Correct attachedDare row to reference2: title \"Your movie-voice order\", subtitle \"Accepted • Add proof →\" instead of Zoe'smovievoice. Predictionrow remains \"Leo gets there before7.\" / \"3 calls • Make yours →\". Both linkedactivities open their existingdedicated detail, not newcopies; don'tputthatimplementationexplanationintheUI. Keep sections \"Before we go\" and \"The plan\", meetoutsideat7,Mayabookedforsix. Keep useravatarheadedstickmen whereRSVPparticipantsappear. Slightlyreducehero photoheight ifneededtoimprovereadingandbreathingroom. CurrentstateisBefore, don'tshowAfterrecapcontentatthesametime. No duplicatedmainFeedheader orCirclebottomtab.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\13-plan-detail.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-0ce75b86-6fef-458e-8c35-eb4729e7c08b.png"
+      ]
+    },
+    {
+      "id": "08-chats",
+      "title": "Chats — connected to Play, Plans and Jail",
+      "file": "08-chats.png",
+      "prompt": "Edit first reference Chats root screen. Retain the existing entire readable layout: Chats title/search/compose; Theusualsselector; original photoheaded Who'saround rail MayaLeoZoeAmir, AmirInJail; Circlechatpinnedfirst with previewZoe:fiveemotionalminutes; links2openPlays,Fridaynoodles,Amir42minleft; DMsMayaLeoZoeNia. These are contextualentrylinks, not competing fullgamecards.\nCRITICAL replacebottomnav fromreference1 using EXACT architecture fromreference2: Feed, Play, Create(+), Chats, Plans in that order. Chats is FOURTH and active mint; Playsecond is mutedtargeticon; Plansfifth is mutedcalendar; noCircleitem. Keep phoneframefontconsistent, noFeedlogoheader onChats. ChangeDMZoe preview from\"atleast50likes\"to \"that dance deserves50taps\" tofitnewFeedexample. Keep memberstatus and conversationtasksdistinct. Do not add messagecomposer onchatlist. No publicdiscovery or extraInbox.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\06-chats.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-ade2b47b-54d8-4165-8f96-cf72786207b8.png"
+      ]
+    },
+    {
+      "id": "09-circle-menu",
+      "title": "Circle access — from the group selector",
+      "file": "09-circle-menu.png",
+      "prompt": "Edit exact reference revisedFeed to state after tapping Theusualsdropdown. Keep Feed behind dimmed scrim: Jailheader,dare,Activityavatar,photostickmanstoryrail,Maya'snoodlephotoand24×badge; correctbottomnavFeedPlayCreateChatsPlans may be obscured bysheet. Native bottomsheet from aroundmid-screen tobottom, roundedcornersgrabber, darkgreen surface. Topheading \"Your circles\", Xright.\nFirst section label \"CURRENT CIRCLE\". Highlighted but restrained currentcircleblock with stackofMayaLeoYou photographicavatars, bold \"The usuals\", subtext \"6 friends • Private\", mintcheckmark. One prominent fullwidthmintbutton withinthatblock \"Open Circle →\", subtextbelow inmuted \"Members, memories and settings\". This explicitly explains whereCirclehasmoved.\nBelowdivider, label \"Switch circle\". Two flatrows, \"Flatmates\" / \"4 friends\" with smallpersoncluster and unselectedcircle radio onright; \"Weekend crew\" / \"8 friends\" with smallpersoncluster andradiocircle. These are alternative fictionalgroups. Finalthinrow plus \"Create or join a circle\" chevron. Calmreadablemenu, no giantillustrations, no morethan3groups. Bottomhomeindicatorvisible, bottomtabscoveredbysheet. NeverreplaceFeedwithfullCirclefeed. Use exactOpenCirclelabel, notMembersbuttonalone.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-ade2b47b-54d8-4165-8f96-cf72786207b8.png"
+      ]
+    },
+    {
+      "id": "10-create",
+      "title": "Create — all seven named mechanics remain",
+      "file": "10-create.png",
+      "prompt": "Edit reference1 Create sheet to revisednavigationcontextfromreference2. Preserve cleanflatlist EXACT seven namedoptions anddescriptions: Prediction—Make a call. See who was right.; Dare—Give a friend a challenge.; Verdict—Let the group pick a side.; Truth—Ask it. Answer or pass.; Deal—Agree on the terms together.; Promise—Put your word on it.; Rumour—Say it. Let them respond.\nKeep title \"Start something\", subtitle \"With The usuals\", X, grabber, segmented Share / Play(selected) / Plan. Onecoloredthiniconperrow only, NO per-rowphotographicstickmen. Singleoriginalphotographic-head loungingstickman mayremaininbottomcontextrow.\nRemoveoldPlaytargetfromdimmedFeedheaderbehind sheet. VisiblebackgroundheaderONLYJailleft,darecenter,ActivityheartandYouavatar right, asreference2. Sheetcoverstabs, homeindicatorvisible. ChangefooterfromblanketOnlyTheusualscansee to contextrow lock \"The usuals⌄\" and small \"Choose your audience before posting.\" Finalusefulclearprivacycontext, noimplementationlanguage. Do notadd CardsandDaresascreatemodes: browsingisCards/Dares, creatingretainssevennames. Preserveallrowsreadablyinsinglefullheightsheet. No gradients, no hugeartwork.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\04-create-play.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-ade2b47b-54d8-4165-8f96-cf72786207b8.png"
+      ]
+    }
+  ],
+  "earlierPromptsForRevisedScreens": [
+    {
+      "id": "02-play-cards",
+      "title": "Play — the dedicated Cards screen",
+      "refs": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\05-play.png",
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-v2-2026-10-25\\01-feed.png"
+      ],
+      "prompt": "References supply style and identities, but redesign structure. This is ROOT PLAY, not a back-navigation detail. Top large heading \"Play\", small scope \"The usuals⌄\", search icon right. Immediately below PROMINENT TWO-VIEW SEGMENT \"Cards\" selected mint and \"Dares\" inactive. Under it small toolbar \"All types⌄\" left and \"Open⌄\" right. NO old Open/Needsanupdate/Finished top segment.\nMain content is the dedicated Cards collection:\n1 mint-accent Prediction card: small \"PREDICTION • Ends at7PM\"; bold \"Leo gets there before7.\"; author Maya. Original photo-headed You and Maya stand above Happens side, Amir above opposite side. Two clear controls \"Happens\" selected mint / \"Won't happen\" outlined. Tiny \"3 friends made a call\", link \"Open prediction →\". Keep miniature bodies fully connected to heads.\n2 peach-accent Truth card, labelled \"TRUTH • For you\", author Maya, question \"What's your most useless talent?\" Two restrained actions \"Answer\" mint and \"Pass\" muted. Small lock \"Your answer stays private until you share it.\"\n3 flat lavender-accent Deal row with handshake icon, \"DEAL • From Zoe\", bold \"Winner picks the next dinner spot.\", action \"Review terms →\". Show enough of this row above nav.\nNo Dare cards on Cards tab, no normal photo posts, no generic image gallery, no global leaderboards. Bottom nav exact Feed | Play | Create | Chats | Plans, PLAY ACTIVE. Do not use arbitrary portraits as icons for labels. Generous usable card spacing, small state labels and large clear questions."
+    }
+  ]
+}

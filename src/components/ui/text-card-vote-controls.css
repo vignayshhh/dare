@@ -1,0 +1,147 @@
+.text-card-votes {
+  display: grid;
+  isolation: isolate;
+  width: 100%;
+  min-height: 58px;
+}
+
+/* Both states stay in the same grid cell: no height/width animation and no
+   unmounting the pointer target when a vote changes. */
+.text-card-votes__choices,
+.text-card-votes__selection {
+  grid-area: 1 / 1;
+  display: grid;
+  min-width: 0;
+}
+
+.text-card-votes__choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 180ms linear, transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.text-card-votes__selection {
+  opacity: 0;
+  transform: translateY(5px) scale(0.985);
+  pointer-events: none;
+  transition: opacity 120ms linear, transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.text-card-votes[data-selected="true"] .text-card-votes__choices {
+  opacity: 0;
+  transform: translateY(-3px) scale(0.99);
+  pointer-events: none;
+  transition: opacity 160ms linear, transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.text-card-votes[data-selected="true"] .text-card-votes__selection {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  /* Even opacity pacing keeps the new label from appearing in the first
+     few frames; movement can settle quickly without rushing the crossfade. */
+  transition: opacity 220ms linear 35ms, transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.text-card-vote-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  padding: 12px 10px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 18px;
+  font-family: var(--font-ui), "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: scale(1);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.text-card-votes__choices .text-card-vote-button,
+.play-card-final-choice {
+  font-family: var(--font-ui), "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.text-card-vote-button:active { transform: scale(0.98); transition-duration: 100ms; }
+.text-card-vote-button:active:focus-visible { transform: none; }
+.text-card-vote-button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.text-card-vote-label { position: relative; z-index: 1; }
+.text-card-vote-selected { grid-area: 1 / 1; }
+.text-card-vote-selected[data-current="false"] { visibility: hidden; pointer-events: none; }
+
+.text-card-vote-button.play-vote-choice {
+  background-color: color-mix(in srgb, currentColor 14%, #0b0e0c);
+  border-color: color-mix(in srgb, currentColor 42%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 5px 14px rgba(0,0,0,0.18);
+}
+
+.text-card-vote-button.truth-vote-btn {
+  background-color: rgba(74,222,128,0.14);
+  border-color: rgba(74,222,128,0.42);
+  box-shadow: 0 9px 26px rgba(74,222,128,0.18);
+}
+.text-card-vote-button.lie-vote-btn {
+  background-color: rgba(253,164,175,0.14);
+  border-color: rgba(253,164,175,0.42);
+  box-shadow: 0 9px 24px rgba(255,80,80,0.14);
+}
+
+.text-card-vote-emphasis-mask,
+.text-card-vote-emphasis,
+.text-card-vote-hold { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.text-card-vote-emphasis-mask { opacity: 1; transition: opacity 100ms cubic-bezier(0.23, 1, 0.32, 1); }
+.text-card-vote-button:active .text-card-vote-emphasis-mask { opacity: 0; }
+.text-card-vote-emphasis {
+  background: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: 0;
+  animation: textCardChoiceEmphasis 8s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+  animation-play-state: paused;
+}
+.play-vote-choice:nth-child(2) .text-card-vote-emphasis { animation-delay: -4s; }
+.prediction-feed-page--active .text-card-votes[data-selected="false"] .text-card-vote-emphasis,
+.truth-card-slide[data-truth-card-active="true"] .text-card-votes[data-selected="false"] .text-card-vote-emphasis { animation-play-state: running; }
+.prediction-reel-is-scrolling .text-card-vote-emphasis,
+.truth-reel-is-scrolling .text-card-vote-emphasis { animation-play-state: paused !important; }
+@keyframes textCardChoiceEmphasis { 0%, 24%, 100% { opacity: 0; } 12% { opacity: 0.09; } }
+
+.text-card-vote-hold {
+  background: currentColor;
+  opacity: 0.14;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.text-card-votes[data-holding="true"] .text-card-vote-selected[data-current="true"] .text-card-vote-hold {
+  transform: scaleX(1);
+  transition: transform 700ms linear;
+}
+.text-card-votes[data-hold-complete="true"] .text-card-vote-hold { transform: scaleX(1); transition: none; }
+.text-card-votes[data-instant="true"] .text-card-votes__choices,
+.text-card-votes[data-instant="true"] .text-card-votes__selection { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .text-card-vote-emphasis { animation: none; }
+  .text-card-vote-button:active { transform: none; }
+  .text-card-votes[data-selected] .text-card-votes__choices,
+  .text-card-votes[data-selected] .text-card-votes__selection { transform: none; transition: opacity 80ms linear; }
+}

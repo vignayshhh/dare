@@ -61,18 +61,18 @@ end $$;
 
 create or replace function public.answer_conversation_game_round(p_conversation_id uuid,p_session_id uuid,p_round_id uuid,p_choice text)
 returns jsonb language plpgsql security definer set search_path=public as $$
-declare actor uuid:=auth.uid(); r public.conversation_game_rounds; answers jsonb; choices text[]; result_value text;
+declare actor uuid:=auth.uid(); r public.conversation_game_rounds; answer_map jsonb; choices text[]; result_value text;
 begin
   select * into r from public.conversation_game_rounds where id=p_round_id and session_id=p_session_id and conversation_id=p_conversation_id for update;
   if not found then raise exception 'game_round_not_found'; end if;
   if actor is null or not public.is_conversation_member(p_conversation_id) or not actor=any(r.participants) then raise exception 'conversation_access_denied'; end if;
   if r.status<>'voting' or r.answers ? actor::text then return to_jsonb(r); end if;
-  answers:=jsonb_set(r.answers,array[actor::text],jsonb_build_object('choice',left(trim(p_choice),32),'answered_at',timezone('utc',now())),true);
-  if (select bool_and(answers ? member_id::text) from unnest(r.participants) member_id) then
-    select array_agg(value->>'choice' order by key) into choices from jsonb_each(answers) where key=any(array(select member_id::text from unnest(r.participants) member_id));
+  answer_map:=jsonb_set(r.answers,array[actor::text],jsonb_build_object('choice',left(trim(p_choice),32),'answered_at',timezone('utc',now())),true);
+  if (select bool_and(answer_map ? member_id::text) from unnest(r.participants) member_id) then
+    select array_agg(value->>'choice' order by key) into choices from jsonb_each(answer_map) where key=any(array(select member_id::text from unnest(r.participants) member_id));
     result_value:=case when (select count(distinct value) from unnest(choices) value)=1 then 'match' else 'split' end;
   end if;
-  update public.conversation_game_rounds set answers=answers,status=case when result_value is null then 'voting' else 'revealed' end,result=result_value,darren_line=case when result_value='split' then 'Interesting.' else null end,updated_at=timezone('utc',now()) where id=r.id returning * into r;
+  update public.conversation_game_rounds set answers=answer_map,status=case when result_value is null then 'voting' else 'revealed' end,result=result_value,darren_line=case when result_value='split' then 'Interesting.' else null end,updated_at=timezone('utc',now()) where id=r.id returning * into r;
   if result_value is not null then update public.conversation_game_sessions set darren_line=r.darren_line,updated_at=timezone('utc',now()) where id=p_session_id; end if;
   return to_jsonb(r);
 end $$;

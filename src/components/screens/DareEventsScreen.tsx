@@ -4,11 +4,15 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ChevronLeft,
+  Images,
+  LockKeyhole,
   MessageSquare,
+  Moon,
   Scale,
   Sparkles,
   UserRound,
 } from "lucide-react";
+import { useCircleJail } from "@/hooks/useCircleJail";
 import { useJailStore } from "@/stores/useJailStore";
 
 const DARE_EVENT_MOCKS = [
@@ -49,6 +53,33 @@ const DARE_EVENT_MOCKS = [
     stats: ["Guessing", "Style points"],
   },
 ];
+
+const HAPPENING_ROOMS = [
+  {
+    id: "circle-wall",
+    title: "Circle Wall",
+    eyebrow: "Circle photos",
+    body: "Add a photo to your Circle’s wall.",
+    Icon: Images,
+    accent: "#ed9db9",
+  },
+  {
+    id: "daily-challenge",
+    title: "Daily Challenge",
+    eyebrow: "Today",
+    body: "Match Hour is waiting.",
+    Icon: Sparkles,
+    accent: "#72e994",
+  },
+  {
+    id: "cant-sleep",
+    title: "Can\u2019t sleep? Room",
+    eyebrow: "2\u20134 AM",
+    body: "Quiet group room, vanishes after the slot.",
+    Icon: Moon,
+    accent: "#67e8f9",
+  },
+] as const;
 
 function fmtJailClock(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -95,7 +126,24 @@ function LiveJailCard({ onOpenJail }: { onOpenJail?: () => void }) {
     return () => window.clearInterval(t);
   }, [session]);
 
-  if (!session) return null;
+  if (!session) return (
+    <button
+      type="button"
+      onClick={onOpenJail}
+      aria-label="Open Friendship Jail"
+      className="dare-events-item app-pressable relative flex min-h-[104px] w-full items-center gap-3 overflow-hidden rounded-[20px] border border-white/10 bg-[#0e120f] p-4 text-left transition-transform duration-200 active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
+    >
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[17px] bg-white/[0.055] text-[#f3d777]">
+        <LockKeyhole size={27} strokeWidth={1.6} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#72e994]">Circle room</span>
+        <span className="mt-1 block text-[17px] font-black leading-tight tracking-[-0.015em] text-white">Friendship Jail</span>
+        <span className="mt-1 block text-[12px] leading-5 text-white/50">Nobody behind bars. For now.</span>
+      </span>
+      <ArrowRight size={19} className="shrink-0 text-white/60" />
+    </button>
+  );
   const remaining = Math.max(0, session.startedAt + session.sentenceMs - now);
   const expired = remaining <= 0 || session.released;
 
@@ -103,7 +151,7 @@ function LiveJailCard({ onOpenJail }: { onOpenJail?: () => void }) {
     <button
       type="button"
       onClick={onOpenJail}
-      className="dare-events-item app-pressable relative mb-3 w-full overflow-hidden rounded-[24px] border border-[#4ade80]/18 bg-[#0e120f] p-4 text-left transition-[transform,border-color] duration-200 active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
+      className="dare-events-item app-pressable relative w-full overflow-hidden rounded-[20px] border border-[#4ade80]/18 bg-[#0e120f] p-4 text-left transition-[transform,border-color] duration-200 active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
     >
       <div className="relative z-10 flex items-center gap-3">
         <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[17px] bg-white/[0.055]">
@@ -119,7 +167,7 @@ function LiveJailCard({ onOpenJail }: { onOpenJail?: () => void }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#72e994]">
-            {expired ? "Release pending" : "Live · Circle jail"}
+            {session.preview ? "Preview · Friendship Jail" : expired ? "Friendship Jail · Release pending" : "Live · Friendship Jail"}
           </p>
           <h2 className="mt-1 truncate text-[17px] font-black leading-tight tracking-[-0.015em] text-white">
             {session.prisoner.name} is {expired ? "walking free" : "in jail"}
@@ -132,10 +180,10 @@ function LiveJailCard({ onOpenJail }: { onOpenJail?: () => void }) {
         </div>
         <div className="shrink-0 text-right">
           <p className="font-mono text-[14px] font-black leading-none tabular-nums text-white">
-            {expired ? "00:00:00" : fmtJailClock(remaining)}
+            {session.preview ? "Always" : expired ? "00:00:00" : fmtJailClock(remaining)}
           </p>
           <p className="mt-1.5 text-[8px] font-black uppercase tracking-[0.12em] text-white/28">
-            {expired ? "served" : "remaining"}
+            {session.preview ? "preview" : expired ? "served" : "remaining"}
           </p>
         </div>
       </div>
@@ -146,16 +194,28 @@ function LiveJailCard({ onOpenJail }: { onOpenJail?: () => void }) {
 export function DareEventsScreen({
   onClose,
   onOpenDareCenter,
+  onOpenCircleWall,
   onOpenRoastRoom,
   onOpenFriendshipCourt,
   onOpenJail,
+  onOpenDailyChallenge,
+  onOpenCantSleepRoom,
 }: {
   onClose: () => void;
   onOpenDareCenter: () => void;
+  onOpenCircleWall: () => void;
   onOpenRoastRoom?: () => void;
   onOpenFriendshipCourt?: () => void;
   onOpenJail?: () => void;
+  onOpenDailyChallenge?: () => void;
+  onOpenCantSleepRoom?: () => void;
 }) {
+  useCircleJail();
+  const openRoom = {
+    "circle-wall": onOpenCircleWall,
+    "daily-challenge": onOpenDailyChallenge,
+    "cant-sleep": onOpenCantSleepRoom,
+  };
   return (
     <div className="dare-events-screen fixed inset-0 z-[145] overflow-hidden bg-[#050705] text-white">
       <style>{`
@@ -180,47 +240,47 @@ export function DareEventsScreen({
       `}</style>
 
       <div className="relative z-10 h-full overflow-y-auto overflow-x-hidden">
-        <header className="px-5 pb-5 pt-[calc(var(--safe-area-top)+14px)]">
+        <header className="px-4 pb-6 pt-[calc(var(--safe-area-top)+14px)]">
           <div className="mx-auto max-w-2xl">
-            <div className="mb-7 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Back"
-                className="app-pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.055] text-white/64 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
-              >
-                <ChevronLeft size={21} strokeWidth={2.3} />
-              </button>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Back"
+                  className="app-pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/88 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
+                >
+                  <ChevronLeft size={21} strokeWidth={2.3} />
+                </button>
+                <h1 className="truncate text-[30px] font-black leading-none tracking-[-0.045em] text-white min-[390px]:text-[34px]">
+                  Event rooms
+                </h1>
+              </div>
 
               <div className="flex items-center gap-2">
-                <JailHeaderButton onOpenJail={onOpenJail} />
+                <span className="hidden min-[390px]:inline-flex"><JailHeaderButton onOpenJail={onOpenJail} /></span>
                 <button
                   type="button"
                   onClick={onOpenDareCenter}
-                  className="app-pressable flex min-h-11 items-center gap-2 rounded-full bg-white/[0.055] px-4 text-[12px] font-black text-white/68 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
+                  className="app-pressable flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/[0.055] px-3 text-[12px] font-black text-white/68 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80] min-[420px]:px-4"
                   aria-label="Open Dare Center"
                 >
-                  Dare center
+                  <span className="hidden min-[420px]:inline">Dare center</span>
                   <ArrowRight size={15} strokeWidth={2.5} />
                 </button>
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-5">
+            <div className="mt-6 flex items-end justify-between gap-5 px-1">
               <div className="min-w-0">
-                <p className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-[#72e994]">
-                  Mock season
-                </p>
-                <h1 className="text-[38px] font-black leading-[0.95] tracking-[-0.045em] text-white">
-                  Event rooms
-                </h1>
-                <p className="mt-3 max-w-[280px] text-[13px] font-semibold leading-5 text-white/38">
+                <p className="text-[14px] font-medium leading-5 text-white/58">
                   Pick a social dare format before it goes live.
                 </p>
+                <p className="mt-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#72e994]">Mock season</p>
               </div>
               <div className="shrink-0 pb-0.5 text-right">
-                <p className="font-mono text-[22px] font-black leading-none tabular-nums text-white">
-                  {String(DARE_EVENT_MOCKS.length).padStart(2, "0")}
+                <p className="font-mono text-[20px] font-black leading-none tabular-nums text-white">
+                  {String(DARE_EVENT_MOCKS.length + HAPPENING_ROOMS.length + 1).padStart(2, "0")}
                 </p>
                 <p className="mt-1.5 text-[9px] font-black uppercase tracking-[0.14em] text-white/28">
                   rooms
@@ -232,9 +292,52 @@ export function DareEventsScreen({
 
         <main className="px-4 pb-[calc(var(--safe-area-bottom)+24px)]">
           <div className="mx-auto max-w-2xl">
-            <LiveJailCard onOpenJail={onOpenJail} />
+            <section className="mb-9 space-y-3" aria-label="Happening now">
+              <h2 className="px-1 pb-1 text-[19px] font-extrabold tracking-[-0.035em] text-white">
+                Happening now
+              </h2>
+              <LiveJailCard onOpenJail={onOpenJail} />
+              {HAPPENING_ROOMS.map((event, index) => {
+                const EventIcon = event.Icon;
 
-            <section className="space-y-3" aria-label="Available event rooms">
+                return (
+                  <button
+                    key={event.id}
+                    type="button"
+                    onClick={openRoom[event.id]}
+                    className="dare-events-item app-pressable group relative w-full overflow-hidden rounded-[20px] border border-white/9 bg-[#0e110e] p-4 text-left transition-[transform,border-color,background-color] duration-200 hover:bg-[#101510] active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
+                    style={{
+                      animationDelay: `${index * 35}ms`,
+                      borderColor: `${event.accent}30`,
+                    }}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px]"
+                        style={{ backgroundColor: `${event.accent}18`, color: event.accent }}
+                      >
+                        <EventIcon size={21} strokeWidth={2.15} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-black uppercase tracking-[0.15em]" style={{ color: event.accent }}>
+                          {event.eyebrow}
+                        </p>
+                        <h2 className="mt-1 text-[21px] font-black leading-tight tracking-[-0.025em] text-white">
+                          {event.title}
+                        </h2>
+                        <p className="mt-1 text-[13px] font-medium leading-[1.55] text-white/42">
+                          {event.body}
+                        </p>
+                      </div>
+                      <ArrowRight size={18} className="shrink-0 text-white/42 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                );
+              })}
+            </section>
+
+            <section className="space-y-3 border-t border-white/10 pt-7" aria-label="Available event rooms">
+              <h2 className="px-1 pb-1 text-[19px] font-extrabold tracking-[-0.035em] text-white">Explore rooms</h2>
               {DARE_EVENT_MOCKS.map((event, index) => {
                 const EventIcon = event.Icon;
                 const canOpen =
@@ -252,7 +355,7 @@ export function DareEventsScreen({
                     type="button"
                     onClick={openHandler}
                     aria-disabled={!canOpen}
-                    className={`dare-events-item app-pressable group relative w-full overflow-hidden rounded-[24px] border p-4 text-left transition-[transform,border-color,background-color] duration-200 active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80] ${
+                    className={`dare-events-item app-pressable group relative w-full overflow-hidden rounded-[20px] border p-4 text-left transition-[transform,border-color,background-color] duration-200 active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80] ${
                       canOpen
                         ? "border-white/9 bg-[#0e110e] hover:border-[#4ade80]/24 hover:bg-[#101510]"
                         : "border-white/7 bg-[#0b0e0b]"

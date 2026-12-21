@@ -25,8 +25,6 @@ interface Challenge {
 
 interface ChallengeCardProps {
   challenge: Challenge;
-  timeRemaining?: number;
-  formatTime: (seconds: number) => string;
   onAccept: (challenge: Challenge) => void;
   onSurrender: (challenge: Challenge) => void;
   onComplete: (challenge: Challenge) => void;
@@ -35,8 +33,6 @@ interface ChallengeCardProps {
 
 export default function ChallengeCard({
   challenge,
-  timeRemaining,
-  formatTime,
   onAccept,
   onSurrender,
   onComplete,
@@ -72,11 +68,6 @@ export default function ChallengeCard({
           </div>
         </div>
         <div className="text-right">
-          {timeRemaining !== undefined && timeRemaining > 0 && (
-            <p className="text-neon-green font-mono text-sm">
-              {formatTime(timeRemaining)}
-            </p>
-          )}
           <p className="text-text-secondary text-xs">
             {new Date(challenge.createdAt).toLocaleDateString()}
           </p>

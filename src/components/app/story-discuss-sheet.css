@@ -1,0 +1,9 @@
+.story-discuss-sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.story-discuss-sheet .feed-fun-header p{margin:8px 0 0;color:#aeb6b6;font-size:14px}
+.story-discuss-source p{display:flex;flex-direction:column;gap:3px}
+.story-discuss-source p strong{font-size:13px}
+.story-discuss-source p span{overflow:hidden;color:#aeb6b6;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.story-discuss-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;margin-top:18px;border:0;border-radius:16px;background:#f4f6f2;color:#0d0f10;font-size:15px;font-weight:850;cursor:pointer;opacity:0;transform:translateY(14px);transition:transform 400ms 130ms cubic-bezier(.23,1,.32,1),opacity 300ms 130ms ease-out}
+.story-discuss-dialog.is-visible .story-discuss-action{opacity:1;transform:translateY(0)}
+.story-discuss-action:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.story-discuss-action{transition:none}}

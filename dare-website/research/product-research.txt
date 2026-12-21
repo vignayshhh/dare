@@ -1,0 +1,133 @@
+DARE — PRODUCT RESEARCH FOR THE OFFICIAL WEBSITE
+Research date: 30 October 2026
+Scope: existing repository documentation; website messaging and product truth.
+
+1. EVIDENCE AND READING COVERAGE
+
+The complete 556-line DARE_COMPLETE_PRODUCT_AND_FEATURE_GUIDE_2026-10-29.txt was read in three consecutive chunks, including all 41 detailed walkthroughs. It is the primary product description and the authority for current experience when older documents disagree.
+
+All authored .txt and .md documentation found outside dependency/build/tool-skill folders was read. The companion documentation-coverage.txt lists the paths. This includes the complete product strategy, revised screen architecture, cinematic playful chat playbook, every design-reference README, Circle/event implementation notes, resource optimization audits, all QA histories and inventories, root/deployment/source/services/scripts/test/native-wrapper READMEs, audio provenance, and story-rail design notes. Reading QA histories is evidence review, not a new QA run.
+
+Exclusions are deliberate and explicit: node_modules, .git, build/dist, tool skill collections (.agents/.codex/.claude/.windsurf), machine data in JSON/CSV, source code, and generated temporary artifacts are not authored product documentation. The 325KB .tmp-zustand-audit.txt was sampled and classified as generated code-search output; it was not manually read line by line. Website and visual-research agents separately inspect relevant application source and imagery. Do not describe this review as reading every source file or every arbitrary text-encoded file in the repository.
+
+2. WHAT DARE ACTUALLY IS
+
+DARE is a mobile-first social space for existing friend groups. Its enduring unit is a Circle: a named group with people, conversation, posts, occasions, playful interactions, and history. Ordinary sharing and conversation provide the foundation. The differentiator is turning a casual line into something friends answer, vote on, attempt, witness, and settle.
+
+The strongest concise positioning already present in the product docs is:
+  Your group chat, with a plot.
+
+This is a creative positioning line, not a tested popularity claim. The product's value lies in continuity: a familiar friend's message creates a prediction, a dare, a deal, or a case; the group participates; an actual outcome comes back. The website should depict that continuity through one recognizable cast of friends, rather than exhaustively presenting dozens of unrelated features.
+
+The broader ambition includes ages 16–28, but the current consent flow requires 18+. The website should say 18+ where eligibility is discussed. A friend connection, Circle membership, and Close Friends Story audience are three different concepts. Do not call every surface universally private or make a complete privacy guarantee based only on labels.
+
+3. EVERYDAY SOCIAL FOUNDATION
+
+Feed — ordinary captions, photos, two-image carousels, video, audio, comments, replies and comment likes. Caption currently required. Authors can delete their posts. A viewer can share a post into an individual conversation or start a Truth, Dare, Prediction or Rumour from its context. The post-menu Save/Hide/Report/Unfriend items are not complete working actions in the current guide; do not market these as dependable controls.
+
+Stories — short-lived photo/video scenes in the avatar-headed stickman rail. Creation supports text styling/position, filters, music, drawing and media selection. Your Story and Close Friends are audience choices; a Dedication names a friend the moment is for. Viewing supports reactions and replies. Written replies continue in an individual chat with Story context. An optional exactly-two-choice opinion question belongs inside the Story and follows that audience. Avoid implying permanent Story preservation.
+
+Multilike — repeated deliberate taps or media double-taps hype one post. Current persistence limit: 50 taps per person per post. The post summary counts distinct people; the Likes detail counts total taps and each friend's contribution. Repetition produces heart bursts and color progression, and the author's own avatar-headed stickman celebrates at a major milestone. It is expressive attention on one moment, not a universal friendship ranking. This is an ideal website interaction: a real button can demonstrate accumulated taps and a restrained celebratory character without backend writes.
+
+Circles — create a named group, invite by link/code with explicit preview and acceptance, switch between groups, own up to three and join additional groups. Owner can manage identity/invitation permissions/members, transfer ownership or archive; members can leave. Circle home includes member faces/collage, Events preview and Highlights. Some inspiration tiles are sample content. Highlights/history are not yet one automatic durable cross-device archive of everything.
+
+Chats — Circle group conversation plus individual friend conversations and Darren. Text/photo messages, replies, shared Story/post previews, presence and typing are current foundations. Circle messages have Make it a thing actions for Dare, Truth, Prediction, Deal, Promise and Jail, preserving the source line and linking back to the real interaction. This is the primary mechanism to explain early on the website.
+
+Individual chat tools — short games, temporary accepted guest invitations, Mood Block, Freeze/Unfreeze, and Clear chat. These alter participation or personal history in specific ways; they should not be collapsed into one vague game mechanic. Delete for me and clearing concern one viewer; delete for everyone affects a shared message where allowed. Exact guest duration/history and every mutual effect are not universal claims supported by this review.
+
+4. PLAY: THE DIFFERENT MECHANICS MATTER
+
+Current persistent navigation: Feed / Play / Create / Chats / Circle. Activity is in Feed header; Events are entered from Circle. Play has main Play/Dares switch. Text-card state filters are Upcoming / Needs result / Completed, plus type filter. Dares has Friends completed proofs and Community. Personal unfinished Dare tasks belong in Activity.
+
+Truth — ask a named friend a question. Multiple selected recipients each get an individual request. Recipient answers or passes. After answering, friends may choose Truth/Lie. Visible voting durations are one, seven or thirty days; the answer screen has a fifteen-minute response timer. There is no separate manual asker-approval step in the current guide. A closed Truth can still be misgrouped under Upcoming. Market the human sequence, not perfect lifecycle navigation.
+
+Prediction — a concrete future claim, a deadline, and Happens/Won't happen choices. Friends' calls and the real outcome are separate. At deadline an eligible creator/subject provides what actually happened. A missed deadline does not prove the claim true. This is the clearest lead text-card demo: 'Mira will be on time tonight.'
+
+Promise — a person's commitment by a date. Friends choose Will keep/Will break. The maker later updates Promise kept/Broke it. It differs from a Prediction because someone owns the commitment. Do not promise rescheduling/renegotiation controls not established in the guide.
+
+Deal — explicit condition, deadline, and both If I win/If I lose consequences. Named counterparties must agree separately from bystanders voting Will happen/Won't happen. Result is separate from fulfilling a real-world consequence. Use harmless social stakes; do not frame as payments or enforced wagers.
+
+Rumour — attributed claim, optional subject/source, optional heat label, deadline, Believe/Cap choices. An author or named subject can later confirm/deny; vote share is never proof. Named-subject approval before publication is not established. Website examples should be affectionate, innocuous and fictional, never damaging allegations.
+
+Custom — creator writes the prompt and exactly two options. Friends/Topics/Community room and tone are configurable. One/seven/thirty-day voting or open-until-closed is available. Creator can close, but closed cards may remain under Upcoming. This is the flexible ask-the-group format, not a named answer request or future-fact guarantee.
+
+Direct Dare — sender challenges one or more named recipients; each decides independently. Recipient accepts or refuses. Acceptance starts fifteen-minute completion countdown. Submit valid photo/video proof and the Dare completes; the old challenger-review phase has been removed. Eligible friends can react Real/Fake to completed proof and comment. Real/Fake is audience judgment, not private challenger approval. Website sequence: Send it / Take it / Show it.
+
+Community Dare — shared opt-in challenge, distinct from several direct Dare requests. Creator provides title, task, proof rules, duration and optional image. First join starts a 48-hour sign-up window; minimum two people. Late joiners go to next batch after a run starts. Active room offers proof, comments, Real/Fake reactions, chat, rules and progress. Missing daily 24-hour proof window can eliminate; Real/Fake votes do not eliminate. Deeper journeys remain partial and some examples are samples.
+
+Polls — exactly-two-choice questions in Stories or Circle chat. Chat poll durations are one hour, one day or seven days. These host-native polls are the current replacement direction for standalone media Verdicts. Old menus still say Text Based Verdicts; this legacy label is not a seventh text-card mechanic. The main guide occasionally describes 'seven' collectively, but its glossary names six text-card types; Dare is the separate action category. Website should list actual names rather than an inconsistent count.
+
+5. EVENTS AND THE GROUP'S HISTORY
+
+Events — Circle-owned occasions with cover, name, start/optional end, place, type and description; creator reviews before posting. Types include hangout, birthday, trip, party and just because. Before: RSVP Going/Maybe/Not going (Not replied remains separate), readiness/on-my-way, preparation and contextual play. During: photo/video/voice moments and replies. After: gallery, outcomes, recap and wrap-up. Organizer can edit, confirm, postpone, set date undecided, cancel, transfer responsibility and complete. Schedule history preserves changes. Some invitation previews are broken in normal use; do not guarantee every copied link works.
+
+Highlights — useful emotional framing is 'your group's lore' or revisiting moments. Avoid 'every moment saved forever', 'automatic permanent group archive', or saying expired private Stories/chat always become memories. Some highlights are local and examples are mixed into inspiration areas.
+
+Birthday Room — live during the birthday person's local calendar day, midnight to midnight. Outside it, preview. Friends can contribute wishes, memories, compliments, inside jokes, media and birthday Dares; reactions/comments support response. Anonymous confession is an optional area. Afterward, a replay/keepsake treatment. Separate animated Party venue has avatar-headed friends, music, confetti, dance/wave, balloon and cake actions; some guests are samples.
+
+6. JAIL AND THEATRICAL PERSONALITY
+
+The founder's revised architecture explicitly protects Jail as a substantial signature feature. Earlier strategy suggested deferring it or making it cosmetic; that suggestion was superseded. Jail belongs on the official website, but after basic friendship/play context so newcomers understand the tone.
+
+Real Circle Jail: member opens a case with a charge, optionally from a quoted chat line. Circle has 24 hours for Send/Forgive. Strict majority of original Circle electorate must vote Send; a tie or too few Send votes dismisses. Votes can change while open. One prisoner at a time. Same target cannot repeatedly serve within 24 hours. Current sentence is one hour, with Circle chat read-only for that member until release. Do not repeat older six-hour copy.
+
+Immersive cell: avatar-headed prisoner, countdown, notes, rose, paper ball, hug, bar tapping, emotes, release. Some surrounding social activity is simulated locally; do not claim every visit/object is live real-user activity. Website can offer an explicitly illustrative interactive cell with local visitor actions.
+
+Friendship Court: sample dramatic case, roles, witnesses and verdict scene. PREVIEW, not a working live hearing or another authoritative sentence mechanism. Roast Room: staged sample rounds including Roast, Title, Compliment Ambush and Prediction. PREVIEW, not dependable live multiplayer and not a route to automatic Jail. Keep optional previews out of core launch promise.
+
+7. SUPPORTING WORLD FEATURES
+
+Stickmen — actual avatar photo as large circular head; colored ring; slender rounded-bar limbs. Shared identity across Stories, tug-of-war voting, Multilike celebration, Jail, birthday, profile. Customization includes shades, beanie, crown, horns, headphones, halo, flower, bandana, star; motions idle/wave/bounce/dance/swagger/sleepy/spin/hype/float/sit. Use actual source geometry, not generic doodle faces or substituted mascots.
+
+Darren — recurring character, conversation entry and optional prompts/lines in games and themed rooms. Some replies use local fallbacks. Never imply private surveillance, complete group memory, mind-reading or authoritative truth verification.
+
+Match Hour — daily friend reconnection framed around 8 p.m.; suggested or custom opening question can be sent into a direct conversation; person may decline. Temporary skip-wait exists, so strict timed exclusivity is not a current promise.
+
+Can't Sleep — quiet temporary room, reasons such as overthinking/missing someone/randomly awake, text, quiet Darren prompts, private thank-yous. Intended 2–4 a.m. window; all-day test access currently exists. Not simply a Circle thread, not reliably night-only, not a permanent conversation archive.
+
+Aura — Current and Lifetime participation score with activity changes. Founder confirms it buys nothing and unlocks nothing. Do not promote currency, cosmetic purchases, unlockable rewards, or worth ranking. Exact earn/deduction amounts unverified.
+
+Relationships — Conflict/Alliance/Favorite/Rival with reasons and ongoing records. Conflict can be accepted/countered/resolved. These are expressive user labels, not verified social judgments, and not universally mutual consent.
+
+Activity — Social/Play, with Received/Sent inside Play and categories. Newness/read state is separate from task completion. Real actions should link to their source. Some local examples are samples. No full legacy SUS/social-radar promise.
+
+Guest Mode — sample product walkthrough; votes/replies are illustrative, not sent to friends. Special-room Prank/Impersonate cards are proposed/disabled destinations in current guide, not working standalone experiences.
+
+8. RECOMMENDED WEBSITE NARRATIVE
+
+1) Hero: immediate friend-group premise. 'Your group chat, with a plot.' One line explaining real friends, spontaneous dares, calls and moments. One clear entry CTA plus an explore CTA. Show the product's recognizable cast and one understandable scene rather than six tiny unreadable phone screens.
+2) Everyday closeness: show candid feed/Story rail, then let visitors try Multilike. Communicate that ordinary sharing is enough and personal faces are the identity.
+3) The defining transformation: one fictional message ('I'll be there in five') becomes a Prediction; friends make a call; actual result comes back. Show source provenance. This explains the app before its catalogue.
+4) Play's range: interactive tabs for Truth/Prediction/Deal/Promise/Rumour/Custom and a direct Dare. Each tab preserves actual labels, accent, named participants and mechanics. Avoid describing all as polls.
+5) Circle home and occasions: 'Same people. More stories.' Recognizable crew, events Before/During/After, moments and optional birthdays. Avoid permanent-archive claims.
+6) Jail: a distinctive large visual section with friendly charge and Send/Forgive illustration; explain group vote and one-hour sentence. Show actual avatar-headed prisoner geometry.
+7) A softer close: conversation, togetherness, ordinary nights; optional secondary feature list/FAQ rather than more hero-sized gimmicks.
+8) Final invitation and factual FAQ: who it is for, what a Circle is, whether participation is compulsory (no), difference between calls/proof/outcome, eligibility, how to enter current app. Do not invent store links, waitlist backend, user counts, endorsements, awards or availability.
+
+This order answers what/why/how before depth. It balances a high-energy product with the social comfort of known people. The website is an introduction to a lived group experience, not the authenticated application's navigation sitemap.
+
+9. VISUAL RULES FROM EXISTING DOCUMENTATION
+
+The cinematic chat playbook sets near-black #070808–#0B0D0E, graphite #121416/#191C1F, soft-white #F7F7F4, secondary #B8BDC2, muted #818890 and quiet 10% white lines. Normal chat cards use 18–24px corners and one category accent over only 10–20% of area. Proposed chat accents: Dare dusty rose #E799A9; Prediction cyan #24D3E8; Truth blush #EFA7C8; Deal sky #65BCEB; Promise lavender #B9A7F4 or butter #F3D777; Rumour rose-violet #C68AA9. These are chat guidance, not permission to overwrite the actual full-card palette: inspect current source for exact card colors.
+
+Character fidelity is explicitly founder-protected. Story-rail notes record alternating top-hanging and bottom-peeking figures: 80×80 heads, 2px ring, 38px body, upper 42px high and body rotated 180° while head remains upright; lower y=48px/upper y=-12px; spine 22×2px, arms 15×2px at y=8px. Own-story white, unseen green, viewed gray, dedication yellow. Those proportions should survive stylized marketing scaling.
+
+Multilike badge is circular, layered, tilted over media, with heart above personal count. It is not a generic heart pill. Unique friends and total taps stay different. Source effects support stages beyond what the current 50-cap persistence allows; promise only the observed cap.
+
+Court concept notes use rose prosecution, sky defense, gold neutral ceremony; preview status remains explicit. Pop-social light theme exists as an alternative, but main product posture is dark and expressive. Real photo-headed figures carry warmth without requiring a different mascot system.
+
+Motion guidance: useful input feedback around 120–160ms; sheets 180–240ms; inserted chat card 200–260ms with small 8–12px settle. Favor transform/opacity, interruptible interactions, reduced-motion handling, and no continuous pulsing that competes with reading. Marketing may be more theatrical than dense chat, but interaction must stay immediate and keyboard/touch accessible.
+
+10. DOCUMENT CONFLICTS RESOLVED
+
+- 25 Oct strategy and older architecture/mockup navigation are proposals; 29 Oct guide/current code takes precedence.
+- Earlier review-based Dare QA remains historical; new proof submission completes.
+- Earlier six-hour Jail is stale; use one hour.
+- Old manual status catalog is not a guaranteed complete current selector.
+- Old Aura cosmetics/currency suggestions conflict with founder-confirmed score-only rule.
+- Older no-expiry Truth/Custom QA predates lifecycle aggregation.
+- Court/Roast source presence does not establish real multiplayer.
+- Resource/QA documents report particular tests and source paths, not universal uptime, speed, security or scale guarantees.
+- Native iOS/Android wrappers are present; that does not establish App Store/Google Play listing or downloads.
+
+The website should be vivid and specific while keeping these distinctions intact. Fictional names, example counts and local demos must be presented as examples, never real customer proof.

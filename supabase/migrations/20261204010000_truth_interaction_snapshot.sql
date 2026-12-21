@@ -5,16 +5,24 @@ alter table public.truths
   add column if not exists lie_vote_count integer not null default 0,
   add column if not exists interaction_revision bigint not null default 0;
 
-update public.truths t
-set truth_vote_count = s.truth_count,
-    lie_vote_count = s.lie_count
-from (
-  select truth_id,
-         count(*) filter (where upper(vote) = 'TRUTH')::integer as truth_count,
-         count(*) filter (where upper(vote) = 'LIE')::integer as lie_count
-  from public.truth_votes group by truth_id
-) s
-where t.id = s.truth_id;
+-- Migration connections have no request JWT. Use the existing administrative
+-- trigger path only for this backfill, then restore the previous request role.
+do $$
+declare previous_role text := current_setting('request.jwt.claim.role', true);
+begin
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  update public.truths t
+  set truth_vote_count = s.truth_count,
+      lie_vote_count = s.lie_count
+  from (
+    select truth_id,
+           count(*) filter (where upper(vote) = 'TRUTH')::integer as truth_count,
+           count(*) filter (where upper(vote) = 'LIE')::integer as lie_count
+    from public.truth_votes group by truth_id
+  ) s
+  where t.id = s.truth_id;
+  perform set_config('request.jwt.claim.role', coalesce(previous_role, ''), true);
+end $$;
 
 create or replace function public.sync_truth_vote_totals()
 returns trigger language plpgsql security invoker set search_path = public as $$

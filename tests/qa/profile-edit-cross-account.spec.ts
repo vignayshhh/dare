@@ -3,12 +3,16 @@ import { completeOnboardingIfShown, signIn } from "./helpers";
 import { qa } from "./qa-env";
 
 async function openProfileEditor(page: Page) {
-  const settings = page.getByLabel("Profile settings", { exact: true });
-  if (!(await settings.isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: "DARE QA A", exact: true }).first().click();
+  const edit = page.getByRole("button", { name: "Edit profile", exact: true });
+  if (!(await edit.isVisible().catch(() => false))) {
+    const settings = page.getByLabel("Profile settings", { exact: true });
+    if (!(await settings.isVisible().catch(() => false))) {
+      await page.getByRole("button", { name: "DARE QA A", exact: true }).first().click();
+    }
+    await expect(settings).toBeVisible({ timeout: 12_000 });
+    await settings.click();
   }
-  await expect(page.getByLabel("Profile settings", { exact: true })).toBeVisible({ timeout: 12_000 });
-  await page.getByLabel("Profile settings", { exact: true }).click();
+  await edit.click();
   await expect(page.getByRole("heading", { name: "Edit Profile" })).toBeVisible({ timeout: 12_000 });
 }
 

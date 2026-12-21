@@ -1,0 +1,112 @@
+<style>
+#activity-entry-concepts{
+  --dare-bg:#0b0c0b;--dare-surface:#151715;--dare-raised:#1b1e1b;--dare-ink:#f5f7f5;
+  --dare-muted:#858b86;--dare-line:rgba(255,255,255,.085);--dare-mint:#86efac;
+  font-family:Arial,Helvetica,sans-serif;color:var(--dare-ink);padding:22px 10px 30px;
+}
+#activity-entry-concepts .concept-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;max-width:760px;margin:auto}
+#activity-entry-concepts .concept{min-width:0}
+#activity-entry-concepts h3{margin:0 0 9px 5px;color:light-dark(#292d2a,#b7bdb8);font-size:12px;font-weight:500;letter-spacing:.02em}
+#activity-entry-concepts button{font:inherit;color:inherit;cursor:pointer}
+#activity-entry-concepts .entry{position:relative;width:100%;min-height:112px;box-sizing:border-box;text-align:left}
+#activity-entry-concepts .avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:15px;background:#101811;border:1px solid rgba(134,239,172,.6);box-shadow:0 0 0 3px rgba(134,239,172,.08);color:var(--dare-mint);font-size:16px;font-weight:700}
+#activity-entry-concepts .meta{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:5px}
+#activity-entry-concepts .category{color:var(--dare-mint);font-size:10px;font-weight:700;letter-spacing:.08em}
+#activity-entry-concepts time{color:#707771;font-size:10px;font-weight:600}
+#activity-entry-concepts .title{display:block;margin:0;color:var(--dare-ink);font-size:14px;font-weight:700;line-height:1.35;letter-spacing:-.012em}
+#activity-entry-concepts .detail{display:block;margin-top:4px;color:#969d97;font-size:12px;font-weight:500;line-height:1.35}
+#activity-entry-concepts .action{display:inline-flex;align-items:center;gap:3px;margin-top:10px;color:var(--dare-mint);font-size:11px;font-weight:700}
+#activity-entry-concepts .dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--dare-mint);box-shadow:0 0 12px rgba(134,239,172,.72)}
+#activity-entry-concepts .thread{display:flex;gap:14px;overflow:hidden;padding:16px;border:1px solid var(--dare-line);border-radius:23px;background:radial-gradient(circle at 4% 0%,rgba(134,239,172,.09),transparent 38%),rgba(255,255,255,.025);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+#activity-entry-concepts .thread:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;border-radius:0 8px 8px 0;background:var(--dare-mint)}
+#activity-entry-concepts .thread .copy{min-width:0;flex:1}
+#activity-entry-concepts .thread .title-row{display:flex;align-items:flex-start;gap:8px}
+#activity-entry-concepts .poster{overflow:hidden;padding:17px 17px 15px 74px;border:1px solid rgba(134,239,172,.15);border-radius:24px;background:linear-gradient(105deg,rgba(134,239,172,.13),rgba(255,255,255,.025) 48%),#141615}
+#activity-entry-concepts .poster .avatar{position:absolute;left:15px;top:17px;width:48px;height:48px;border-radius:50%}
+#activity-entry-concepts .poster .title{font-size:16px;line-height:1.28}
+#activity-entry-concepts .poster .action{margin-top:12px;padding:7px 11px;border-radius:10px;background:var(--dare-mint);color:#0b160e}
+#activity-entry-concepts .poster .dot{position:absolute;right:14px;bottom:14px}
+#activity-entry-concepts .editorial{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:start;padding:14px 4px;border-top:1px solid var(--dare-line);border-bottom:1px solid var(--dare-line)}
+#activity-entry-concepts .editorial .avatar{width:34px;height:34px;border-radius:11px;font-size:12px;box-shadow:none}
+#activity-entry-concepts .editorial .category{display:block;margin-bottom:4px}
+#activity-entry-concepts .editorial .title{font-size:13px}
+#activity-entry-concepts .editorial .right{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#activity-entry-concepts .sticker{display:flex;gap:13px;align-items:center;padding:14px 16px 15px;border-radius:18px 25px 21px 14px;background:#1c231d;box-shadow:5px 6px 0 #0f110f,0 0 0 1px rgba(134,239,172,.16);transform:rotate(-.4deg)}
+#activity-entry-concepts .sticker .avatar{border-radius:50%;background:var(--dare-mint);color:#112017;box-shadow:none}
+#activity-entry-concepts .sticker .copy{min-width:0;flex:1}
+#activity-entry-concepts .sticker .title{font-size:15px}
+#activity-entry-concepts .sticker time{position:absolute;right:15px;top:13px}
+#activity-entry-concepts .sticker .action{margin-top:7px;border-bottom:1px solid rgba(134,239,172,.45)}
+#activity-entry-concepts .action-led{padding:17px;border:1px solid var(--dare-line);border-radius:23px;background:#151615}
+#activity-entry-concepts .action-led .top{display:flex;align-items:center;gap:10px}
+#activity-entry-concepts .action-led .category{flex:1}
+#activity-entry-concepts .action-led .title{margin-top:13px;font-size:17px;line-height:1.25}
+#activity-entry-concepts .action-led .detail{margin-top:6px}
+#activity-entry-concepts .action-led .action{display:flex;justify-content:center;width:100%;box-sizing:border-box;margin-top:15px;padding:12px;border-radius:14px;background:#f5f7f5;color:#101110;font-size:13px}
+#activity-entry-concepts .timeline{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:8px 4px 17px}
+#activity-entry-concepts .timeline .rail{position:relative;display:flex;justify-content:center}
+#activity-entry-concepts .timeline .rail:after{content:"";position:absolute;top:19px;bottom:-19px;width:1px;background:linear-gradient(var(--dare-mint),rgba(134,239,172,.08))}
+#activity-entry-concepts .timeline .dot{z-index:1;margin-top:7px;width:11px;height:11px;border:3px solid #152018;box-shadow:0 0 0 1px var(--dare-mint),0 0 14px rgba(134,239,172,.5)}
+#activity-entry-concepts .timeline .content{padding:0 0 3px}
+#activity-entry-concepts .timeline .title{font-size:15px}
+#activity-entry-concepts .timeline .meta{margin-bottom:7px}
+@media(max-width:620px){#activity-entry-concepts .concept-grid{grid-template-columns:1fr;max-width:380px;gap:22px}#activity-entry-concepts{padding-inline:4px}}
+</style>
+<div id="activity-entry-concepts" class="viz-dotted-background" aria-label="Six mobile alert entry variations">
+  <div class="concept-grid">
+    <section class="concept" aria-label="Colour thread alert entry">
+      <h3>Colour thread</h3>
+      <button class="entry thread cursor-interaction" type="button">
+        <span class="avatar">A</span>
+        <span class="copy">
+          <span class="meta"><span class="category">TRUTH</span><time>11m</time></span>
+          <span class="title-row"><span class="title">Aanya asked you a truth</span><span class="dot"></span></span>
+          <span class="detail">What’s your most chaotic habit?</span>
+          <span class="action">Answer <i data-lucide="chevron-right" aria-hidden="true"></i></span>
+        </span>
+      </button>
+    </section>
+    <section class="concept" aria-label="Avatar poster alert entry">
+      <h3>Avatar poster</h3>
+      <button class="entry poster cursor-interaction" type="button">
+        <span class="avatar">A</span>
+        <span class="meta"><span class="category">TRUTH REQUEST</span><time>11m</time></span>
+        <span class="title">Aanya asked you a truth</span>
+        <span class="detail">What’s your most chaotic habit?</span>
+        <span class="action">Answer now</span><span class="dot"></span>
+      </button>
+    </section>
+    <section class="concept" aria-label="Compact editorial alert entry">
+      <h3>Compact editorial</h3>
+      <button class="entry editorial cursor-interaction" type="button">
+        <span class="avatar">A</span>
+        <span><span class="category">TRUTH</span><span class="title">Aanya asked you a truth</span><span class="detail">What’s your most chaotic habit?</span></span>
+        <span class="right"><time>11m</time><span class="dot"></span></span>
+      </button>
+    </section>
+    <section class="concept" aria-label="Playful sticker alert entry">
+      <h3>Playful sticker</h3>
+      <button class="entry sticker cursor-interaction" type="button">
+        <span class="avatar">A</span>
+        <span class="copy"><span class="category">AANYA · TRUTH</span><span class="title">What’s your most chaotic habit?</span><span class="action">Answer her</span></span>
+        <time>11m</time>
+      </button>
+    </section>
+    <section class="concept" aria-label="Action led alert entry">
+      <h3>Action-led</h3>
+      <button class="entry action-led cursor-interaction" type="button">
+        <span class="top"><span class="avatar">A</span><span class="category">TRUTH · NEEDS YOU</span><time>11m</time><span class="dot"></span></span>
+        <span class="title">Aanya asked you a truth</span>
+        <span class="detail">What’s your most chaotic habit?</span>
+        <span class="action">Answer the truth</span>
+      </button>
+    </section>
+    <section class="concept" aria-label="Timeline alert entry">
+      <h3>Connected timeline</h3>
+      <button class="entry timeline cursor-interaction" type="button">
+        <span class="rail"><span class="dot"></span></span>
+        <span class="content"><span class="meta"><span class="category">TRUTH</span><time>11m</time></span><span class="title">Aanya asked you a truth</span><span class="detail">What’s your most chaotic habit?</span><span class="action">Answer <i data-lucide="arrow-up-right" aria-hidden="true"></i></span></span>
+      </button>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+REVISION ? Restore original stickman after user feedback
+
+The first SVG-body implementation and canvas concepts are superseded.
+The original head, spine, straight arms, legs, proportions, opacity and status
+keyframes are restored verbatim. The entire figure animates at the parent,
+so the avatar head and attachments follow exactly the same motion.
+Props are small children of the original arm spans, anchored at distal ends.
+They inherit hand rotation instead of using independent motion tracks.
+Headphones and sleep/music cues share the parent animation as well.
+No full-body SVG, torso cutouts, bent replacement limbs, or fixed head remain.
+
+Verification now checks 26 full/compact figures, actual head movement through
+half of every animation cycle, unchanged legacy markup, animation off,
+reduced motion, white props, and screenshots at four animation phases.
+TypeScript passed. Original concept canvas is retained as iteration history.
+
+Original research references
+Research consulted
+https://m2.material.io/design/iconography/system-icons.html
+  Search result guidance: consistent, simple silhouettes readable at small sizes.
+  Full page requires JavaScript; no additional claims drawn from its unavailable body.
+https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/stroke-linecap
+  Rounded stroke endings keep props consistent with the existing rounded limbs.
+https://www.w3.org/WAI/WCAG22/Techniques/css/C39.html
+  Motion is opt-in through prefers-reduced-motion: no-preference.
+

@@ -16,7 +16,6 @@ import "@/styles/design-system.css";
 import { TruthAnswerScreen } from "./TruthAnswerScreen";
 import { DareCompletionScreen } from "./DareCompletionScreen";
 import { DareSubmittedCinematicScreen } from "./DareSubmittedCinematicScreen";
-import { ReviewScreen } from "./ReviewScreen";
 import {
   friendsService,
   dareService,
@@ -121,45 +120,21 @@ function formatRelativeChallengeTime(value?: string | null) {
   }).format(new Date(timestamp));
 }
 
-const TimerDisplay = memo(
-  ({
-    time,
-    formatTime,
-  }: {
-    time: number;
-    formatTime: (s: number) => string;
-  }) => (
-    <span className="font-mono text-[12px] font-black tabular-nums text-[#bbf7d0]">
-      {formatTime(time)} left
-    </span>
-  ),
-);
-TimerDisplay.displayName = "TimerDisplay";
-
 const ChallengeCard = memo(
   ({
     challenge,
-    timeRemaining,
-    formatTime,
     onAccept,
     onSurrender,
     onComplete,
     isHighlighted,
   }: {
     challenge: Challenge;
-    timeRemaining: number | undefined;
-    formatTime: (s: number) => string;
     onAccept: (c: Challenge) => void;
     onSurrender: (c: Challenge) => void;
     onComplete: (c: Challenge) => void;
     isHighlighted?: boolean;
   }) => {
     const isChickenOut = challenge.state === "CHICKEN_OUT";
-    const isTimedOut = challenge.state === "ACCEPTED" && timeRemaining === 0;
-    const isExpired =
-      challenge.state === "ACCEPTED" &&
-      (isTimedOut ||
-        localStorage.getItem(`dare_expired_${challenge.id}`) === "true");
     const isCompleted = challenge.state === "ACCEPTED_REAL";
     const isMarkedFake = challenge.state === "REJECTED_FAKE";
     const isAnswered =
@@ -176,11 +151,7 @@ const ChallengeCard = memo(
     const relativeTime = formatRelativeChallengeTime(challenge.sortAt || challenge.createdAt);
     const statusText = isChickenOut
       ? "You backed away like a loser"
-      : isExpired
-        ? "Dare expired"
-        : isTimedOut
-          ? "Time up! You lost professionally"
-          : isCompleted || isAnswered
+      : isCompleted || isAnswered
             ? challenge.type === "truth"
               ? "Truth completed"
               : "Dare completed"
@@ -190,7 +161,7 @@ const ChallengeCard = memo(
                 ? "Finishing submission"
                 : "Challenge updated";
     const statusTone =
-      isChickenOut || isExpired || isMarkedFake
+      isChickenOut || isMarkedFake
         ? "text-red-300"
         : isCompleted || isAnswered
           ? "text-[#86efac]"
@@ -243,18 +214,12 @@ const ChallengeCard = memo(
               {prompt}
             </p>
 
-            {challenge.type === "dare" && challenge.state === "ACCEPTED" && !isExpired && (
+            {challenge.type === "dare" && challenge.state === "ACCEPTED" && (
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold text-white/45">
                 <span className="inline-flex items-center gap-1.5">
                   <Video size={14} className="text-[#72e994]" />
                   Proof required
                 </span>
-                {timeRemaining !== undefined && timeRemaining > 0 && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock size={14} className="text-[#72e994]" />
-                    <TimerDisplay time={timeRemaining} formatTime={formatTime} />
-                  </span>
-                )}
               </div>
             )}
           </div>
@@ -291,7 +256,7 @@ const ChallengeCard = memo(
         )}
 
         <div className="relative z-10 mt-3 flex items-center gap-3 border-t border-white/8 pt-3">
-          {challenge.state === "ACCEPTED" && !isExpired ? (
+          {challenge.state === "ACCEPTED" ? (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -482,11 +447,9 @@ const SentChallengeCard = memo(
   ({
     challenge,
     isHighlighted,
-    onReview,
   }: {
     challenge: Challenge;
     isHighlighted?: boolean;
-    onReview: (challenge: Challenge) => void;
   }) => {
     const isLegacySubmissionProcessing =
       (challenge.type === "dare" &&
@@ -504,8 +467,6 @@ const SentChallengeCard = memo(
       challenge.type === "dare" && challenge.state === "CHICKEN_OUT";
     const isMarkedFake =
       challenge.type === "dare" && challenge.state === "REJECTED_FAKE";
-    const isReadyForChallengerReview =
-      challenge.type === "dare" && challenge.state === "PROOF_SUBMITTED";
     const prompt = challenge.type === "truth" ? challenge.question : challenge.action;
     const recipientName = challenge.receiver?.name || `@${stripAtSymbol(challenge.receiver?.username)}`;
     const relativeTime = formatRelativeChallengeTime(challenge.sortAt || challenge.createdAt);
@@ -520,7 +481,7 @@ const SentChallengeCard = memo(
           : isLegacySubmissionProcessing
             ? challenge.type === "truth"
               ? "Answer is being posted"
-                : "Proof waiting for your review"
+                : "Proof is being finalized"
             : isAwaitingCompletion
               ? "Waiting for them to complete it"
               : challenge.type === "truth" && challenge.state === "SENT"
@@ -627,15 +588,6 @@ const SentChallengeCard = memo(
               {statusText}
             </p>
           </div>
-          {isReadyForChallengerReview && (
-            <button
-              type="button"
-              onClick={() => onReview(challenge)}
-              className="dares-received-action-button shrink-0 rounded-[12px] bg-[#f5b942] px-3.5 py-2 text-[12px] font-black text-[#191203] transition-transform active:scale-[0.98]"
-            >
-              Review proof
-            </button>
-          )}
         </div>
       </article>
     );
@@ -660,8 +612,7 @@ function mapDareProofToChallengeProof(
       proofMediaType === "VIDEO"
         ? ("video" as const)
         : proofMediaType === "AUDIO" ||
-            (proofMediaType === "TEXT" &&
-              proofMediaUrl.startsWith("data:audio"))
+            proofMediaType === "TEXT"
           ? ("audio" as const)
           : ("image" as const),
     url: proofMediaUrl,
@@ -792,60 +743,6 @@ export function DaresReceivedScreen({
     useState<PredictionPost | null>(null);
   const [isSubmissionCinematicExiting, setIsSubmissionCinematicExiting] =
     useState(false);
-  const [acceptedTimers, setAcceptedTimers] = useState<{
-    [key: string]: number;
-  }>({});
-
-  const formatTime = useCallback((seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes.toString().padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`;
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setAcceptedTimers((prev) => {
-        const next: { [key: string]: number } = {};
-        let hasActive = false;
-
-        for (const id in prev) {
-          // Check if dare is expired in localStorage
-          const expiredKey = `dare_expired_${id}`;
-          if (localStorage.getItem(expiredKey) === "true") {
-            next[id] = 0;
-            continue;
-          }
-
-          // Get timer from localStorage for sync
-          const timerKey = `dare_timer_${id}`;
-          const savedTime = localStorage.getItem(timerKey);
-          const localStorageTime = savedTime ? parseInt(savedTime, 10) : null;
-
-          // Use localStorage time if available and different from local state
-          const currentTime =
-            localStorageTime !== null && localStorageTime !== prev[id]
-              ? localStorageTime
-              : prev[id];
-
-          const newTime = currentTime > 0 ? currentTime - 1 : 0;
-          next[id] = newTime;
-
-          if (newTime > 0) {
-            hasActive = true;
-            // Update localStorage
-            localStorage.setItem(timerKey, newTime.toString());
-          } else {
-            // Mark as expired in localStorage
-            localStorage.setItem(expiredKey, "true");
-            localStorage.removeItem(timerKey);
-          }
-        }
-
-        return next;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -1664,7 +1561,6 @@ export function DaresReceivedScreen({
           if (!acceptResponse?.success) {
             const liveChallenge = await syncReceivedDare(challenge.id);
             if (liveChallenge?.state === "ACCEPTED") {
-              setAcceptedTimers((prev) => ({ ...prev, [challenge.id]: 900 }));
               setShowAcceptPrompt(liveChallenge);
             }
             return;
@@ -1684,7 +1580,6 @@ export function DaresReceivedScreen({
               ),
             ),
           );
-          setAcceptedTimers((prev) => ({ ...prev, [challenge.id]: 900 }));
           setShowAcceptPrompt(challenge);
         } catch (error) {
           console.warn("Error accepting dare:", error);
@@ -1739,26 +1634,6 @@ export function DaresReceivedScreen({
     setActiveChallenge(challenge);
     setCurrentScreen(challenge.type === "truth" ? "truth" : "dare");
 
-    // Initialize timer in localStorage when opening completion screen
-    if (challenge.type === "dare") {
-      const timerKey = `dare_timer_${challenge.id}`;
-      const expiredKey = `dare_expired_${challenge.id}`;
-
-      // Clear expired flag if it exists
-      localStorage.removeItem(expiredKey);
-
-      // Initialize timer if not already set
-      if (!localStorage.getItem(timerKey)) {
-        localStorage.setItem(timerKey, (15 * 60).toString()); // 15 minutes
-      }
-
-      console.log("Opening dare completion for:", challenge.id);
-    }
-  }, []);
-
-  const handleReview = useCallback((challenge: Challenge) => {
-    setActiveChallenge(challenge);
-    setCurrentScreen("review");
   }, []);
 
   const handlePredictionResponse = useCallback((prediction: PredictionPost) => {
@@ -1778,29 +1653,7 @@ export function DaresReceivedScreen({
     setActiveChallenge(null);
     setActivePrediction(null);
 
-    // Clear expired flags for completed dares
-    if (activeChallenge?.type === "dare") {
-      const expiredKey = `dare_expired_${activeChallenge.id}`;
-      localStorage.removeItem(expiredKey);
-    }
-  }, [refreshTruths, activeChallenge]);
-
-  const handleReviewDecision = useCallback(
-    async (decision: "ACCEPT" | "REJECT") => {
-      if (!activeChallenge || !user?.id) return;
-      const response = await dareService.challengerReviewDare(
-        activeChallenge.id,
-        user.id,
-        decision,
-      );
-      if (!response.success) {
-        throw new Error(response.error || "Could not review this dare");
-      }
-      await refreshTruths();
-      handleBackToDares();
-    },
-    [activeChallenge, handleBackToDares, refreshTruths, user?.id],
-  );
+  }, [refreshTruths]);
 
   const handleDareSubmit = (_proof: {
     type: "image" | "video" | "audio";
@@ -1820,7 +1673,7 @@ export function DaresReceivedScreen({
             index,
           );
           // Force mutate the object directly
-          (c as any).state = "PROOF_SUBMITTED";
+          (c as any).state = "ACCEPTED_REAL";
         }
       });
 
@@ -1830,7 +1683,7 @@ export function DaresReceivedScreen({
         if (c.id === activeChallenge.id) {
           return {
             ...c,
-            state: "PROOF_SUBMITTED" as const,
+            state: "ACCEPTED_REAL" as const,
             updatedAt: new Date().toISOString(),
             sortAt: new Date().toISOString(),
           };
@@ -1850,7 +1703,7 @@ export function DaresReceivedScreen({
         if (c.id === activeChallenge.id) {
           return {
             ...c,
-            state: "PROOF_SUBMITTED" as const,
+            state: "ACCEPTED_REAL" as const,
             updatedAt: new Date().toISOString(),
             sortAt: new Date().toISOString(),
           };
@@ -1960,13 +1813,22 @@ export function DaresReceivedScreen({
     const challengeId = activeChallenge.id;
     const submittedProof = proof;
 
+    // Only celebrate after proof is persisted; failed requests remain retryable.
+    const submitResponse = await dareService.submitProof(
+      challengeId, user.id, proof.url,
+      mapProofTypeToDareMediaType(proof.type), proof.thumbnail,
+    );
+    if (!submitResponse.success || !submitResponse.dare) {
+      throw new Error(submitResponse.error || "Failed to submit proof");
+    }
+
     setChallenges((prev) =>
       sortChallengesByLatestActivity(
         prev.map((c) =>
           c.id === challengeId
             ? {
                 ...c,
-                state: "PROOF_SUBMITTED" as const,
+                state: "ACCEPTED_REAL" as const,
                 updatedAt: now,
                 sortAt: now,
                 proof: submittedProof,
@@ -1982,7 +1844,7 @@ export function DaresReceivedScreen({
           c.id === challengeId
             ? {
                 ...c,
-                state: "PROOF_SUBMITTED" as const,
+                state: "ACCEPTED_REAL" as const,
                 updatedAt: now,
                 sortAt: now,
                 proof: submittedProof,
@@ -2014,24 +1876,7 @@ export function DaresReceivedScreen({
       }, 2800),
     );
 
-    // Persist after UI updates, so network latency cannot block completion feedback.
-    void dareService
-      .submitProof(
-        challengeId,
-        user.id,
-        proof.url,
-        mapProofTypeToDareMediaType(proof.type),
-        proof.thumbnail,
-      )
-      .then((submitResponse) => {
-        if (!submitResponse.success || !submitResponse.dare) {
-          throw new Error(submitResponse.error || "Failed to submit proof");
-        }
-        void refreshTruths();
-      })
-      .catch((error) => {
-        console.error("[DaresReceived] Background proof submission failed:", error);
-      });
+    void refreshTruths();
   };
 
   if (currentScreen === "truth" && activeChallenge) {
@@ -2055,18 +1900,6 @@ export function DaresReceivedScreen({
         onBack={handleBackToDares}
         onSubmit={handleDareSubmittedCinematic}
         skipValidation={true}
-        initialTimeRemaining={acceptedTimers[activeChallenge.id] || 15 * 60}
-      />
-    );
-  }
-
-  if (currentScreen === "review" && activeChallenge?.type === "dare") {
-    return (
-      <ReviewScreen
-        challenge={activeChallenge}
-        onBack={handleBackToDares}
-        onAccept={() => handleReviewDecision("ACCEPT")}
-        onReject={() => handleReviewDecision("REJECT")}
       />
     );
   }
@@ -2210,8 +2043,6 @@ export function DaresReceivedScreen({
                     <ChallengeCard
                       key={`${item.type}-${item.id}`}
                       challenge={item}
-                      timeRemaining={acceptedTimers[item.id]}
-                      formatTime={formatTime}
                       onAccept={handleAccept}
                       onSurrender={handleSurrender}
                       onComplete={handleComplete}
@@ -2240,7 +2071,6 @@ export function DaresReceivedScreen({
                     isHighlighted={
                       challenge.id === highlightedTruthId || challenge.id === highlightedDareId
                     }
-                    onReview={handleReview}
                   />
                 ))
               : (
@@ -2283,7 +2113,7 @@ export function DaresReceivedScreen({
               <p className="mx-auto mt-2 max-w-[280px] text-[14px] font-medium leading-5 text-white/42">
                 {showAcceptPrompt.type === "truth"
                   ? "Answer honestly now, or return to it from your active queue."
-                  : "Your timer is already running. Complete the dare and submit proof."}
+                  : "Complete the dare at your pace and send proof when you?re ready."}
               </p>
             </div>
 

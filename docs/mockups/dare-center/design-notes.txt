@@ -1,0 +1,33 @@
+DARE CENTER / 3 November 2026
+
+Approved cinematic revision
+The earlier discover/card treatment below is superseded by the approved cinematic Multilike concept. All 17 chapters now use a full-width photographic environment behind the exact shared Chatlist StickmanBody component. No separate stickman drawing, anatomy or limb animation is introduced. The existing activity props move with the original rig. Two sample friends are staged with clear head, prop and speech-caption spacing. Pause/play is local to the scene; reduced-motion preferences remain respected.
+
+Readability
+Feature headings start at 38px, explanations and numbered instructions use 20px, and secondary labels stay at least 16px. Each feature has a short relatable example, a short response and exactly three concise steps. Additional rules sit behind Good to know; preview-only limitations remain visible. The browse list uses large readable rows rather than small dense tiles.
+
+Background relevance
+Eleven generated photographic settings share warm practical lighting and dark fades: karaoke for Friend Dares; diner/fries for Truths; workout park for Community Dares; photo booth for Stories; barbershop for Multilike; rooftop/pizza for Circle and Events; birthday candles for Birthday Room; gaming lounge for chat games; dressing mirror for identity; quiet bedroom for My day; cafe for conversation, matching and the late-friend Prediction example. Browse cards preview their chapter's same setting. Precompressed WebP assets and lazy loading limit image downloads; the app disables server-side Next Image optimization globally.
+
+Validation
+Ten component tests cover destination callbacks and local demo behavior. Browser checks cover all 17 chapters, three steps, 20px instruction/body sizes, original two-figure rigs, image loading, pause/play, head/text separation, search/filter navigation and reduced motion. Baseline cinematic layout passed 360/390/430px and desktop; final background refinement is rechecked at 360/390px. Screenshots live in .tmp/dare-center-cinematic.
+
+Direction
+The existing product's graphite surfaces, Geist typography, white actions and restrained interaction accents replace the old green feature vault. The discover hub introduces the product with a chat exchange, then offers searchable chapters grouped by intent. Each chapter gets one example scene, a clear explanation, numbered steps and a real destination action. No completion percentage, fabricated social metrics or tiny device nested inside another card.
+
+Scope
+17 chapters: Meet Dare, Friend Dares, Truths, six text cards, Community Dares, Stories, Multilike, Activity, Chats, Circle, Events, Match Hour, Birthday Room, chat games, stickmen, Darren and My day. Example scenes are explicitly labeled. Multilike and two-choice demos only change local component state. My day is marked as a preview.
+
+Product corrections
+Submitting Dare proof completes the Dare; there is no additional challenger approval. Truth answers also do not wait for asker approval. Activity replaces the old suspicious-signal guidance. Feed and Play have distinct roles. Community Dares link to Play, personal requests to Activity, Circle and Events chapters to Circle. Current preview and opt-in limitations are explained without promising unsupported behavior.
+
+Entry fix
+Feed matte styles remove gradient images. The old primary button used only a gradient over black text, making its label disappear. The replacement has an explicit opaque white background and dark label; the secondary action has its own visible charcoal surface. Keyboard focus, Escape and dialog labeling are included.
+
+References read
+docs/DARE_COMPLETE_PRODUCT_AND_FEATURE_GUIDE_2026-10-29.txt
+docs/DARE_CINEMATIC_PLAYFUL_CHAT_DESIGN_PLAYBOOK.md
+Current Feed, Chats, Circle, Events, Activity, Profile and creation-screen implementations.
+
+Artifacts
+canvas.html records the initial layout direction. Browser screenshots in .tmp/dare-center capture the implemented, signed-in screens. The implementation uses local existing concept photography and native vector icons rather than new dependencies.

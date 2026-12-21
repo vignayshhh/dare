@@ -41,6 +41,8 @@ export type PredictionComment = {
 };
 
 export type PredictionPost = {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   id: string;
   text: string;
   subject: PredictionSubject;
@@ -59,6 +61,7 @@ export type PredictionPost = {
 };
 
 type CreatePredictionInput = {
+  photoUrl?: string;
   text: string;
   subject: PredictionSubject;
   deadline: string;
@@ -128,6 +131,7 @@ export const usePredictionStore = create<PredictionStore>()((set) => ({
       .toString(36)
       .slice(2, 8)}`;
     const prediction: PredictionPost = {
+      photoUrl: input.photoUrl,
       id: tempId,
       text: input.text.trim(),
       subject: input.subject,
@@ -144,6 +148,7 @@ export const usePredictionStore = create<PredictionStore>()((set) => ({
       method: "POST",
       body: JSON.stringify({
         kind: "prediction",
+        photoUrl: prediction.photoUrl,
         text: prediction.text,
         subject: prediction.subject,
         deadline: prediction.deadline,

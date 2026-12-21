@@ -1,0 +1,102 @@
+.circle-wall-screen {
+  --wall-ink: #faf7ef;
+  --wall-canvas: 530px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0c0d0d;
+  color: var(--wall-ink);
+  font-family: "Cinematic Outfit", var(--font-ui), sans-serif;
+}
+.wall-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
+.wall-canvas { container-type: inline-size; max-width: var(--wall-canvas); min-height: 100%; margin-inline: auto; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+.wall-header { padding: calc(9px + var(--safe-area-top, env(safe-area-inset-top, 0px))) 3.2cqw 1cqw; }
+.wall-titlebar, .wall-icon, .wall-add, .wall-sheet-meta, .wall-confirm, .wall-close { display: flex; align-items: center; }
+.wall-titlebar { gap: 1.1cqw; }
+.wall-titlebar h1 { margin: 0; font-size: clamp(30px, 8.4cqw, 44px); font-weight: 800; line-height: 1.08; letter-spacing: -.05em; }
+.wall-icon, .wall-close { width: 44px; height: 44px; flex: 0 0 44px; justify-content: center; }
+.wall-options { margin-left: auto; }
+
+.wall-page { position: relative; height: 200cqw; overflow: hidden; isolation: isolate; }
+.wall-date {
+  position: absolute; z-index: 7; top: 1.4cqw; right: 5.5%; color: #fff9e9;
+  font: italic 500 clamp(17px, 4.65cqw, 26px)/1.15 "Segoe Print", "Bradley Hand", Georgia, serif;
+  transform: rotate(-7deg); pointer-events: none;
+}
+.wall-date::after { content: ""; display: block; width: 68%; margin: 4px 0 0 auto; height: 4px; border-top: 2px solid currentColor; border-radius: 50%; transform: rotate(-4deg); }
+.wall-print {
+  position: absolute; display: block; padding: clamp(2px, .52cqw, 3px);
+  background: #eadbc8; transform: rotate(var(--angle)); cursor: zoom-in;
+  clip-path: polygon(.4% .9%, 13% .35%, 25% .7%, 36% .08%, 49% .55%, 61% .12%, 74% .5%, 89% 0, 99.6% .45%, 99.9% 16%, 99.6% 38%, 100% 59%, 99.65% 82%, 100% 99.4%, 88% 99.9%, 75% 99.5%, 62% 100%, 52% 99.5%, 40% 99.9%, 31% 99.5%, 19% 100%, .3% 99.65%, 0 83%, .35% 64%, 0 47%, .3% 30%, 0 16%);
+}
+.wall-print img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wall-moment[data-slot="1"] .wall-print { --angle: -9deg; z-index: 1; left: -4%; top: 6cqw; width: 58%; height: 36cqw; }
+.wall-moment[data-slot="2"] .wall-print { --angle: -6deg; z-index: 2; left: -6%; top: 39cqw; width: 112%; height: 78cqw; }
+.wall-moment[data-slot="3"] .wall-print { --angle: 3deg; z-index: 3; left: 3%; top: 112cqw; width: 91%; height: 44cqw; }
+.wall-moment[data-slot="4"] .wall-print { --angle: -7deg; z-index: 4; right: -5%; top: 153cqw; width: 110%; height: 50cqw; }
+.wall-moment[data-slot="2"] .wall-print img { object-position: 50% 48%; }
+.wall-moment[data-slot="3"] .wall-print img { object-position: 50% 42%; }
+
+.wall-person {
+  --wall-head: 23cqw;
+  position: absolute; z-index: 6; width: var(--wall-head); padding: 0;
+  border: 0; background: transparent; cursor: pointer;
+}
+.wall-moment[data-slot="1"] .wall-person { top: 9cqw; right: 22%; }
+.wall-moment[data-slot="2"] .wall-person { top: 91cqw; left: .8%; }
+.wall-moment[data-slot="3"] .wall-person { top: 101cqw; right: 1.3%; }
+.wall-moment[data-slot="4"] .wall-person { top: 144cqw; left: 7%; }
+
+.wall-page[data-count="1"] { height: 100cqw; }
+.wall-page[data-count="1"] .wall-print { --angle: -3deg; left: 2%; top: 14cqw; width: 96%; height: 73cqw; }
+.wall-page[data-count="1"] .wall-person { top: 56cqw; right: 3%; }
+.wall-page[data-count="2"] { height: 129cqw; }
+.wall-page[data-count="3"] { height: 162cqw; }
+
+.wall-dock {
+  position: absolute; z-index: 9; bottom: 0; left: 50%; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 7px; width: 100%; max-width: var(--wall-canvas);
+  padding: 16px 12px calc(14px + env(safe-area-inset-bottom, 0px)); pointer-events: none;
+  background: linear-gradient(transparent, #0c0d0dad);
+}
+.wall-add, .wall-confirm {
+  min-height: 46px; justify-content: center; gap: 7px; padding: 0 24px;
+  border-radius: 100px; background: var(--wall-ink); color: #131413; font-size: 18px; font-weight: 750;
+}
+.wall-add { pointer-events: auto; box-shadow: 0 3px 18px #0005; }
+.wall-add:disabled, .wall-confirm:disabled, .wall-more:disabled { opacity: .55; }
+.wall-notice { border-radius: 30px; background: #232622; padding: 6px 13px; font-size: 13px; }
+.wall-empty { display: grid; justify-items: center; align-content: center; min-height: 56vh; gap: 10px; padding: 20px; text-align: center; }
+.wall-empty > svg { color: #a5aa9e; }
+.wall-empty h2 { margin: 0; font-size: 23px; font-weight: 700; }
+.wall-empty p, .wall-sheet p { margin: 0; color: #c1c2b9; }
+.wall-alert { margin: 12px; padding: 12px 15px; border: 1px solid #55544d; border-radius: 12px; }
+.wall-alert button { margin-left: 8px; text-decoration: underline; }
+.wall-more { display: block; min-height: 44px; margin: 10px auto; padding: 8px 17px; border: 1px solid #5c5d54; border-radius: 24px; }
+.circle-wall-screen button:focus-visible { outline: 2px solid #f3d68b; outline-offset: 3px; }
+.wall-print:focus-visible img { outline: 4px solid #f3d68b; outline-offset: -5px; }
+
+.wall-dialog {
+  position: fixed; top: auto; bottom: 0; width: min(100%, 480px); max-width: 100%;
+  max-height: min(90dvh, 820px); overflow: auto; overscroll-behavior: contain;
+  margin: 0 auto; padding: 0; background: #191a19; color: var(--wall-ink); border: 1px solid #ffffff24;
+  border-radius: 24px 24px 0 0; box-shadow: 0 -8px 40px #0005;
+}
+.wall-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.wall-sheet { position: relative; display: grid; gap: 13px; padding: 24px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
+.wall-sheet h2 { margin: 0; padding-right: 32px; font-size: 24px; line-height: 1.15; font-weight: 750; letter-spacing: -.035em; }
+.wall-sheet p { font-size: 14px; line-height: 1.45; }
+.wall-close { position: absolute; right: 7px; top: 7px; z-index: 1; background: #181918e8; border-radius: 50%; }
+.wall-sheet-meta { gap: 7px; }
+.wall-row { display: flex; align-items: center; gap: 12px; min-height: 48px; text-align: left; border-top: 1px solid #383935; font-weight: 600; }
+.wall-row > svg:last-child { margin-left: auto; }
+.wall-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.wall-grid button { aspect-ratio: 1; overflow: hidden; border-radius: 5px; }
+.wall-grid img { width: 100%; height: 100%; object-fit: cover; }
+.wall-photo-preview { width: 100%; max-height: 58dvh; object-fit: contain; border-radius: 8px; background: #101110; }
+.wall-confirm { width: 100%; font-size: 16px; }
+@media (min-width: 600px) {
+  .wall-dialog { inset: 0; margin: auto; height: fit-content; border-radius: 24px; }
+}

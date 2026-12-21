@@ -5,12 +5,12 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type TouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
+import { PlayReelEnd } from "@/components/ui/PlayReelEnd";
 import {
   CalendarClock,
   Check,
@@ -26,6 +26,11 @@ import {
   X,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore-v2";
+import { useCirclesStore } from "@/stores/useCirclesStore";
+import {
+  type WeekHighlight,
+  useWeekHighlightsStore,
+} from "@/stores/useWeekHighlightsStore";
 import {
   type PredictionPost,
   type PredictionVote,
@@ -50,12 +55,32 @@ import {
   useDramaStore,
 } from "@/stores/useDramaStore";
 import { loadDramaFeed, subscribeToDramaCards } from "@/stores/dramaBackend";
-import { InteractionReceipt } from "../circles/InteractionReceipt";
 import { InteractionConfirmation } from "../circles/InteractionConfirmation";
 import { PromiseTugFigures } from "../circles/PromiseTugFigures";
 import { Avatar } from "../ui/Avatar";
+import { TextCardVoteControls } from "../ui/TextCardVoteControls";
+import { TextCardHeading, TextCardDeclaration } from "../ui/TextCardHeading";
+import { TextCardPhoto } from "../ui/TextCardPhoto";
+import { TextCardOptions } from "../ui/TextCardOptions";
+import { getPreviewCardSource, getPreviewCardSourceRef } from '@/lib/cardSourcePreviews';
+import { apiFetch } from "@/lib/apiClient";
+import { PreviewTextCardFlip } from "./PreviewTextCardFlip";
+import { CompletedPlayCard } from "./CompletedPlayCard";
+import { LinkedPlayPreview, linkedPlaySamples } from "./LinkedPlayPreview";
+import { groupChatPlayCards } from "@/lib/groupChatShowcase";
+import { getCinematicTextPreviewKind } from "@/lib/textCardPreview";
 
-type DramaFeedKind = "all" | "predictions" | "rumours" | "promises" | "custom";
+export type DramaFeedKind =
+  | "all"
+  | "predictions"
+  | "deals"
+  | "rumours"
+  | "promises"
+  | "custom";
+export type TextCardLifecycleSection =
+  | "upcoming"
+  | "needs_result"
+  | "completed";
 type UploadRequestKind =
   | "prediction"
   | "deal"
@@ -108,6 +133,122 @@ type PredictionFeedItem =
       custom: CustomPost;
     };
 
+export function buildWeekHighlight(
+  item: Exclude<PredictionFeedItem, PredictionFeedExternalItem>,
+  circleId: string,
+  happenedAlready: boolean,
+): Omit<WeekHighlight, "id" | "addedAt"> {
+  const sourceSection = happenedAlready ? "happened" as const : "upcoming" as const;
+
+  if (item.type === "prediction") {
+    const subject = item.prediction.subject;
+    return {
+      circleId,
+      sourceId: item.id,
+      kind: "prediction",
+      statement: item.prediction.text,
+      actor: item.prediction.poster,
+      action: "predicts about",
+      target: {
+        id: subject.type === "friend" ? subject.id : undefined,
+        name: getSubjectLabel(item.prediction),
+        avatar: subject.type === "friend" ? subject.avatar : undefined,
+      },
+      targetType: subject.type === "friend" ? "person" : "topic",
+      sourceSection,
+      resolution: item.prediction.verdict === "happened" ? "prediction-happened" : item.prediction.verdict === "didnt" ? "prediction-didnt" : undefined,
+    };
+  }
+
+  if (item.type === "deal") {
+    const subject = item.deal.subject;
+    return {
+      circleId,
+      sourceId: item.id,
+      kind: "deal",
+      statement: item.deal.event,
+      actor: item.deal.creator,
+      action: "made a deal with",
+      target: {
+        id: subject.type === "friend" ? subject.id : undefined,
+        name: getDealSubjectLabel(item.deal),
+        avatar: subject.type === "friend" ? subject.avatar : undefined,
+      },
+      targetType: subject.type === "friend" ? "person" : "group",
+      sourceSection,
+      resolution: item.deal.result === "won" ? "deal-won" : item.deal.result === "lost" ? "deal-lost" : item.deal.result === "progress" ? "deal-progress" : undefined,
+    };
+  }
+
+  if (item.type === "rumour") {
+    return {
+      circleId,
+      sourceId: item.id,
+      kind: "rumour",
+      statement: item.rumour.statement,
+      actor: item.rumour.poster,
+      action: "shared a rumour about",
+      target: item.rumour.subject || { name: "the Circle" },
+      targetType: item.rumour.subject ? "person" : "group",
+      sourceSection,
+      resolution: item.rumour.status === "confirmed" ? "rumour-confirmed" : item.rumour.status === "false" ? "rumour-false" : undefined,
+    };
+  }
+
+  if (item.type === "promise") {
+    return {
+      circleId,
+      sourceId: item.id,
+      kind: "promise",
+      statement: item.promise.promise,
+      actor: item.promise.maker,
+      action: "promised",
+      target: { id: item.promise.audience === "friend" ? item.promise.targetId : undefined, name: item.promise.targetLabel },
+      targetType: item.promise.audience === "friend" ? "person" : "group",
+      sourceSection,
+      resolution: item.promise.status === "kept" ? "promise-kept" : item.promise.status === "broken" ? "promise-broken" : undefined,
+    };
+  }
+
+  return {
+    circleId,
+    sourceId: item.id,
+    kind: "custom",
+    statement: item.custom.statement,
+    actor: item.custom.creator,
+    action: "made a card for",
+    target: { name: "the Circle" },
+    targetType: "group",
+    sourceSection,
+    resolution: item.custom.closedAt ? "custom-closed" : undefined,
+  };
+}
+
+function WeekHighlightMenu({
+  item,
+  happenedAlready,
+}: {
+  item: Exclude<PredictionFeedItem, PredictionFeedExternalItem>;
+  happenedAlready: boolean;
+}) {
+  const circleId = useCirclesStore((state) => state.activeId);
+  const highlights = useWeekHighlightsStore((state) => state.highlights);
+  const addHighlight = useWeekHighlightsStore((state) => state.addHighlight);
+  const isPreview = item.id.startsWith("local-");
+  const isAdded = Boolean(
+    circleId && highlights.some((highlight) =>
+      highlight.circleId === circleId && highlight.sourceId === item.id),
+  );
+  return <TextCardOptions items={isPreview || !circleId
+    ? [{ label: "Preview card", disabled: true }]
+    : [{
+      label: isAdded ? "Added to Weekly Highlights" : "Add to Weekly Highlights",
+      icon: isAdded ? <Check size={17} /> : <Sparkles size={17} className="text-[#a9df8d]" />,
+      disabled: isAdded,
+      onSelect: () => addHighlight(buildWeekHighlight(item, circleId, happenedAlready)),
+    }]} />;
+}
+
 function sortFeedItemsByNewest<T extends { createdAt: string }>(items: T[]) {
   return [...items].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -132,6 +273,43 @@ function isDeadlineReviewItem(item: PredictionFeedItem, now: number) {
     return Number.isFinite(deadlineMs) && now >= deadlineMs;
   }
   return false;
+}
+
+function isCompletedItem(item: PredictionFeedItem, now: number) {
+  if (item.type === "prediction") return Boolean(item.prediction.verdict);
+  // "progress" explicitly remains actionable; only the two final outcomes finish a Deal.
+  if (item.type === "deal") {
+    return item.deal.result === "won" || item.deal.result === "lost";
+  }
+  if (item.type === "rumour") {
+    return item.rumour.status === "confirmed" || item.rumour.status === "false";
+  }
+  if (item.type === "promise") {
+    return item.promise.status === "kept" || item.promise.status === "broken";
+  }
+  if (item.type === "custom") return Boolean(item.custom.closedAt);
+  return false;
+}
+
+function isNeedsResultItem(item: PredictionFeedItem, now: number) {
+  return isDeadlineReviewItem(item, now) && !isCompletedItem(item, now);
+}
+
+function lifecycleSortTime(item: PredictionFeedItem, section: TextCardLifecycleSection) {
+  if (section === "needs_result") {
+    if (item.type === "prediction") return new Date(item.prediction.deadline).getTime();
+    if (item.type === "deal") return new Date(item.deal.resolutionDate).getTime();
+    if (item.type === "rumour") return new Date(item.rumour.deadline).getTime();
+    if (item.type === "promise") return new Date(item.promise.dueAt).getTime();
+  }
+
+  if (section === "completed") {
+    if (item.type === "prediction") return new Date(item.prediction.resolvedAt || item.prediction.createdAt).getTime();
+    if (item.type === "deal") return new Date(item.deal.resolvedAt || item.deal.createdAt).getTime();
+    if (item.type === "rumour" || item.type === "promise") return new Date(item.createdAt).getTime();
+  }
+
+  return new Date(item.createdAt).getTime();
 }
 
 function formatElapsedSince(date: string, now: number) {
@@ -286,26 +464,6 @@ function getDealSubjectLabel(deal: DealPost) {
   return deal.scope === "crew" ? "the crew" : "the group";
 }
 
-function formatCountdown(deadline: string, now: number) {
-  const target = new Date(deadline).getTime();
-  const diff = target - now;
-  const abs = Math.abs(diff);
-  const totalMinutes = Math.floor(abs / 60000);
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
-
-  if (diff <= 0) return "Resolution due";
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${Math.max(1, minutes)}m`;
-}
-
-function isFinalDay(deadline: string, now: number) {
-  const diff = new Date(deadline).getTime() - now;
-  return diff > 0 && diff <= 24 * 60 * 60 * 1000;
-}
-
 function getCurrentParticipant(
   user: ReturnType<typeof useAuthStore.getState>["user"],
 ) {
@@ -317,6 +475,26 @@ function getCurrentParticipant(
     avatar: user.avatar || "",
   };
 }
+
+function usePreviewCardVotes<V extends string>(
+  id: string,
+  savedVotes: Record<string, V>,
+  savedVoters: Record<string, DramaParticipant>,
+  participant: DramaParticipant | null,
+) {
+  const isPreview = process.env.NODE_ENV === "development" && id.startsWith("local-");
+  const [previewVote, setPreviewVote] = useState<V | null>(null);
+  const votes = isPreview && previewVote && participant
+    ? { ...savedVotes, [participant.id]: previewVote }
+    : savedVotes;
+  const voters = isPreview && previewVote && participant
+    ? { ...savedVoters, [participant.id]: participant }
+    : savedVoters;
+  return { isPreview, votes, voters, setPreviewVote };
+}
+
+const isPredictionPreview = (id: string) => id === 'local-prediction-card-preview';
+const isDealPreview = (id: string) => id === 'local-deal-card-preview' || id === 'local-deal-source-preview' || id === groupChatPlayCards.deal.playId;
 
 function PredictionAvatarStack({
   prediction,
@@ -375,6 +553,7 @@ function VoterRail({
   viewerVote,
   resultsAvailable = false,
   colors,
+  openRequestKey = 0,
 }: {
   voters: Array<{
     id: string;
@@ -388,12 +567,14 @@ function VoterRail({
   viewerVote?: string;
   resultsAvailable?: boolean;
   colors: { primary: string; secondary: string };
+  openRequestKey?: number;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    if (openRequestKey > 0) setIsOpen(true);
+  }, [openRequestKey]);
   const optionEntries = Object.entries(options);
   const [activeOption, setActiveOption] = useState(optionEntries[0]?.[0] || "");
-  const visibleVoters = voters.slice(0, 5);
-  const remaining = Math.max(0, voters.length - visibleVoters.length);
   const voteGroups = Object.entries(options)
     .map(([value, label]) => ({
       value,
@@ -404,52 +585,13 @@ function VoterRail({
   const activeGroup = voteGroups.find((group) => group.value === activeOption);
   const activeCount = activeGroup?.voters.length || 0;
   const activePct = total ? Math.round((activeCount / total) * 100) : 0;
-  const handleClick = () => setIsOpen(true);
-
   return (
     <>
-      <button
-        type="button"
-        onClick={handleClick}
-        className="voter-rail mb-3 flex min-h-9 w-full items-center justify-between gap-3 px-1 py-1 text-left"
-        aria-label="See who voted"
-      >
-        <span className="flex min-w-0 items-center pl-1">
-          {visibleVoters.length ? (
-            visibleVoters.map((voter, index) => (
-              <Avatar
-                key={voter.id}
-                src={voter.avatar || ""}
-                alt={voter.name}
-                size={26}
-                fallbackText={voter.name.charAt(0)}
-                userId={voter.id}
-                username={voter.username}
-                disableRealtime
-                className="-ml-1.5 first:ml-0 shrink-0 ring-2 ring-[#090b0d] transition-transform duration-200 group-hover:translate-y-[-2px]"
-                style={{ zIndex: visibleVoters.length - index }}
-              />
-            ))
-          ) : (
-            <span className="text-[11px] font-bold text-white/30">
-              Tap after voting
-            </span>
-          )}
-          {remaining ? (
-            <span className="ml-2 text-[10px] font-black text-white/38">
-              +{remaining}
-            </span>
-          ) : null}
-        </span>
-        <span className="shrink-0 text-[10px] font-black uppercase tracking-[0.1em] text-white/38">
-          {total} {total === 1 ? "vote" : "votes"}
-        </span>
-      </button>
       {isOpen
         ? createPortal(
             (
         <div
-          className={`fixed inset-0 z-[95] flex items-end justify-center bg-black/25 px-0 backdrop-blur-[2px] sm:px-0 ${
+          className={`fixed inset-0 z-[10000] flex items-end justify-center bg-black/25 px-0 backdrop-blur-[2px] sm:px-0 ${
             viewerVote
               ? "pb-0"
               : "pb-[calc(var(--safe-area-bottom)+24px)]"
@@ -463,46 +605,32 @@ function VoterRail({
           />
           {viewerVote || resultsAvailable ? (
             <div
-              className="voter-results-pop relative z-[1] flex h-[68vh] max-h-[620px] w-full max-w-[520px] flex-col overflow-hidden rounded-[28px_28px_0_0] border border-white/14 shadow-[0_-8px_40px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl"
-              style={{
-                background: `radial-gradient(circle at 12% -10%, ${colors.primary}24, transparent 32%), radial-gradient(circle at 92% 0%, ${colors.secondary}1f, transparent 30%), linear-gradient(180deg, rgba(14,18,22,0.79), rgba(5,7,10,0.89))`,
-              }}
+              className="voter-results-pop relative z-[1] flex h-[68vh] max-h-[620px] w-full max-w-[520px] flex-col overflow-hidden rounded-[28px_28px_0_0] border border-white/12 bg-[#121315] shadow-[0_-8px_40px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.08)]"
             >
               <div className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-white/20" />
-              <div className="shrink-0 border-b border-white/8 px-4 pb-4 pt-3 sm:px-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p
-                      className="m-0 text-[11px] font-black uppercase tracking-[0.16em]"
-                      style={{ color: `${colors.primary}b3` }}
-                    >
-                      Roll call
-                    </p>
-                    <p className="m-0 mt-1 text-[22px] font-black leading-none text-white">
-                      Who picked what?
-                    </p>
-                    <p className="m-0 mt-2 text-[12px] font-bold text-white/42">
-                      {total} {total === 1 ? "take" : "takes"} from the room
-                    </p>
-                  </div>
+              <div className="shrink-0 border-b border-white/8 px-5 pb-5 pt-4 sm:px-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="m-0 text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white">
+                    Who picked what?
+                  </h2>
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/65"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     aria-label="Close voters"
                   >
-                    <X size={17} />
+                    <X size={18} />
                   </button>
                 </div>
-                <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="mt-5 flex items-start justify-between gap-3">
                   <span
-                    className="text-[22px] font-black"
+                    className="min-w-0 flex-1 break-words text-[18px] font-extrabold leading-snug"
                     style={{ color: colors.primary }}
                   >
                     {activePct}% {options[activeOption] || "Selected"}
                   </span>
-                  <span className="text-[12px] font-black uppercase tracking-[0.1em] text-white/35">
-                    {activeCount} votes
+                  <span className="shrink-0 pt-1 text-[13px] font-semibold text-white/55">
+                    {activeCount} {activeCount === 1 ? "vote" : "votes"}
                   </span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
@@ -510,22 +638,22 @@ function VoterRail({
                     className="h-full rounded-full transition-[width] duration-500"
                     style={{
                       width: `${activePct}%`,
-                      background: `linear-gradient(90deg, ${colors.primary}, ${colors.secondary})`,
+                      backgroundColor: colors.primary,
                     }}
                   />
                 </div>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-2">
                   {optionEntries.map(([value, label], index) => {
-                    const count = voteGroups.find((group) => group.value === value)?.voters.length || 0;
                     return (
                       <button
                         key={value}
                         type="button"
                         onClick={() => setActiveOption(value)}
-                        className={`min-w-0 flex-1 rounded-[14px] border px-2 py-2.5 text-[11px] font-black uppercase tracking-[0.06em] transition-all ${
+                        aria-pressed={activeOption === value}
+                        className={`min-h-12 min-w-0 rounded-[14px] border px-3 py-2.5 text-[14px] font-bold leading-tight break-words transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                           activeOption === value
                             ? "border-white/30 text-white"
-                            : "border-white/8 bg-white/[0.04] text-white/38"
+                            : "border-white/8 bg-white/[0.04] text-white/65"
                         }`}
                         style={
                           activeOption === value
@@ -546,39 +674,36 @@ function VoterRail({
                             : undefined
                         }
                       >
-                        {label} · {count}
+                        {label}
                       </button>
                     );
                   })}
                 </div>
               </div>
-              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
                 {activeGroup?.voters.length ? (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {activeGroup.voters.map((voter) => (
                         <div
                           key={voter.id}
-                          className="flex items-center gap-3 rounded-[20px] border border-white/8 bg-white/[0.045] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                          className="flex min-h-14 items-center gap-3 py-1"
                         >
                           <Avatar
                             src={voter.avatar || ""}
                             alt={voter.name}
-                            size={36}
+                            size={40}
                             fallbackText={voter.name.charAt(0)}
                             userId={voter.id}
                             username={voter.username}
                             disableRealtime
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="m-0 truncate text-[13px] font-black text-white">
+                            <p className="m-0 truncate text-[16px] font-semibold leading-tight text-white">
                               {voter.name}
-                            </p>
-                            <p className="m-0 mt-0.5 truncate text-[11px] font-bold text-white/38">
-                              cast their take
                             </p>
                           </div>
                           <span
-                            className="text-[11px] font-black uppercase tracking-[0.08em]"
+                            className="max-w-[40%] break-words text-right text-[13px] font-semibold leading-tight"
                             style={{ color: colors.primary }}
                           >
                             {activeGroup.label}
@@ -588,7 +713,7 @@ function VoterRail({
                   </div>
                 ) : (
                   <div className="flex min-h-[140px] items-center justify-center text-center">
-                    <p className="m-0 text-[13px] font-bold text-white/38">
+                    <p className="m-0 text-[14px] font-medium text-white/45">
                       Nobody picked this side yet.
                     </p>
                   </div>
@@ -597,21 +722,18 @@ function VoterRail({
             </div>
           ) : (
             <div
-              className="voter-first-pop relative z-[1] w-[min(340px,calc(100vw-32px))] rounded-[24px] border border-white/16 px-5 py-5 text-left shadow-[0_22px_65px_rgba(0,0,0,0.54),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
-              style={{
-                background: `linear-gradient(145deg, ${colors.primary}20, ${colors.secondary}18), rgba(14,17,20,0.94)`,
-              }}
+              className="voter-first-pop relative z-[1] w-[min(340px,calc(100vw-32px))] rounded-[24px] border border-white/12 bg-[#121315] px-5 py-5 text-left shadow-[0_22px_65px_rgba(0,0,0,0.54),inset_0_1px_0_rgba(255,255,255,0.08)]"
             >
               <div
                 className="mb-2 h-1 w-12 rounded-full"
                 style={{
-                  background: `linear-gradient(90deg, ${colors.primary}, ${colors.secondary})`,
+                  backgroundColor: colors.primary,
                 }}
               />
-              <p className="m-0 text-[15px] font-black text-white">
+              <p className="m-0 text-[17px] font-bold leading-snug text-white">
                 Vote first to see the results
               </p>
-              <p className="m-0 mt-1 text-[12px] font-bold text-white/52">
+              <p className="m-0 mt-2 text-[13px] leading-snug text-white/55">
                 Cast your take, then unlock the tea from the crew.
               </p>
             </div>
@@ -677,153 +799,6 @@ function ResultRevealCountdown({ accent, seconds }: { accent: string; seconds: n
   );
 }
 
-function VoteConfirmationGroup({
-  options,
-  selectedVote,
-  onCommit,
-  onUndo,
-}: {
-  options: Array<{
-    value: string;
-    label: string;
-    baseClass: string;
-    selectedClass: string;
-  }>;
-  selectedVote?: string;
-  onCommit: (value: string) => void;
-  onUndo?: () => void;
-}) {
-  const [confirmedVote, setConfirmedVote] = useState<string | null>(
-    selectedVote || null,
-  );
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [isUndoing, setIsUndoing] = useState(false);
-  const isUndoingRef = useRef(false);
-  const localCommitRef = useRef<string | null>(null);
-  const undoTimerRef = useRef<number | null>(null);
-  const didUndoRef = useRef(false);
-
-  useEffect(() => {
-    if (isUndoingRef.current) return;
-    if (
-      localCommitRef.current &&
-      localCommitRef.current === confirmedVote &&
-      selectedVote !== confirmedVote
-    ) {
-      return;
-    }
-    if (selectedVote === confirmedVote) {
-      localCommitRef.current = null;
-      return;
-    }
-    setConfirmedVote(selectedVote || null);
-    setIsConfirming(false);
-  }, [confirmedVote, selectedVote]);
-
-  const handleTap = (value: string) => {
-    if (didUndoRef.current) {
-      didUndoRef.current = false;
-      return;
-    }
-    if (confirmedVote) return;
-    localCommitRef.current = value;
-    setConfirmedVote(value);
-    setIsConfirming(true);
-    onCommit(value);
-    window.setTimeout(() => setIsConfirming(false), 720);
-  };
-
-  const clearUndoTimer = () => {
-    if (undoTimerRef.current !== null) {
-      window.clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-  };
-
-  const startUndoHold = (_event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!confirmedVote || !onUndo) return;
-    clearUndoTimer();
-    undoTimerRef.current = window.setTimeout(() => {
-      didUndoRef.current = true;
-      undoTimerRef.current = null;
-      isUndoingRef.current = true;
-      localCommitRef.current = null;
-      setIsUndoing(true);
-      onUndo();
-      window.setTimeout(() => {
-        setConfirmedVote(null);
-        setIsConfirming(false);
-        setIsUndoing(false);
-        isUndoingRef.current = false;
-      }, 440);
-      // The confirmation button may unmount before the browser emits its
-      // release click. Expire suppression with the visual undo transition so
-      // the next fresh tap is never lost.
-      window.setTimeout(() => {
-        didUndoRef.current = false;
-      }, 460);
-    }, 700);
-  };
-
-  const endUndoHold = () => clearUndoTimer();
-  const preventUndoContextMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    if (confirmedVote && onUndo) event.preventDefault();
-  };
-
-  const confirmedOption = options.find(
-    (option) => option.value === confirmedVote,
-  );
-  const activeOption = confirmedOption;
-  if (activeOption) {
-    return (
-      <div className="flex justify-center">
-        <button
-          type="button"
-          onClick={() => handleTap(activeOption.value)}
-          onPointerDown={startUndoHold}
-          onPointerUp={endUndoHold}
-          onPointerLeave={endUndoHold}
-          onPointerCancel={endUndoHold}
-          onContextMenu={preventUndoContextMenu}
-          aria-pressed={Boolean(confirmedOption)}
-          className={`prediction-pressable min-h-14 w-full rounded-[18px] border px-4 text-[14px] font-black leading-tight tracking-[0.01em] shadow-[0_14px_32px_rgba(0,0,0,0.24)] ${activeOption.selectedClass}`}
-          style={{
-            animation: isUndoing
-              ? "predictionVoteUndo 440ms cubic-bezier(0.22,1,0.36,1) both"
-              : isConfirming
-                ? "predictionVoteConfirm 720ms cubic-bezier(0.22,1,0.36,1) both"
-                : "none",
-            willChange: isUndoing ? "transform, opacity" : undefined,
-          }}
-        >
-          You think this is {activeOption.label}
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      {options.map((option, index) => {
-        return (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => handleTap(option.value)}
-            className={`prediction-pressable h-14 rounded-[18px] border px-2 text-center text-[13px] font-black leading-tight transition-all ${
-              selectedVote === option.value
-                ? option.selectedClass
-                : option.baseClass
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function RumourCard({ rumour, isHappenedAlready = false }: { rumour: RumourPost; isHappenedAlready?: boolean }) {
   const { user } = useAuthStore();
   const voteRumour = useDramaStore((state) => state.voteRumour);
@@ -831,14 +806,16 @@ export function RumourCard({ rumour, isHappenedAlready = false }: { rumour: Rumo
   const resolveRumour = useDramaStore((state) => state.resolveRumour);
   const participant = getCurrentParticipant(user);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [voterOpenRequestKey, setVoterOpenRequestKey] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const believePct = getDramaPct(rumour.votes, "believe");
+  const preview = usePreviewCardVotes(rumour.id, rumour.votes, rumour.voters, participant);
+  const believePct = getDramaPct(preview.votes, "believe");
   const capPct = 100 - believePct;
-  const totalVotes = Object.keys(rumour.votes).length;
-  const voters = Object.keys(rumour.votes)
-    .map((id) => rumour.voters[id])
+  const totalVotes = Object.keys(preview.votes).length;
+  const voters = Object.keys(preview.votes)
+    .map((id) => preview.voters[id])
     .filter(Boolean);
-  const userVote = participant ? rumour.votes[participant.id] : undefined;
+  const userVote = participant ? preview.votes[participant.id] : undefined;
   const isPoster = participant?.id === rumour.poster.id;
   const isSubject = Boolean(
     participant && rumour.subject && participant.id === rumour.subject.id,
@@ -857,83 +834,34 @@ export function RumourCard({ rumour, isHappenedAlready = false }: { rumour: Rumo
 
   const handleVote = (vote: RumourVote) => {
     if (!participant || rumour.status !== "open") return;
+    if (preview.isPreview) { preview.setPreviewVote(vote); return; }
     voteRumour(rumour.id, participant as DramaParticipant, vote);
   };
 
   return (
-    <article className="pop-prediction-card drama-card drama-card--rumour relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-[#67e8f9]/18 bg-[#05070a] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.58),0_0_55px_rgba(56,189,248,0.1),inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-5 md:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(56,189,248,0.12),transparent_26%),radial-gradient(circle_at_90%_4%,rgba(255,255,255,0.05),transparent_30%),linear-gradient(180deg,rgba(12,14,16,0.98),rgba(3,4,6,1))]" />
+    <article data-text-card-kind="rumour" data-cinematic-text-preview={getCinematicTextPreviewKind(rumour.id, rumour.photoUrl, "rumour")} className="pop-prediction-card drama-card drama-card--rumour relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-[#fb7185]/18 bg-[#05070a] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.58),0_0_55px_rgba(251,113,133,0.1),inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-5 md:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(251,113,133,0.12),transparent_26%),radial-gradient(circle_at_90%_4%,rgba(255,255,255,0.05),transparent_30%),linear-gradient(180deg,rgba(12,14,16,0.98),rgba(3,4,6,1))]" />
       <div className="relative drama-card-inner flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="drama-card-header mb-4 flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="relative">
-              <div className="absolute -inset-1 rounded-full bg-[#38bdf8]/18 blur-md" />
-              <Avatar
-                src={rumour.poster.avatar || ""}
-                alt={rumour.poster.name}
-                size={44}
-                fallbackText={rumour.poster.name.charAt(0)}
-                userId={rumour.poster.id}
-                username={rumour.poster.username}
-                disableRealtime
-                className="relative shrink-0 ring-2 ring-[#041015]"
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="drama-kicker m-0 text-[10px] font-black uppercase tracking-[0.22em] text-[#67e8f9]">
-                Rumour file
-              </p>
-              <p className="drama-title m-0 mt-1 truncate text-[15px] font-black text-white">
-                {rumour.poster.name} heard a rumour
-              </p>
-            </div>
-          </div>
-          <div className="drama-status-chip shrink-0 rotate-3 rounded-[10px] border border-[#67e8f9]/35 bg-[#67e8f9]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#a5f3fc] shadow-[0_10px_26px_rgba(56,189,248,0.12)]">
-            {rumour.status === "open"
-              ? isDue
-                ? "Outcome due"
-                : formatCountdown(rumour.deadline, now)
-              : "Revealed"}
-          </div>
-        </div>
+        <TextCardHeading source={rumour.sourceRef} cardId={rumour.id} author={rumour.poster} category="Rumour" action="heard a" accent="#fb7185" createdAt={rumour.createdAt} deadline={rumour.status === "open" ? rumour.deadline : undefined} now={now}
+          optionsMenu={<WeekHighlightMenu item={{ type: "rumour", id: rumour.id, createdAt: rumour.createdAt, rumour }} happenedAlready={isHappenedAlready} />} />
+        <TextCardDeclaration text={rumour.statement} accent="#fb7185" media={Boolean(rumour.photoUrl)} fixedPlayLayout={!rumour.photoUrl} preview={preview.isPreview} cinematic={Boolean(getCinematicTextPreviewKind(rumour.id, rumour.photoUrl, "rumour"))} />
+        <TextCardPhoto url={rumour.photoUrl} alt="Photo with rumour" />
 
-        <div className="drama-statement-panel relative mb-3 min-h-[216px] overflow-hidden rounded-[30px] border border-[#67e8f9]/18 bg-[linear-gradient(145deg,rgba(7,20,25,0.94),rgba(1,5,8,0.98))] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_50px_rgba(0,0,0,0.36)]">
-          <div className="rumour-source-chip drama-chip absolute left-4 top-4 rounded-full border border-white/10 bg-black/28 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white/44">
-            {rumour.sourceLabel}
-          </div>
-          <div className="flex h-full min-h-[176px] items-center justify-center">
-            <p className="drama-statement-text m-0 text-center text-[28px] font-black leading-[1.06] tracking-[-0.02em] text-white [overflow-wrap:anywhere]">
-              {rumour.statement}
-            </p>
-          </div>
-        </div>
-
-        <DramaCommentPreview
-          comments={rumour.comments}
-          accent="#67e8f9"
-          emptyLabel="Be the first to call it out"
-          onOpen={() => setIsCommentsOpen(true)}
-        />
-
-        <div className="drama-stats-panel mb-3 overflow-hidden rounded-[26px] border border-white/8 bg-black/24 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
+        <div className="play-card-vote-summary drama-stats-panel mb-3 overflow-hidden rounded-[26px] border border-white/8 bg-black/24 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
           {shouldDelayResultReveal && !resultRevealReady ? (
-            <ResultRevealCountdown accent="#67e8f9" seconds={resultRevealSeconds} />
+            <ResultRevealCountdown accent="#fb7185" seconds={resultRevealSeconds} />
           ) : <>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-black uppercase tracking-[0.14em] text-white/46">
-              {isHappenedAlready ? "What your friends thought" : "What your friends think"}
-            </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.12em] text-white/28">
-              {totalVotes
-                ? `${totalVotes} votes`
-                : isResolved
-                  ? "No friend votes"
-                  : null}
-            </span>
-          </div>
-          <div className="mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5">
+          <div className="promise-tug-stage">
+          <PromiseTugFigures
+            voters={voters}
+            votes={Object.fromEntries(Object.entries(preview.votes).map(([id, choice]) => [id, choice === "believe" ? "keep" : "break"]))}
+            reveal={isHappenedAlready && resultRevealReady}
+            active={preview.isPreview || (!isDue && !isResolved)}
+            colors={["#fb7185", "#ffe4e6"]}
+          />
+          <div className="promise-tug-rope mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5">
             <div
-              className={`${isDue ? "prediction-tug-frozen" : "prediction-tug-happens"} min-w-[8%] rounded-full bg-[linear-gradient(90deg,#38bdf8,#67e8f9)]`}
+              className="min-w-[8%] rounded-full bg-[#fb7185]"
               style={{
                 flexGrow: believePct,
                 minWidth: isDue && totalVotes > 0 && believePct === 0 ? 0 : "8%",
@@ -944,39 +872,41 @@ export function RumourCard({ rumour, isHappenedAlready = false }: { rumour: Rumo
               }}
             />
             <div
-              className={`${isDue ? "prediction-tug-frozen" : "prediction-tug-wont"} min-w-[8%] rounded-full bg-[linear-gradient(90deg,#fb7185,#fda4af)]`}
+              className="min-w-[8%] rounded-full bg-[linear-gradient(90deg,#fecdd3,#fff1f2)]"
               style={{
                 flexGrow: capPct,
                 minWidth: isDue && totalVotes > 0 && capPct === 0 ? 0 : "8%",
                 display: isDue && totalVotes > 0 && capPct === 0 ? "none" : undefined,
                 opacity: isResolved
                   ? rumour.status === "false" ? 1 : 0.46
-                  : totalVotes ? 1 : 0.42,
+                  : totalVotes ? 1 : 0.8,
               }}
             />
           </div>
+          </div>
           <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-[0.1em]">
-            <span className="text-[#67e8f9]">
-              {isResolved ? `${believePct}% believed it` : `${isDue ? "Believed it" : "Believe it"} ${believePct}%`}
+            <span className="text-[#fb7185]">
+              {believePct}%
             </span>
-            <span className="text-right text-[#fda4af]">
-              {isResolved ? `${capPct}% called cap` : `${isDue ? "Called cap" : "Call cap"} ${capPct}%`}
+            <span className="text-right text-[#ffe4e6]">
+              {capPct}%
             </span>
           </div>
           </>}
         </div>
 
         {!shouldDelayResultReveal || resultRevealReady ? <VoterRail
+          openRequestKey={voterOpenRequestKey}
           voters={voters}
           total={totalVotes}
-          votes={rumour.votes}
+          votes={preview.votes}
           options={{
             believe: isDue ? "Believed it" : "Believe",
             cap: isDue ? "Called cap" : "Call cap",
           }}
           viewerVote={userVote}
           resultsAvailable={isHappenedAlready}
-          colors={{ primary: "#67e8f9", secondary: "#fda4af" }}
+          colors={{ primary: "#fb7185", secondary: "#fda4af" }}
         /> : null}
         {shouldDelayResultReveal && !resultRevealReady ? null : rumour.status === "open" && isInvolved && isDue ? (
           <div className="grid grid-cols-2 gap-2">
@@ -996,26 +926,27 @@ export function RumourCard({ rumour, isHappenedAlready = false }: { rumour: Rumo
             </button>
           </div>
         ) : rumour.status === "open" && isDue ? (
-          <div className="flex min-h-14 items-center justify-center rounded-[18px] border border-[#67e8f9]/14 bg-[#67e8f9]/[0.045] px-4 text-center text-[11px] font-black uppercase tracking-[0.1em] text-[#a5f3fc]/55">
+          <div className="flex min-h-14 items-center justify-center rounded-[18px] border border-[#fb7185]/14 bg-[#fb7185]/[0.045] px-4 text-center text-[11px] font-black uppercase tracking-[0.1em] text-[#ffd0db]/55">
             Waiting for {rumour.poster.name}
             {rumour.subject ? ` or ${rumour.subject.name}` : ""} to confirm the rumour
           </div>
-        ) : rumour.status === "open" ? <VoteConfirmationGroup
+        ) : rumour.status === "open" ? <TextCardVoteControls
           selectedVote={userVote}
           onCommit={(vote) => handleVote(vote as RumourVote)}
-          onUndo={() => participant && removeVoteRumour(rumour.id, participant.id)}
+          onShowVoters={() => setVoterOpenRequestKey((current) => current + 1)}
+          onUndo={() => participant && (preview.isPreview ? preview.setPreviewVote(null) : removeVoteRumour(rumour.id, participant.id))}
           options={[
             {
               value: "believe",
               label: "BELIEVE IT",
-              baseClass: "drama-action-btn drama-action-btn--positive border-[#38bdf8]/22 bg-[#38bdf8]/10 text-[#93c5fd]",
-              selectedClass: "drama-action-btn drama-action-btn--positive border-[#38bdf8]/38 bg-[linear-gradient(135deg,#38bdf8,#4ade80)] text-[#031014]",
+              baseClass: "drama-action-btn drama-action-btn--positive border-[#fb7185]/22 bg-[#fb7185]/10 text-[#fda4af]",
+              selectedClass: "drama-action-btn drama-action-btn--positive border-[#fb7185]/38 bg-[linear-gradient(135deg,#fb7185,#4ade80)] text-[#031014]",
             },
             {
               value: "cap",
               label: "CALL CAP",
-              baseClass: "border-[#fb7185]/22 bg-[#fb7185]/9 text-[#fda4af]",
-              selectedClass: "border-[#fb7185]/40 bg-[linear-gradient(135deg,#fb7185,#7f1d1d)] text-white",
+              baseClass: "border-[#ffe4e6]/40 bg-[#ffe4e6]/14 text-[#ffe4e6]",
+              selectedClass: "border-[#fff1f2]/60 bg-[linear-gradient(135deg,#fecdd3,#fff1f2)] text-[#32141c]",
             },
           ]}
         /> : (
@@ -1031,7 +962,7 @@ export function RumourCard({ rumour, isHappenedAlready = false }: { rumour: Rumo
           title="Rumour replies"
           context={rumour.statement}
           comments={rumour.comments}
-          accent="#67e8f9"
+          accent="#fb7185"
           participant={participant}
           onClose={() => setIsCommentsOpen(false)}
         />
@@ -1047,112 +978,47 @@ export function PromiseCard({ promise, isHappenedAlready = false }: { promise: P
   const resolvePromise = useDramaStore((state) => state.resolvePromise);
   const participant = getCurrentParticipant(user);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
-  const keepPct = getDramaPct(promise.votes, "keep");
+  const [voterOpenRequestKey, setVoterOpenRequestKey] = useState(0);
+  const preview = usePreviewCardVotes(promise.id, promise.votes, promise.voters, participant);
+  const keepPct = getDramaPct(preview.votes, "keep");
   const breakPct = 100 - keepPct;
-  const totalVotes = Object.keys(promise.votes).length;
-  const voters = Object.keys(promise.votes)
-    .map((id) => promise.voters[id])
+  const totalVotes = Object.keys(preview.votes).length;
+  const voters = Object.keys(preview.votes)
+    .map((id) => preview.voters[id])
     .filter(Boolean);
-  const userVote = participant ? promise.votes[participant.id] : undefined;
+  const userVote = participant ? preview.votes[participant.id] : undefined;
   const isMaker = participant?.id === promise.maker.id;
   const isDue = Date.now() >= new Date(promise.dueAt).getTime();
   const isResolved = promise.status !== "open";
   const shouldDelayResultReveal = isHappenedAlready && isDue && !isMaker;
   const { isRevealed: resultRevealReady, seconds: resultRevealSeconds } =
     useResultRevealCountdown(shouldDelayResultReveal);
-  const signatureDate = new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(promise.createdAt));
-
   const handleVote = (vote: PromiseVote) => {
     if (!participant || promise.status !== "open") return;
+    if (preview.isPreview) { preview.setPreviewVote(vote); return; }
     votePromise(promise.id, participant as DramaParticipant, vote);
   };
 
   return (
-    <article className="pop-prediction-card drama-card drama-card--promise relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-[#facc15]/16 bg-[linear-gradient(180deg,#111214,#050607)] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.56),0_0_42px_rgba(250,204,21,0.045),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
-      <InteractionReceipt id={promise.id} table="drama_posts" />
+    <article data-text-card-kind="promise" data-cinematic-text-preview={getCinematicTextPreviewKind(promise.id, promise.photoUrl, "promise")} className="pop-prediction-card drama-card drama-card--promise relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-[#b8a2f4]/16 bg-[linear-gradient(180deg,#111214,#050607)] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.56),0_0_42px_rgba(250,204,21,0.045),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
+
       <InteractionConfirmation postId={promise.id} confirmations={promise.confirmations} />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-8%,rgba(250,204,21,0.1),transparent_30%),radial-gradient(circle_at_96%_12%,rgba(255,255,255,0.045),transparent_30%)]" />
       <div className="relative drama-card-inner flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="drama-card-header mb-4 flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar
-              src={promise.maker.avatar || ""}
-              alt={promise.maker.name}
-              size={46}
-              fallbackText={promise.maker.name.charAt(0)}
-              userId={promise.maker.id}
-              username={promise.maker.username}
-              disableRealtime
-              className="shrink-0 ring-2 ring-[#1d1608]"
-            />
-            <div className="min-w-0">
-              <p className="drama-kicker m-0 text-[10px] font-black uppercase tracking-[0.22em] text-[#facc15]">
-                Promise ledger
-              </p>
-              <p className="drama-title m-0 mt-1 truncate text-[15px] font-black text-white">
-                {promise.maker.name} made a promise
-              </p>
-            </div>
-          </div>
-        </div>
+        <TextCardHeading source={promise.sourceRef} cardId={promise.id} author={promise.maker} category="Promise" action="made a" accent="#c4b5fd" createdAt={promise.createdAt} deadline={!isResolved ? promise.dueAt : undefined}
+          optionsMenu={<WeekHighlightMenu item={{ type: "promise", id: promise.id, createdAt: promise.createdAt, promise }} happenedAlready={isHappenedAlready} />} />
+        <TextCardDeclaration text={promise.promise} accent="#c4b5fd" media={Boolean(promise.photoUrl)} fixedPlayLayout={!promise.photoUrl} preview={preview.isPreview} cinematic={Boolean(getCinematicTextPreviewKind(promise.id, promise.photoUrl, "promise"))} />
+        <TextCardPhoto url={promise.photoUrl} alt="Photo with promise" />
 
-        <div className="drama-statement-panel relative mb-4 flex min-h-[216px] shrink-0 items-center justify-center overflow-hidden rounded-[26px] border border-[#f0c35d]/28 bg-[#4a3612] px-5 py-7 text-center text-white shadow-[0_18px_42px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <div className="absolute inset-x-0 top-0 h-px bg-white/[0.06]" />
-          <div className="promise-signature-row absolute left-4 right-4 top-3 flex items-center justify-between border-b border-white/12 pb-2">
-            <span className="drama-muted-label text-[11px] font-black uppercase tracking-[0.16em] text-white/58">
-              Signed publicly
-            </span>
-            <span className="drama-chip rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-white/72">
-              {promise.audience}
-            </span>
-          </div>
-          <p className="drama-statement-text relative m-0 px-1 pb-8 pt-7 text-[24px] font-black leading-[1.1] tracking-normal text-white [overflow-wrap:anywhere] sm:text-[26px]">
-            {promise.promise}
-          </p>
-          <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-4 border-t border-white/12 pt-2">
-            <span className="shrink-0 pb-1 text-[9px] font-black uppercase tracking-[0.16em] text-white/58">
-              {signatureDate}
-            </span>
-            <div
-              className="min-w-0 max-w-[68%] -rotate-2 border-b border-dashed border-white/40 pb-1 text-right text-[23px] leading-none text-white/92"
-              style={{
-                fontFamily: "var(--font-ui)",
-              }}
-            >
-              {promise.maker.name}
-            </div>
-          </div>
-        </div>
-
-        <DramaCommentPreview
-          comments={promise.comments}
-          accent="#facc15"
-          emptyLabel="Add the first take on this promise"
-          onOpen={() => setIsCommentsOpen(true)}
-        />
-
-        <div className="drama-stats-panel mb-3 overflow-hidden rounded-[26px] border border-white/8 bg-black/24 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
+        <div className="play-card-vote-summary drama-stats-panel mb-3 overflow-hidden rounded-[26px] border border-white/8 bg-black/24 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
           {shouldDelayResultReveal && !resultRevealReady ? (
-            <ResultRevealCountdown accent="#facc15" seconds={resultRevealSeconds} />
+            <ResultRevealCountdown accent="#b8a2f4" seconds={resultRevealSeconds} />
           ) : <>
-          <div className="mb-1 flex items-center justify-end gap-3">
-            <span className="text-[10px] font-black uppercase tracking-[0.12em] text-white/28">
-              {totalVotes
-                ? `${totalVotes} votes`
-                : isResolved
-                  ? "No friend votes"
-                  : null}
-            </span>
-          </div>
           <div className="promise-tug-stage">
-          <PromiseTugFigures voters={voters} votes={promise.votes} reveal={isHappenedAlready && resultRevealReady} active={!isDue && !isResolved} />
+          <PromiseTugFigures voters={voters} votes={preview.votes} reveal={isHappenedAlready && resultRevealReady} active={preview.isPreview || (!isDue && !isResolved)} />
           <div className="promise-tug-rope mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5">
             <div
-              className="min-w-[8%] rounded-full bg-[linear-gradient(90deg,#facc15,#fde68a)]"
+              className="min-w-[8%] rounded-full bg-[linear-gradient(90deg,#b8a2f4,#ddd0ff)]"
               style={{
                 flexGrow: keepPct,
                 minWidth: isDue && totalVotes > 0 && keepPct === 0 ? 0 : "8%",
@@ -1163,7 +1029,7 @@ export function PromiseCard({ promise, isHappenedAlready = false }: { promise: P
               }}
             />
             <div
-              className="min-w-[8%] rounded-full bg-[linear-gradient(90deg,#3a290e,#4a3612)]"
+              className="min-w-[8%] rounded-full bg-[linear-gradient(90deg,#30283f,#4d405f)]"
               style={{
                 flexGrow: breakPct,
                 minWidth: isDue && totalVotes > 0 && breakPct === 0 ? 0 : "8%",
@@ -1176,65 +1042,67 @@ export function PromiseCard({ promise, isHappenedAlready = false }: { promise: P
           </div>
           </div>
           <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-[0.1em]">
-            <span className="text-[#fde68a]">
-              {isResolved ? `${keepPct}% will keep` : `${isDue ? "Expected kept" : "Will keep"} ${keepPct}%`}
+            <span className="text-[#ddd0ff]">
+              {keepPct}%
             </span>
-            <span className="text-right text-[#b89a57]">
-              {isResolved ? `${breakPct}% will break` : `${isDue ? "Expected broken" : "Will break"} ${breakPct}%`}
+            <span className="text-right text-[#ac9dc9]">
+              {breakPct}%
             </span>
           </div>
           </>}
         </div>
 
         {!shouldDelayResultReveal || resultRevealReady ? <VoterRail
+          openRequestKey={voterOpenRequestKey}
           voters={voters}
           total={totalVotes}
-          votes={promise.votes}
+          votes={preview.votes}
           options={{
             keep: isDue ? "Expected kept" : "Will keep",
             break: isDue ? "Expected broken" : "Will break",
           }}
           viewerVote={userVote}
           resultsAvailable={isHappenedAlready}
-          colors={{ primary: "#facc15", secondary: "#fb7185" }}
+          colors={{ primary: "#b8a2f4", secondary: "#ac9dc9" }}
         /> : null}
         {shouldDelayResultReveal && !resultRevealReady ? null : promise.status === "open" && isMaker && isDue && !(promise.confirmations || []).some(item => item.status !== "accepted") ? (
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => void resolvePromise(promise.id, "kept")}
-              className="prediction-pressable min-h-14 rounded-[18px] border border-[#4ade80]/25 bg-[#4ade80]/12 px-3 text-[12px] font-black text-[#86efac]"
+              className="prediction-pressable min-h-14 rounded-[18px] border border-[#b8a2f4]/25 bg-[#b8a2f4]/12 px-3 text-[12px] font-black text-[#ddd0ff]"
             >
               PROMISE KEPT
             </button>
             <button
               type="button"
               onClick={() => void resolvePromise(promise.id, "broken")}
-              className="prediction-pressable min-h-14 rounded-[18px] border border-[#fb7185]/24 bg-[#fb7185]/10 px-3 text-[12px] font-black text-[#fda4af]"
+              className="prediction-pressable min-h-14 rounded-[18px] border border-[#ac9dc9]/24 bg-[#ac9dc9]/10 px-3 text-[12px] font-black text-[#c8bade]"
             >
               BROKE IT
             </button>
           </div>
         ) : promise.status === "open" && isDue ? (
-          <div className="flex min-h-14 items-center justify-center rounded-[18px] border border-[#facc15]/14 bg-[#facc15]/[0.045] px-4 text-center text-[11px] font-black uppercase tracking-[0.1em] text-[#fde68a]/55">
+          <div className="flex min-h-14 items-center justify-center rounded-[18px] border border-[#b8a2f4]/14 bg-[#b8a2f4]/[0.045] px-4 text-center text-[11px] font-black uppercase tracking-[0.1em] text-[#ddd0ff]/55">
             Waiting for {promise.maker.name} to confirm the promise
           </div>
-        ) : promise.status === "open" ? <VoteConfirmationGroup
+        ) : promise.status === "open" ? <TextCardVoteControls
           selectedVote={userVote}
           onCommit={(vote) => handleVote(vote as PromiseVote)}
-          onUndo={() => participant && removeVotePromise(promise.id, participant.id)}
+          onShowVoters={() => setVoterOpenRequestKey((current) => current + 1)}
+          onUndo={() => participant && (preview.isPreview ? preview.setPreviewVote(null) : removeVotePromise(promise.id, participant.id))}
           options={[
             {
               value: "keep",
               label: "WILL KEEP",
-              baseClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/22 bg-[#4ade80]/9 text-[#86efac]",
-              selectedClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/35 bg-[linear-gradient(135deg,#4ade80,#22c55e)] text-[#061006]",
+              baseClass: "drama-action-btn drama-action-btn--positive border-[#b8a2f4]/30 bg-[#b8a2f4]/10 text-[#ddd0ff]",
+              selectedClass: "drama-action-btn drama-action-btn--positive border-[#b8a2f4] bg-[#b8a2f4] text-[#140e20]",
             },
             {
               value: "break",
               label: "WILL BREAK",
-              baseClass: "prediction-emphasis-wont drama-action-btn drama-action-btn--negative border-[#fb7185]/22 bg-[#fb7185]/9 text-[#fda4af]",
-              selectedClass: "prediction-emphasis-wont drama-action-btn drama-action-btn--negative border-[#fb7185]/40 bg-[linear-gradient(135deg,#fb7185,#f97316)] text-[#160605]",
+              baseClass: "drama-action-btn drama-action-btn--negative border-[#ac9dc9]/26 bg-[#ac9dc9]/10 text-[#c8bade]",
+              selectedClass: "drama-action-btn drama-action-btn--negative border-[#ac9dc9] bg-[#ac9dc9] text-[#1a1423]",
             },
           ]}
         /> : (
@@ -1250,7 +1118,7 @@ export function PromiseCard({ promise, isHappenedAlready = false }: { promise: P
           title="Promise replies"
           context={promise.promise}
           comments={promise.comments}
-          accent="#facc15"
+          accent="#b8a2f4"
           participant={participant}
           onClose={() => setIsCommentsOpen(false)}
         />
@@ -1264,130 +1132,88 @@ export function CustomCard({ custom }: { custom: CustomPost }) {
   const voteCustom = useDramaStore((state) => state.voteCustom);
   const removeVoteCustom = useDramaStore((state) => state.removeVoteCustom);
   const participant = getCurrentParticipant(user);
-  const choiceOnePct = getDramaPct(custom.votes, "choiceOne");
+  const preview = usePreviewCardVotes(custom.id, custom.votes, custom.voters, participant);
+  const choiceOnePct = getDramaPct(preview.votes, "choiceOne");
   const choiceTwoPct = 100 - choiceOnePct;
-  const totalVotes = Object.keys(custom.votes).length;
-  const voters = Object.keys(custom.votes)
-    .map((id) => custom.voters[id])
+  const totalVotes = Object.keys(preview.votes).length;
+  const voters = Object.keys(preview.votes)
+    .map((id) => preview.voters[id])
     .filter(Boolean);
-  const userVote = participant ? custom.votes[participant.id] : undefined;
-  const splitTension = Math.round(100 - Math.abs(choiceOnePct - 50) * 1.5);
+  const userVote = participant ? preview.votes[participant.id] : undefined;
+  const [isClosing, setIsClosing] = useState(false);
+  const [voterOpenRequestKey, setVoterOpenRequestKey] = useState(0);
+  const [closed, setClosed] = useState(Boolean(custom.closedAt) || (Boolean(custom.closesAt) && Date.parse(custom.closesAt!) <= Date.now()));
+  const canClose = Boolean(user?.id && custom.creator.id === user.id && !closed);
 
   const handleVote = (vote: CustomVote) => {
-    if (!participant) return;
+    if (!participant || closed) return;
+    if (preview.isPreview) { preview.setPreviewVote(vote); return; }
     voteCustom(custom.id, participant as DramaParticipant, vote);
+  };
+  const closeCustom = async () => {
+    if (!canClose || isClosing) return;
+    setIsClosing(true);
+    try {
+      await apiFetch(`/api/drama/${encodeURIComponent(custom.id)}/update`, { method: "POST", body: JSON.stringify({ action: "close" }) });
+      setClosed(true);
+    } finally {
+      setIsClosing(false);
+    }
   };
 
   return (
-    <article className="pop-prediction-card drama-card drama-card--custom relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-white/10 bg-[#050607] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.58),0_0_58px_rgba(45,212,191,0.1),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_8%,rgba(45,212,191,0.11),transparent_28%),radial-gradient(circle_at_88%_18%,rgba(255,255,255,0.05),transparent_26%),linear-gradient(180deg,rgba(12,14,15,0.98),rgba(3,4,5,1))]" />
+    <article data-text-card-kind="custom" data-cinematic-text-preview={getCinematicTextPreviewKind(custom.id, custom.photoUrl, "custom")} className="pop-prediction-card drama-card drama-card--custom relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-white/10 bg-[#050607] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.58),0_0_58px_rgba(250,204,21,0.1),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_8%,rgba(250,204,21,0.11),transparent_28%),radial-gradient(circle_at_88%_18%,rgba(255,255,255,0.05),transparent_26%),linear-gradient(180deg,rgba(12,14,15,0.98),rgba(3,4,5,1))]" />
       <div className="relative drama-card-inner flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="drama-card-header mb-4 flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="relative">
-              <div className="absolute -inset-1 rounded-full bg-[conic-gradient(from_120deg,#2dd4bf,#facc15,#fb7185,#2dd4bf)] opacity-40 blur-sm" />
-              <Avatar
-                src={custom.creator.avatar || ""}
-                alt={custom.creator.name}
-                size={46}
-                fallbackText={custom.creator.name.charAt(0)}
-                userId={custom.creator.id}
-                username={custom.creator.username}
-                disableRealtime
-                className="relative shrink-0 ring-2 ring-[#060607]"
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="drama-kicker m-0 text-[10px] font-black uppercase tracking-[0.22em] text-[#5eead4]">
-                Custom
-              </p>
-              <p className="drama-title m-0 mt-1 truncate text-[15px] font-black text-white">
-                {custom.creator.name} made the rules
-              </p>
-            </div>
-          </div>
-          <div className="drama-status-chip shrink-0 rounded-[12px] border border-[#facc15]/28 bg-[#facc15]/12 px-2.5 py-1.5 text-center text-[10px] font-black uppercase leading-tight tracking-[0.1em] text-[#fde68a]">
-            {custom.scope}
-          </div>
-        </div>
+        <TextCardHeading source={custom.sourceRef} cardId={custom.id} author={custom.creator} category="Custom" action="created a" accent="#facc15" createdAt={custom.createdAt} deadline={!closed ? custom.closesAt : undefined}
+          optionsMenu={<div className="flex items-center gap-1">{canClose ? <button type="button" onClick={() => void closeCustom()} disabled={isClosing} aria-label={isClosing ? "Closing voting" : "Close voting"} className="grid h-10 w-10 place-items-center rounded-full border border-[#facc15]/25 bg-[#facc15]/10 text-[#facc15] transition active:scale-95 disabled:opacity-45"><Check size={17} /></button> : null}<WeekHighlightMenu item={{ type: "custom", id: custom.id, createdAt: custom.createdAt, custom }} happenedAlready={false} /></div>} />
+        <TextCardDeclaration text={custom.statement} accent="#facc15" media={Boolean(custom.photoUrl)} fixedPlayLayout={!custom.photoUrl} preview={preview.isPreview} cinematic={Boolean(getCinematicTextPreviewKind(custom.id, custom.photoUrl, "custom"))} />
+        <TextCardPhoto url={custom.photoUrl} alt="Photo with custom card" />
 
-        <div className="drama-statement-panel relative mb-4 flex min-h-[208px] flex-col justify-between overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(145deg,rgba(17,19,20,0.96),rgba(5,7,8,0.98))] p-3 shadow-[0_20px_52px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.07)]">
-          <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-white/[0.06]" />
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="custom-tone-chip drama-chip rounded-full border border-[#5eead4]/22 bg-[#5eead4]/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#99f6e4]">
-              {custom.toneLabel}
-            </span>
-            <span className="drama-chip rotate-2 rounded-[10px] border border-[#fb7185]/28 bg-[#fb7185]/12 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#fda4af]">
-              Anything
-            </span>
-          </div>
-          <div className="relative flex flex-1 items-center justify-center py-3">
-            <p className="drama-statement-text m-0 text-center text-[30px] font-black leading-[1.04] text-white [overflow-wrap:anywhere]">
-              {custom.statement}
-            </p>
-          </div>
-          <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div className="custom-choice-rail custom-choice-rail--one h-2 rounded-full bg-[linear-gradient(90deg,#2dd4bf,#5eead4)]" />
-            <div className="drama-chip rounded-full border border-white/12 bg-black/45 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-white/58">
-              pick one
-            </div>
-            <div className="custom-choice-rail custom-choice-rail--two h-2 rounded-full bg-[linear-gradient(90deg,#facc15,#fb7185)]" />
-          </div>
-        </div>
-
-        <div className="mb-4 rounded-[24px] border border-white/9 bg-white/[0.045] p-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-[19px] border border-[#2dd4bf]/18 bg-[#2dd4bf]/10 p-3 text-center">
-              <div className="text-[25px] font-black leading-none text-[#5eead4]">
-                {choiceOnePct}%
-              </div>
-              <div className="drama-muted-label mt-1 truncate text-[10px] font-black uppercase tracking-[0.12em] text-white/46">
-                {custom.choiceOneText}
-              </div>
-            </div>
-            <div className="rounded-[19px] border border-[#fb7185]/18 bg-[#fb7185]/10 p-3 text-center">
-              <div className="text-[25px] font-black leading-none text-[#fda4af]">
-                {choiceTwoPct}%
-              </div>
-              <div className="drama-muted-label mt-1 truncate text-[10px] font-black uppercase tracking-[0.12em] text-white/46">
-                {custom.choiceTwoText}
-              </div>
-            </div>
-          </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/8">
-            <div
-              className="h-full rounded-full bg-[linear-gradient(90deg,#2dd4bf,#facc15,#fb7185)]"
-              style={{ width: `${choiceOnePct}%` }}
+        <div className="play-card-vote-summary mb-4 border-t border-white/10 pt-3">
+          <div className="promise-tug-stage">
+            <PromiseTugFigures
+              voters={voters}
+              votes={Object.fromEntries(Object.entries(preview.votes).map(([id, choice]) => [id, choice === "choiceOne" ? "keep" : "break"]))}
+              reveal={closed}
+              active={preview.isPreview || !closed}
+              colors={["#facc15", "#b8a255"]}
             />
+            <div className="promise-tug-rope mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/10 bg-white/[0.07] p-0.5">
+              <div className="rounded-full bg-[#facc15]" style={{ flexGrow: choiceOnePct, minWidth: choiceOnePct ? "8%" : 0, display: choiceOnePct ? undefined : "none" }} />
+              <div className="rounded-full bg-[#746126]" style={{ flexGrow: choiceTwoPct, minWidth: choiceTwoPct ? "8%" : 0, display: choiceTwoPct ? undefined : "none" }} />
+            </div>
           </div>
-          <p className="drama-note m-0 mt-2 text-[12px] font-bold leading-snug text-white/50">
-            {totalVotes} votes. Split tension {splitTension}%.{" "}
-            {custom.darrenNote ||
-              "Darren saves the best weird formats for future callbacks."}
-          </p>
+          <div className="grid grid-cols-2 gap-4 text-[12px] font-extrabold leading-snug">
+            <p className="m-0 text-[#facc15]">{choiceOnePct}%</p>
+            <p className="m-0 text-right text-[#c4ad62]">{choiceTwoPct}%</p>
+          </div>
+          {custom.darrenNote ? <p className="m-0 mt-3 text-[12px] leading-snug text-white/50">{custom.darrenNote}</p> : null}
         </div>
 
         <VoterRail
+          openRequestKey={voterOpenRequestKey}
           voters={voters}
           total={totalVotes}
-          votes={custom.votes}
+          votes={preview.votes}
           options={{
             choiceOne: custom.choiceOneText,
             choiceTwo: custom.choiceTwoText,
           }}
           viewerVote={userVote}
-          colors={{ primary: "#5eead4", secondary: "#fb7185" }}
+          colors={{ primary: "#facc15", secondary: "#f3dd74" }}
         />
-        <VoteConfirmationGroup
+        <TextCardVoteControls
           selectedVote={userVote}
           onCommit={(vote) => handleVote(vote as CustomVote)}
-          onUndo={() => participant && removeVoteCustom(custom.id, participant.id)}
+          onShowVoters={() => setVoterOpenRequestKey((current) => current + 1)}
+          onUndo={() => participant && (preview.isPreview ? preview.setPreviewVote(null) : removeVoteCustom(custom.id, participant.id))}
           options={[
             {
               value: "choiceOne",
               label: custom.choiceOneText,
-              baseClass: "drama-action-btn drama-action-btn--positive border-[#2dd4bf]/22 bg-[#2dd4bf]/9 text-[#99f6e4]",
-              selectedClass: "drama-action-btn drama-action-btn--positive border-[#2dd4bf]/38 bg-[linear-gradient(135deg,#2dd4bf,#a3e635)] text-[#031014]",
+              baseClass: "drama-action-btn drama-action-btn--positive border-[#facc15]/22 bg-[#facc15]/9 text-[#facc15]",
+              selectedClass: "drama-action-btn drama-action-btn--positive border-[#facc15]/38 bg-[#facc15] text-[#171309]",
             },
             {
               value: "choiceTwo",
@@ -1769,6 +1595,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
   );
   const [now, setNow] = useState(() => Date.now());
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [voterOpenRequestKey, setVoterOpenRequestKey] = useState(0);
   const [subjectResponseIndex, setSubjectResponseIndex] = useState(0);
 
   useEffect(() => {
@@ -1777,6 +1604,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
   }, []);
 
   const participant = getCurrentParticipant(user);
+  const preview = usePreviewCardVotes(prediction.id, prediction.votes, prediction.voters, participant);
   const isPoster = Boolean(
     participant && participant.id === prediction.poster.id,
   );
@@ -1789,12 +1617,12 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
   const deadlineMs = new Date(prediction.deadline).getTime();
   const isDue = now >= deadlineMs;
   const isResolved = Boolean(prediction.verdict);
-  const voteValues = Object.values(prediction.votes);
+  const voteValues = Object.values(preview.votes);
   const happensCount = voteValues.filter((vote) => vote === "happens").length;
   const wontCount = voteValues.filter((vote) => vote === "wont").length;
   const totalVotes = happensCount + wontCount;
-  const voters = Object.keys(prediction.votes)
-    .map((id) => prediction.voters[id])
+  const voters = Object.keys(preview.votes)
+    .map((id) => preview.voters[id])
     .filter(Boolean);
   const happensPct = totalVotes
     ? Math.round((happensCount / totalVotes) * 100)
@@ -1803,7 +1631,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
   const happensBarFlex = totalVotes ? happensCount : 1;
   const wontBarFlex = totalVotes ? wontCount : 1;
   const dramaScore = totalVotes ? 100 - Math.abs(happensPct - 50) * 2 : 76;
-  const userVote = participant ? prediction.votes[participant.id] : undefined;
+  const userVote = participant ? preview.votes[participant.id] : undefined;
   const shouldDelayResultReveal = isHappenedAlready && isDue && !isInvolved;
   const { isRevealed: resultRevealReady, seconds: resultRevealSeconds } =
     useResultRevealCountdown(shouldDelayResultReveal);
@@ -1855,6 +1683,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
     subjectResponseItems[subjectResponseIndex] || subjectResponseItems[0]!;
   const handleVote = (vote: "happens" | "wont") => {
     if (!participant || prediction.verdict) return;
+    if (preview.isPreview) { preview.setPreviewVote(vote); return; }
     votePrediction(prediction.id, participant, vote);
   };
 
@@ -1864,160 +1693,42 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
   };
 
   return (
-    <article className="pop-prediction-card drama-card drama-card--prediction relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-white/10 bg-[radial-gradient(circle_at_50%_-18%,rgba(255,255,255,0.07),transparent_34%),radial-gradient(circle_at_96%_8%,rgba(56,189,248,0.08),transparent_30%),linear-gradient(180deg,rgba(16,18,20,0.98),rgba(5,6,8,0.99))] p-4 shadow-[0_28px_86px_rgba(0,0,0,0.5),0_0_38px_rgba(56,189,248,0.045),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
-      <InteractionReceipt id={prediction.id} table="drama_posts" />
+    <article data-text-card-kind="prediction" data-cinematic-text-preview={getCinematicTextPreviewKind(prediction.id, prediction.photoUrl, "prediction")} className="pop-prediction-card drama-card drama-card--prediction relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-white/[0.09] bg-[linear-gradient(145deg,rgba(17,22,22,0.98),rgba(5,7,8,0.99))] p-4 shadow-[0_28px_86px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
+
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.035),transparent_18%,rgba(0,0,0,0.22)_100%)]" />
       <div className="prediction-card-content relative flex min-h-0 flex-1 touch-pan-y flex-col overflow-hidden">
-        <div className="prediction-card-header drama-statement-panel relative mb-4 shrink-0 overflow-hidden rounded-[28px] border border-white/10 bg-[radial-gradient(circle_at_18%_0%,rgba(255,255,255,0.07),transparent_35%),radial-gradient(circle_at_84%_16%,rgba(56,189,248,0.08),transparent_34%),linear-gradient(180deg,rgba(14,16,17,0.96),rgba(3,5,6,0.78))] p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.065)]">
-          <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(187,247,208,0.76),rgba(56,189,248,0.42),transparent)]" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(112deg,transparent_0%,rgba(255,255,255,0.055)_42%,transparent_58%)]" />
-          <div className="relative grid min-w-0 gap-2.5">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Avatar
-                  src={prediction.poster.avatar}
-                  alt={prediction.poster.name}
-                  size={42}
-                  fallbackText={prediction.poster.name.charAt(0)}
-                  userId={prediction.poster.id}
-                  username={prediction.poster.username}
-                  disableRealtime
-                  className="shrink-0 ring-2 ring-[#071009]"
-                />
-                <p className="drama-title m-0 min-w-0 truncate text-[14px] font-black text-white">
-                  {prediction.poster.name}
-                </p>
-              </div>
-              <div className="prediction-time-chip drama-status-chip flex shrink-0 items-center gap-1.5 rounded-full border border-[#86efac]/16 bg-white/[0.055] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#bbf7d0] shadow-[inset_0_1px_0_rgba(255,255,255,0.055)]">
-                <Hourglass size={13} />
-                {prediction.verdict
-                  ? "Final"
-                  : isDue
-                    ? "Outcome due"
-                    : formatCountdown(prediction.deadline, now)}
-              </div>
-            </div>
-            <div className="grid min-w-0 grid-cols-1 items-center gap-2.5 min-[390px]:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] min-[390px]:gap-3">
-              <div className="min-w-0">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 text-[21px] font-black uppercase leading-none text-[#86efac] drop-shadow-[0_0_18px_rgba(74,222,128,0.3)]">
-                    {isDue ? "predicted" : "predicts"}
-                  </span>
-                  <span className="min-w-0 truncate text-[11px] font-black uppercase tracking-[0.12em] text-white/32">
-                    about
-                  </span>
-                </div>
-              </div>
-              <div className="flex min-w-0 items-center justify-end gap-2 overflow-hidden">
-                <div className="min-w-0 max-w-full text-right">
-                  <p className="m-0 max-w-full truncate text-[15px] font-black text-white">
-                    {subjectName}
-                  </p>
-                  <p className="m-0 truncate text-[10px] font-black uppercase tracking-[0.12em] text-white/34">
-                    {prediction.subject.type === "group"
-                      ? "Group"
-                      : prediction.subject.type === "event"
-                        ? "Event"
-                        : "Friend"}
-                  </p>
-                </div>
-                <Avatar
-                  src={subjectAvatar}
-                  alt={subjectName}
-                  size={40}
-                  fallbackText={subjectName.charAt(0)}
-                  userId={subjectId}
-                  username={subjectUsername}
-                  disableRealtime
-                  className="shrink-0 ring-2 ring-[#071009]"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+        <TextCardHeading source={prediction.sourceRef} cardId={prediction.id} author={prediction.poster} category="Prediction" action="made a" accent="#4ade80" createdAt={prediction.createdAt} deadline={!prediction.verdict ? prediction.deadline : undefined} now={now}
+          optionsMenu={<WeekHighlightMenu item={{ type: "prediction", id: prediction.id, createdAt: prediction.createdAt, prediction }} happenedAlready={isHappenedAlready} />} />
+        <TextCardDeclaration text={prediction.text} accent="#4ade80" media={Boolean(prediction.photoUrl)} fixedPlayLayout={!prediction.photoUrl} preview={preview.isPreview} cinematic={Boolean(getCinematicTextPreviewKind(prediction.id, prediction.photoUrl, "prediction"))} />
+        <TextCardPhoto url={prediction.photoUrl} alt="Photo with prediction" />
 
-        <div className="mb-4 flex min-h-[184px] shrink-0 items-center justify-center rounded-[26px] border border-white/8 bg-[linear-gradient(180deg,rgba(3,5,4,0.42),rgba(255,255,255,0.035))] px-5 py-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.045)]">
-          <p className="m-0 text-[24px] font-black leading-[1.1] tracking-normal text-white [overflow-wrap:anywhere] sm:text-[26px]">
-            {prediction.text}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsCommentsOpen(true)}
-          aria-label="Open prediction comments"
-          className="mb-4 w-full rounded-[22px] border px-3 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] transition-transform active:scale-[0.99]"
-          style={{
-            borderColor:
-              prediction.subjectThought
-                ? "#4ade8033"
-                : "rgba(255,255,255,0.075)",
-            background:
-              prediction.subjectThought
-                ? "linear-gradient(135deg, #4ade801f, rgba(255,255,255,0.035))"
-                : "linear-gradient(135deg, rgba(255,255,255,0.045), rgba(0,0,0,0.12))",
-          }}
-        >
-          <div
-            key={`${prediction.id}-subject-response-${subjectResponseIndex}`}
-            className="flex items-start gap-3"
-            style={{
-              animation:
-                "predictionCommentSwap 900ms cubic-bezier(0.16,1,0.3,1) both",
-            }}
-          >
-            <Avatar
-              src={subjectAvatar}
-              alt={subjectName}
-              size={38}
-              fallbackText={subjectName.charAt(0)}
-              userId={subjectId}
-              username={subjectUsername}
-              disableRealtime
-              className="shrink-0 ring-2 ring-[#070907]"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="m-0 truncate text-[12px] font-black text-white">
-                {displayedSubjectResponse.label}
-              </p>
-              <p
-                className="m-0 mt-0.5 text-[13px] font-black leading-snug text-white"
-                style={{
-                  color: displayedSubjectResponse.kind === "thought"
-                    ? "#fff"
-                    : "rgba(255,255,255,0.78)",
-                }}
-              >
-                {displayedSubjectResponse.line}
-              </p>
-            </div>
-          </div>
-        </button>
-
-        <div className="mb-4 overflow-hidden rounded-[26px] border border-white/8 bg-black/24 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-black uppercase tracking-[0.14em] text-white/46">
-              {isHappenedAlready ? "What your friends thought" : "What your friends think"}
-            </span>
-            {!hasRevealedStats ? (
-              <span className="text-[10px] font-black uppercase tracking-[0.12em] text-white/28">
-              </span>
-            ) : null}
-          </div>
-          {prediction.id === 'local-prediction-card-preview' ? (
+        <div className="play-card-vote-summary mb-4 overflow-hidden rounded-[26px] border border-white/8 bg-black/24 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
+          {getCinematicTextPreviewKind(prediction.id, prediction.photoUrl, "prediction") ? (
+            <>
             <div className="promise-tug-stage">
-              <PromiseTugFigures voters={[]} votes={{}} reveal={false} colors={['#86efac', '#fda4af']} />
+              <PromiseTugFigures
+                voters={voters}
+                votes={Object.fromEntries(Object.entries(preview.votes).map(([id, choice]) => [id, choice === "happens" ? "keep" : "break"]))}
+                reveal={isHappenedAlready && resultRevealReady}
+                active={preview.isPreview || (!isDue && !isResolved)}
+                colors={['#4ade80', '#7cae8d']}
+              />
               <div className="promise-tug-rope mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5">
-                <div className="flex-1 rounded-full bg-[linear-gradient(90deg,#4ade80,#86efac)]" />
-                <div className="flex-1 rounded-full bg-[linear-gradient(90deg,#fb7185,#f97316)]" />
+                <div className="flex-1 rounded-full bg-[linear-gradient(90deg,#4ade80,#4ade80)]" style={{ flexGrow: happensPct }} />
+                <div className="flex-1 rounded-full bg-[linear-gradient(90deg,#315e42,#4f7c5b)]" style={{ flexGrow: wontPct }} />
               </div>
             </div>
+            <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-[0.1em]">
+              <span className="text-[#4ade80]">{happensPct}%</span>
+              <span className="text-right text-[#9ec8aa]">{wontPct}%</span>
+            </div>
+            </>
           ) : hasRevealedStats ? (
             <>
               <div className="mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5">
                 {(happensCount > 0 || totalVotes === 0) && (
                   <div
-                    className="prediction-tug-frozen min-w-[8%] rounded-full bg-[linear-gradient(90deg,#4ade80,#86efac)] transition-[flex-grow] duration-500"
+                    className="prediction-tug-frozen min-w-[8%] rounded-full bg-[linear-gradient(90deg,#4ade80,#4ade80)] transition-[flex-grow] duration-500"
                     style={{
                       flexGrow: happensBarFlex,
                       opacity: isResolved
@@ -2028,7 +1739,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
                 )}
                 {(wontCount > 0 || totalVotes === 0) && (
                   <div
-                    className="prediction-tug-frozen min-w-[8%] rounded-full bg-[linear-gradient(90deg,#fb7185,#f97316)] transition-[flex-grow] duration-500"
+                    className="prediction-tug-frozen min-w-[8%] rounded-full bg-[linear-gradient(90deg,#315e42,#4f7c5b)] transition-[flex-grow] duration-500"
                     style={{
                       flexGrow: wontBarFlex,
                       opacity: isResolved
@@ -2039,52 +1750,43 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
                 )}
               </div>
               <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-[0.1em]">
-                <span className="inline-flex min-w-0 max-w-[48%] items-center gap-1 leading-tight text-[#86efac]">
-                  {isResolved ? `${happensPct}% would happen` : isDue ? "Predicted yes" : "Happens"}
-                  {!isResolved ? (
-                    <span className="rounded-full bg-[#4ade80]/12 px-1.5 py-0.5 text-[9px] text-[#bbf7d0]">
-                      {happensPct}%
-                    </span>
-                  ) : null}
+                <span className="inline-flex min-w-0 max-w-[48%] items-center gap-1 leading-tight text-[#4ade80]">
+                  {happensPct}%
                 </span>
-                <span className="inline-flex min-w-0 max-w-[48%] items-center gap-1 text-right leading-tight text-[#fda4af]">
-                  {isResolved ? `${wontPct}% wouldn't happen` : isDue ? "Predicted no" : "Won't happen"}
-                  {!isResolved ? (
-                    <span className="rounded-full bg-[#fb7185]/12 px-1.5 py-0.5 text-[9px] text-[#fecdd3]">
-                      {wontPct}%
-                    </span>
-                  ) : null}
+                <span className="inline-flex min-w-0 max-w-[48%] items-center gap-1 text-right leading-tight text-[#9ec8aa]">
+                  {wontPct}%
                 </span>
               </div>
             </>
           ) : shouldDelayResultReveal ? (
-            <ResultRevealCountdown accent="#86efac" seconds={resultRevealSeconds} />
+            <ResultRevealCountdown accent="#4ade80" seconds={resultRevealSeconds} />
           ) : (
             <div className="mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5">
-              <div className="prediction-tug-happens rounded-full bg-[linear-gradient(90deg,#4ade80,#86efac)]" />
-              <div className="prediction-tug-wont rounded-full bg-[linear-gradient(90deg,#fb7185,#f97316)]" />
+              <div className="prediction-tug-happens rounded-full bg-[linear-gradient(90deg,#4ade80,#4ade80)]" />
+              <div className="prediction-tug-wont rounded-full bg-[linear-gradient(90deg,#315e42,#4f7c5b)]" />
             </div>
           )}
         </div>
 
         {!shouldDelayResultReveal || resultRevealReady ? <VoterRail
+          openRequestKey={voterOpenRequestKey}
           voters={voters}
           total={totalVotes}
-          votes={prediction.votes}
+          votes={preview.votes}
           options={{
             happens: isDue ? "Predicted yes" : "Will happen",
             wont: isDue ? "Predicted no" : "Won't happen",
           }}
           viewerVote={userVote}
           resultsAvailable={isHappenedAlready}
-          colors={{ primary: "#86efac", secondary: "#fda4af" }}
+          colors={{ primary: "#4ade80", secondary: "#a1e9b6" }}
         /> : null}
         <div className="mt-0">
           {shouldDelayResultReveal && !resultRevealReady ? null : prediction.verdict ? (
             <div
               className={`prediction-verdict-card flex min-h-14 items-center justify-between gap-3 rounded-[18px] border px-3.5 py-2.5 ${
                 prediction.verdict === "happened"
-                  ? "border-[#86efac]/28 bg-[#4ade80]/10 text-[#bbf7d0] shadow-[0_10px_26px_rgba(74,222,128,0.1)]"
+                  ? "border-[#4ade80]/28 bg-[#4ade80]/10 text-[#e1f8a2] shadow-[0_10px_26px_rgba(74,222,128,0.1)]"
                   : "border-[#fda4af]/28 bg-[#fb7185]/10 text-[#fecdd3] shadow-[0_10px_26px_rgba(251,113,133,0.1)]"
               }`}
             >
@@ -2092,7 +1794,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border ${
                     prediction.verdict === "happened"
-                      ? "border-[#86efac]/25 bg-[#4ade80]/14 text-[#bbf7d0]"
+                      ? "border-[#4ade80]/25 bg-[#4ade80]/14 text-[#e1f8a2]"
                       : "border-[#fda4af]/25 bg-[#fb7185]/14 text-[#fecdd3]"
                   }`}
                 >
@@ -2111,7 +1813,7 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
               <button
                 type="button"
                 onClick={() => handleResolve("happened")}
-                className="prediction-pressable min-h-14 rounded-[20px] border border-[#4ade80]/35 bg-[#4ade80]/14 px-3 text-[13px] font-black text-[#86efac] shadow-[0_12px_28px_rgba(74,222,128,0.12)]"
+                className="prediction-pressable min-h-14 rounded-[20px] border border-[#4ade80]/35 bg-[#4ade80]/14 px-3 text-[13px] font-black text-[#4ade80] shadow-[0_12px_28px_rgba(74,222,128,0.12)]"
               >
                 IT HAPPENED
               </button>
@@ -2132,15 +1834,16 @@ export function PredictionCard({ prediction, isHappenedAlready = false }: { pred
               to confirm what happened
             </div>
           ) : (
-            <VoteConfirmationGroup
+            <TextCardVoteControls
               selectedVote={userVote}
               onCommit={(vote) => handleVote(vote as PredictionVote)}
-              onUndo={() => participant && removeVotePrediction(prediction.id, participant.id)}
+              onShowVoters={() => setVoterOpenRequestKey((current) => current + 1)}
+              onUndo={() => participant && (preview.isPreview ? preview.setPreviewVote(null) : removeVotePrediction(prediction.id, participant.id))}
               options={[
                 {
                   value: "happens",
                   label: "HAPPENS",
-                  baseClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/22 bg-[#4ade80]/9 text-[#86efac]",
+                  baseClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/22 bg-[#4ade80]/9 text-[#4ade80]",
                   selectedClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/35 bg-[linear-gradient(135deg,#4ade80,#22c55e)] text-[#061006] shadow-[0_10px_24px_rgba(74,222,128,0.24)]",
                 },
                 {
@@ -2178,6 +1881,7 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
   const removeVoteDeal = useDealStore((state) => state.removeVoteDeal);
   const resolveDeal = useDealStore((state) => state.resolveDeal);
   const [now, setNow] = useState(() => Date.now());
+  const [voterOpenRequestKey, setVoterOpenRequestKey] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000);
@@ -2185,6 +1889,7 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
   }, []);
 
   const participant = getCurrentParticipant(user);
+  const preview = usePreviewCardVotes(deal.id, deal.votes, deal.voters, participant);
   const isCreator = Boolean(participant && participant.id === deal.creator.id);
   const isSubject = Boolean(
     participant &&
@@ -2194,18 +1899,18 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
   const isInvolved = (isCreator || isSubject) && !(deal.confirmations || []).some(item => item.status !== "accepted");
   const isDue = now >= new Date(deal.resolutionDate).getTime();
   const isResolved = Boolean(deal.result);
-  const voteValues = Object.values(deal.votes);
+  const voteValues = Object.values(preview.votes);
   const happensCount = voteValues.filter((vote) => vote === "happens").length;
   const wontCount = voteValues.filter((vote) => vote === "wont").length;
   const totalVotes = happensCount + wontCount;
-  const voters = Object.keys(deal.votes)
-    .map((id) => deal.voters[id])
+  const voters = Object.keys(preview.votes)
+    .map((id) => preview.voters[id])
     .filter(Boolean);
   const happensPct = totalVotes
     ? Math.round((happensCount / totalVotes) * 100)
     : 50;
   const wontPct = 100 - happensPct;
-  const userVote = participant ? deal.votes[participant.id] : undefined;
+  const userVote = participant ? preview.votes[participant.id] : undefined;
   const shouldDelayResultReveal = isHappenedAlready && isDue && !isInvolved;
   const { isRevealed: resultRevealReady, seconds: resultRevealSeconds } =
     useResultRevealCountdown(shouldDelayResultReveal);
@@ -2223,12 +1928,12 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
     won: {
       label: "Deal Won",
       line: `${deal.creator.name} won the deal.`,
-      color: "#86efac",
+      color: "#bae6fd",
     },
     lost: {
       label: "Deal Lost",
       line: `${deal.creator.name} lost the deal.`,
-      color: "#fda4af",
+      color: "#7dd3fc",
     },
     progress: {
       label: "Still In Progress",
@@ -2239,120 +1944,41 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
 
   const handleVote = (vote: "happens" | "wont") => {
     if (!participant || deal.result) return;
+    if (preview.isPreview) { preview.setPreviewVote(vote); return; }
     voteDeal(deal.id, participant, vote);
   };
 
   return (
-    <article className="pop-prediction-card drama-card drama-card--deal relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-[#f97316]/18 bg-[linear-gradient(180deg,#111010,#060708)] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.58),0_0_42px_rgba(249,115,22,0.045),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
-      <InteractionReceipt id={deal.id} table="drama_posts" />
+    <article data-text-card-kind="deal" data-cinematic-text-preview={getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal")} className="pop-prediction-card drama-card drama-card--deal relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[30px] border border-[#0284c7]/18 bg-[linear-gradient(180deg,#111010,#060708)] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.58),0_0_42px_rgba(56,189,248,0.045),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 md:p-6">
+
       <InteractionConfirmation postId={deal.id} confirmations={deal.confirmations} />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_8%,rgba(249,115,22,0.11),transparent_28%),radial-gradient(circle_at_86%_0%,rgba(255,255,255,0.05),transparent_30%),linear-gradient(180deg,rgba(15,13,13,0.98),rgba(5,6,7,1))]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_8%,rgba(56,189,248,0.11),transparent_28%),radial-gradient(circle_at_86%_0%,rgba(255,255,255,0.05),transparent_30%),linear-gradient(180deg,rgba(15,13,13,0.98),rgba(5,6,7,1))]" />
       <div className="prediction-card-content drama-card-inner relative flex min-h-0 flex-1 touch-pan-y flex-col overflow-hidden">
-        <div className="deal-card-header relative mb-4 overflow-hidden rounded-[26px] border border-[#f97316]/18 bg-[linear-gradient(135deg,rgba(249,115,22,0.09),rgba(0,0,0,0.2)),linear-gradient(180deg,rgba(17,16,16,0.96),rgba(5,6,7,0.84))] p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.065)]">
-          <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar
-                src={deal.creator.avatar}
-                alt={deal.creator.name}
-                size={42}
-                fallbackText={deal.creator.name.charAt(0)}
-                userId={deal.creator.id}
-                username={deal.creator.username}
-                disableRealtime
-                className="shrink-0 ring-2 ring-[#1b0d06]"
-              />
-              <p className="drama-title m-0 min-w-0 truncate text-[14px] font-black text-white">
-                {deal.creator.name}
-              </p>
+        <TextCardHeading source={deal.sourceRef} cardId={deal.id} author={deal.creator} category="Deal" action="made a" accent="#7dd3fc" createdAt={deal.createdAt} deadline={!deal.result ? deal.resolutionDate : undefined} now={now}
+          optionsMenu={<WeekHighlightMenu item={{ type: "deal", id: deal.id, createdAt: deal.createdAt, deal }} happenedAlready={isHappenedAlready} />} />
+        <TextCardDeclaration text={deal.event} accent="#7dd3fc" media={Boolean(deal.photoUrl)} fixedPlayLayout={!deal.photoUrl} preview={preview.isPreview} cinematic={Boolean(getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal"))}>
+          <div className="deal-stakes mt-4 text-left">
+            <div className="deal-stake-outcome">
+              <p className="deal-stake-label m-0 text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#7dd3fc]">{isDue ? "If I won" : "If I win"}</p>
+              <p className="deal-stake-copy m-0 text-[clamp(18px,5vw,22px)] font-bold leading-[1.2] tracking-[-0.02em] text-white/95 [overflow-wrap:anywhere]">{deal.winOutcome}</p>
             </div>
-            <div className="deal-time-chip drama-status-chip flex shrink-0 items-center gap-1.5 rounded-full border border-[#f97316]/24 bg-[#f97316]/12 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#fdba74]">
-              <Hourglass size={13} />
-              {deal.result
-                ? "Result"
-                : isDue
-                  ? "Outcome due"
-                  : formatCountdown(deal.resolutionDate, now)}
+            <div className="deal-stake-outcome deal-stake-outcome--lose mt-3 border-t border-white/20 pt-3">
+              <p className="deal-stake-label m-0 text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#b8bad0]">{isDue ? "If I lost" : "If I lose"}</p>
+              <p className="deal-stake-copy m-0 text-[clamp(18px,5vw,22px)] font-bold leading-[1.2] tracking-[-0.02em] text-white/95 [overflow-wrap:anywhere]">{deal.loseOutcome}</p>
             </div>
           </div>
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-3">
-            <div className="min-w-0">
-              <div className="deal-stake-mark flex min-w-0 items-center gap-2">
-                <Handshake
-                  size={21}
-                  className="shrink-0 text-[#fdba74] drop-shadow-[0_0_18px_rgba(249,115,22,0.32)]"
-                />
-                <span className="shrink-0 text-[17px] font-black uppercase leading-none text-[#fdba74] drop-shadow-[0_0_18px_rgba(249,115,22,0.32)]">
-                  made a Deal with
-                </span>
-              </div>
-            </div>
-            <div className="flex min-w-0 items-center justify-end gap-2">
-              <div className="min-w-0 text-right">
-                <p className="m-0 truncate text-[15px] font-black text-white">
-                  {subjectName}
-                </p>
-                <p className="m-0 truncate text-[10px] font-black uppercase tracking-[0.12em] text-white/34">
-                  {deal.scope}
-                </p>
-              </div>
-              <Avatar
-                src={subjectAvatar}
-                alt={subjectName}
-                size={40}
-                fallbackText={subjectName.charAt(0)}
-                userId={subjectId}
-                username={subjectUsername}
-                disableRealtime
-                className="shrink-0 ring-2 ring-[#1b0d06]"
-              />
-            </div>
-          </div>
-        </div>
+        </TextCardDeclaration>
+        <TextCardPhoto url={deal.photoUrl} alt="Photo with deal" />
 
-        <div className="drama-statement-panel mb-4 rounded-[28px] border border-[#f97316]/16 bg-[linear-gradient(180deg,rgba(28,13,7,0.52),rgba(255,255,255,0.03))] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.045)]">
-          <div className="drama-chip mb-3 inline-flex rounded-full border border-[#f97316]/22 bg-[#f97316]/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#fdba74]">
-            The deal
-          </div>
-          <p className="drama-statement-text m-0 text-[23px] font-black leading-[1.1] tracking-[-0.015em] text-white [overflow-wrap:anywhere]">
-            {deal.event}
-          </p>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="deal-outcome-tile deal-outcome-tile--win rounded-[22px] border border-[#4ade80]/18 bg-[#4ade80]/10 px-3 py-3">
-              <div className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.12em] text-[#86efac]">
-                <Gift size={14} /> {isDue ? "If I won" : "If I win"}
-              </div>
-              <p className="m-0 text-[14px] font-black leading-snug text-white">
-                {deal.winOutcome}
-              </p>
-            </div>
-            <div className="deal-outcome-tile deal-outcome-tile--loss rounded-[22px] border border-[#fb7185]/18 bg-[#fb7185]/10 px-3 py-3">
-              <div className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.12em] text-[#fda4af]">
-                <Laugh size={14} /> {isDue ? "If I lost" : "If I lose"}
-              </div>
-              <p className="m-0 text-[14px] font-black leading-snug text-white">
-                {deal.loseOutcome}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="drama-stats-panel mb-4 overflow-hidden rounded-[26px] border border-[#f97316]/14 bg-black/26 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
+        <div className="play-card-vote-summary drama-stats-panel mb-4 overflow-hidden rounded-[26px] border border-[#0284c7]/14 bg-black/26 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" style={isHappenedAlready ? { paddingTop: "18px", paddingBottom: "18px" } : undefined}>
           {shouldDelayResultReveal && !resultRevealReady ? (
-            <ResultRevealCountdown accent="#fdba74" seconds={resultRevealSeconds} />
+            <ResultRevealCountdown accent="#7dd3fc" seconds={resultRevealSeconds} />
           ) : <>
-          <div className="mb-3 flex items-center justify-between">
-            <span className="deal-watch-label drama-muted-label text-[11px] font-black uppercase tracking-[0.14em] text-white/46">
-              {isHappenedAlready ? "What your friends thought" : "Friends are watching"}
-            </span>
-            <span className="text-[11px] font-black text-[#67e8f9]">
-              {totalVotes} votes
-            </span>
-          </div>
-          <div className={deal.id === 'local-deal-card-preview' ? 'promise-tug-stage' : undefined}>
-          {deal.id === 'local-deal-card-preview' && <PromiseTugFigures voters={[]} votes={{}} reveal={false} colors={['#fdba74', '#f97316']} />}
-          <div className={`${deal.id === 'local-deal-card-preview' ? 'promise-tug-rope ' : ''}mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5`}>
+          <div className={getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal") ? 'promise-tug-stage' : undefined}>
+          {getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal") && <PromiseTugFigures voters={voters} votes={Object.fromEntries(Object.entries(preview.votes).map(([id, choice]) => [id, choice === "happens" ? "keep" : "break"]))} reveal={isHappenedAlready && resultRevealReady} active={preview.isPreview || (!isDue && !isResolved)} colors={['#38bdf8', '#e0f2fe']} />}
+          <div className={`${getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal") ? 'promise-tug-rope ' : ''}mb-3 flex h-5 gap-1 overflow-hidden rounded-full border border-white/8 bg-white/[0.07] p-0.5`}>
             <div
-              className={`${deal.id === 'local-deal-card-preview' ? '' : isDue ? "prediction-tug-frozen" : "prediction-tug-happens"} min-w-[8%] rounded-full bg-[linear-gradient(90deg,#fb923c,#fdba74)]`}
+              className={`${getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal") ? '' : isDue ? "prediction-tug-frozen" : "prediction-tug-happens"} min-w-[8%] rounded-full bg-[linear-gradient(90deg,#38bdf8,#7dd3fc)]`}
               style={{
                 flexGrow: totalVotes ? happensCount : 1,
                 minWidth: isDue && totalVotes > 0 && happensCount === 0 ? 0 : "8%",
@@ -2363,50 +1989,51 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
               }}
             />
             <div
-              className={`${deal.id === 'local-deal-card-preview' ? '' : isDue ? "prediction-tug-frozen" : "prediction-tug-wont"} min-w-[8%] rounded-full bg-[linear-gradient(90deg,#c2410c,#f97316)]`}
+              className={`${getCinematicTextPreviewKind(deal.id, deal.photoUrl, "deal") ? '' : isDue ? "prediction-tug-frozen" : "prediction-tug-wont"} min-w-[8%] rounded-full bg-[linear-gradient(90deg,#bae6fd,#e0f2fe)]`}
               style={{
                 flexGrow: totalVotes ? wontCount : 1,
                 minWidth: isDue && totalVotes > 0 && wontCount === 0 ? 0 : "8%",
                 display: isDue && totalVotes > 0 && wontCount === 0 ? "none" : undefined,
                 opacity: isResolved
                   ? deal.result === "lost" ? 1 : deal.result === "progress" ? 0.72 : 0.46
-                  : totalVotes ? 1 : 0.42,
+                  : totalVotes ? 1 : 0.8,
               }}
             />
           </div>
           </div>
           <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.1em]">
-            <span className="text-[#fdba74]">
-              {isResolved ? `${happensPct}% would happen` : `${isDue ? "Predicted yes" : "Will happen"} ${happensPct}%`}
+            <span className="text-[#7dd3fc]">
+              {happensPct}%
             </span>
-            <span className="text-[#fb923c]">
-              {isResolved ? `${wontPct}% wouldn't happen` : `${isDue ? "Predicted no" : "Won't happen"} ${wontPct}%`}
+            <span className="text-[#e0f2fe]">
+              {wontPct}%
             </span>
           </div>
           </>}
         </div>
 
         {!shouldDelayResultReveal || resultRevealReady ? <VoterRail
+          openRequestKey={voterOpenRequestKey}
           voters={voters}
           total={totalVotes}
-          votes={deal.votes}
+          votes={preview.votes}
           options={{
             happens: isDue ? "Predicted yes" : "Will happen",
             wont: isDue ? "Predicted no" : "Won't happen",
           }}
           viewerVote={userVote}
           resultsAvailable={isHappenedAlready}
-          colors={{ primary: "#fdba74", secondary: "#fda4af" }}
+          colors={{ primary: "#38bdf8", secondary: "#bae6fd" }}
         /> : null}
         <div className="mt-0">
           {shouldDelayResultReveal && !resultRevealReady ? null : deal.result ? (
-            <div className="prediction-verdict-card flex min-h-14 items-center gap-2.5 rounded-[18px] border border-[#fdba74]/30 bg-[linear-gradient(135deg,rgba(249,115,22,0.16),rgba(253,186,116,0.06)),rgba(8,8,8,0.7)] px-3.5 py-2.5 text-[#fed7aa] shadow-[0_12px_30px_rgba(249,115,22,0.12),inset_0_1px_0_rgba(255,255,255,0.08)]">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[#fdba74]/30 bg-[#f97316]/16 text-[#fdba74]">
+            <div className="prediction-verdict-card flex min-h-14 items-center gap-2.5 rounded-[18px] border border-[#7dd3fc]/30 bg-[linear-gradient(135deg,rgba(56,189,248,0.16),rgba(125,211,252,0.06)),rgba(8,8,8,0.7)] px-3.5 py-2.5 text-[#bae6fd] shadow-[0_12px_30px_rgba(56,189,248,0.12),inset_0_1px_0_rgba(255,255,255,0.08)]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[#7dd3fc]/30 bg-[#0284c7]/16 text-[#7dd3fc]">
                 {deal.result === "won" ? <Check size={17} /> : deal.result === "lost" ? <X size={17} /> : <Handshake size={17} />}
               </div>
               <p className="m-0 min-w-0 flex-1 truncate text-[13px] font-black leading-tight">
                 <span className="uppercase tracking-[0.06em]">{resultCopy[deal.result].label}</span>
-                <span className="mx-1.5 text-[#fdba74]/60">—</span>
+                <span className="mx-1.5 text-[#7dd3fc]/60">—</span>
                 {deal.result === "won"
                   ? deal.winOutcome
                   : deal.result === "lost"
@@ -2419,7 +2046,7 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
               <button
                 type="button"
                 onClick={() => resolveDeal(deal.id, "won")}
-                className="prediction-pressable min-h-14 rounded-[20px] border border-[#f97316]/30 bg-[#f97316]/12 px-3 text-[12px] font-black text-[#fdba74]"
+                className="prediction-pressable min-h-14 rounded-[20px] border border-[#0284c7]/30 bg-[#0284c7]/12 px-3 text-[12px] font-black text-[#7dd3fc]"
               >
                 IT HAPPENED
               </button>
@@ -2432,38 +2059,33 @@ export function DealCard({ deal, isHappenedAlready = false }: { deal: DealPost; 
               </button>
             </div>
           ) : isDue ? (
-            <div className="flex min-h-14 items-center justify-center rounded-[20px] border border-[#f97316]/14 bg-[#f97316]/[0.045] px-4 text-center text-[11px] font-black uppercase tracking-[0.1em] text-[#fdba74]/55">
+            <div className="flex min-h-14 items-center justify-center rounded-[20px] border border-[#0284c7]/14 bg-[#0284c7]/[0.045] px-4 text-center text-[11px] font-black uppercase tracking-[0.1em] text-[#7dd3fc]/55">
               Waiting for {deal.creator.name}
               {deal.subject.type === "friend" ? ` or ${deal.subject.name}` : ""} to confirm the deal
             </div>
           ) : (
-            <VoteConfirmationGroup
+            <TextCardVoteControls
               selectedVote={userVote}
               onCommit={(vote) => handleVote(vote as PredictionVote)}
-              onUndo={() => participant && removeVoteDeal(deal.id, participant.id)}
+              onShowVoters={() => setVoterOpenRequestKey((current) => current + 1)}
+              onUndo={() => participant && (preview.isPreview ? preview.setPreviewVote(null) : removeVoteDeal(deal.id, participant.id))}
               options={[
                 {
                   value: "happens",
                   label: "WILL HAPPEN",
-                  baseClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/22 bg-[#4ade80]/9 text-[#86efac]",
-                  selectedClass: "prediction-emphasis-happens drama-action-btn drama-action-btn--positive border-[#4ade80]/35 bg-[linear-gradient(135deg,#4ade80,#22c55e)] text-[#061006]",
+                  baseClass: "drama-action-btn drama-action-btn--positive border-[#38bdf8]/22 bg-[#38bdf8]/9 text-[#bae6fd]",
+                  selectedClass: "drama-action-btn drama-action-btn--positive border-[#38bdf8]/50 bg-[linear-gradient(135deg,#38bdf8,#7dd3fc)] text-[#082f49]",
                 },
                 {
                   value: "wont",
                   label: "WON'T HAPPEN",
-                  baseClass: "prediction-emphasis-wont drama-action-btn drama-action-btn--negative border-[#fb7185]/22 bg-[#fb7185]/9 text-[#fda4af]",
-                  selectedClass: "prediction-emphasis-wont drama-action-btn drama-action-btn--negative border-[#fb7185]/40 bg-[linear-gradient(135deg,#fb7185,#f97316)] text-[#160605]",
+                  baseClass: "drama-action-btn drama-action-btn--negative border-[#e0f2fe]/40 bg-[#e0f2fe]/14 text-[#e0f2fe]",
+                  selectedClass: "drama-action-btn drama-action-btn--negative border-[#e0f2fe]/60 bg-[linear-gradient(135deg,#bae6fd,#e0f2fe)] text-[#082f49]",
                 },
               ]}
             />
           )}
 
-          {!deal.result && isFinalDay(deal.resolutionDate, now) && (
-            <div className="mt-3 flex items-center gap-2 rounded-full border border-[#fb7185]/18 bg-[#fb7185]/9 px-3 py-2 text-[11px] font-black uppercase tracking-[0.1em] text-[#fda4af]">
-              <CalendarClock size={13} />
-              Darren is watching the deadline.
-            </div>
-          )}
         </div>
       </div>
     </article>
@@ -2476,6 +2098,7 @@ export function PredictionFeedScreen({
   uploadRequest,
   focusId,
   onRefresh,
+  lifecycleSection = "upcoming",
   deadlineReviewOpen,
   onDeadlineReviewOpenChange,
   onDeadlineReviewCountChange,
@@ -2485,10 +2108,12 @@ export function PredictionFeedScreen({
   uploadRequest?: TextCardUploadRequest | null;
   focusId?: string;
   onRefresh?: () => Promise<void> | void;
+  lifecycleSection?: TextCardLifecycleSection;
   deadlineReviewOpen: boolean;
   onDeadlineReviewOpenChange: (open: boolean) => void;
   onDeadlineReviewCountChange: (count: number) => void;
 }) {
+  const showcaseMode = useShowcaseMode();
   const predictions = usePredictionStore((state) => state.predictions);
   const deals = useDealStore((state) => state.deals);
   const rumours = useDramaStore((state) => state.rumours);
@@ -2586,6 +2211,17 @@ export function PredictionFeedScreen({
       );
     }
 
+    if (kind === "deals") {
+      return sortFeedItemsByNewest(
+        deals.map((deal) => ({
+          type: "deal" as const,
+          id: deal.id,
+          createdAt: deal.createdAt,
+          deal,
+        })),
+      );
+    }
+
     if (kind === "promises") {
       return sortFeedItemsByNewest(
         promises.map((promise) => ({
@@ -2654,19 +2290,145 @@ export function PredictionFeedScreen({
   }, [customs, deals, externalItems, kind, predictions, promises, rumours]);
 
   const deadlineReviewItems = useMemo(
-    () => orderedItems.filter((item) => isDeadlineReviewItem(item, now)),
+    () => orderedItems
+      .filter((item) => isNeedsResultItem(item, now))
+      .sort((a, b) => lifecycleSortTime(a, "needs_result") - lifecycleSortTime(b, "needs_result")),
     [now, orderedItems],
   );
   const activeItems = useMemo(
     () => {
-      const items = orderedItems.filter((item) => !isDeadlineReviewItem(item, now));
+      const items = orderedItems.filter((item) =>
+        lifecycleSection === "completed"
+          ? isCompletedItem(item, now)
+          : lifecycleSection === "needs_result"
+            ? isNeedsResultItem(item, now)
+            : !isNeedsResultItem(item, now) && !isCompletedItem(item, now),
+      );
+      if (lifecycleSection === "completed") {
+        items.sort((a, b) => lifecycleSortTime(b, "completed") - lifecycleSortTime(a, "completed"));
+        if (showcaseMode) {
+          const createdAt = new Date(now - 7 * 86_400_000).toISOString();
+          const resolvedAt = new Date(now - 86_400_000).toISOString();
+          const mira = { id: "local-preview-mira", name: "Mira", avatar: "/images/friend-circle-previews/mira.webp" };
+          const arjun = { id: "local-preview-arjun", name: "Arjun", avatar: "/images/friend-circle-previews/arjun.webp" };
+          const ananya = { id: "local-preview-ananya", name: "Ananya", avatar: "/images/feed-avatars/riya.webp" };
+          const akash = { id: "local-preview-akash", name: "Akash", avatar: "/images/friend-circle-previews/rohan.webp" };
+          const previewVoters = { [arjun.id]: arjun, [ananya.id]: ananya, [akash.id]: akash };
+          const completedPreviews: PredictionFeedItem[] = [];
+          if (kind === "all" || kind === "predictions") {
+            const prediction: PredictionPost = {
+              id: "local-completed-prediction-preview", text: "Arjun will cancel the Goa plan at the last minute.", sourceRef: getPreviewCardSourceRef("local-completed-prediction-preview"),
+              subject: { type: "friend", id: arjun.id, name: arjun.name }, poster: mira,
+              createdAt, deadline: resolvedAt, resolvedAt, verdict: "happened",
+              votes: { [ananya.id]: "wont", [akash.id]: "wont", [arjun.id]: "happens" }, voters: previewVoters,
+            };
+            completedPreviews.push({ type: "prediction", id: prediction.id, createdAt, prediction });
+            const missed: PredictionPost = { ...prediction, id: "local-completed-prediction-missed-preview", text: groupChatPlayCards.prediction.statement, sourceRef: getPreviewCardSourceRef("local-completed-prediction-missed-preview"), verdict: "didnt" };
+            completedPreviews.push({ type: "prediction", id: missed.id, createdAt, prediction: missed });
+          }
+          if (kind === "all" || kind === "deals") {
+            const deal: DealPost = {
+              id: "local-completed-deal-preview", scope: "friend", sourceRef: getPreviewCardSourceRef("local-completed-deal-preview"), subject: { type: "friend", id: arjun.id, name: arjun.name },
+              event: "Arjun makes it to the gym before 7 AM.", winOutcome: "I buy him breakfast.", loseOutcome: "He buys the crew coffee.",
+              creator: { id: "local-preview-riya", name: "Riya", avatar: "/images/feed-avatars/riya.webp" },
+              createdAt, resolutionDate: resolvedAt, resolvedAt, result: "won",
+              votes: { [ananya.id]: "wont", [akash.id]: "wont", [arjun.id]: "happens" }, voters: previewVoters,
+            };
+            completedPreviews.push({ type: "deal", id: deal.id, createdAt, deal });
+            const lost: DealPost = { ...deal, id: "local-completed-deal-lost-preview", sourceRef: getPreviewCardSourceRef("local-completed-deal-lost-preview"), event: groupChatPlayCards.deal.event, winOutcome: groupChatPlayCards.deal.winOutcome, loseOutcome: groupChatPlayCards.deal.loseOutcome, result: "lost" };
+            completedPreviews.push({ type: "deal", id: lost.id, createdAt, deal: lost });
+          }
+          if (kind === "all" || kind === "rumours") {
+            const rumour: RumourPost = {
+              id: "local-completed-rumour-preview", statement: "Someone in our group has a secret crush.", sourceRef: getPreviewCardSourceRef("local-completed-rumour-preview"),
+              sourceLabel: "Heard in the group chat", heatLabel: "Whispers", poster: { id: "local-preview-isha", name: "Isha", avatar: "/images/feed-avatars/isha.webp" },
+              createdAt, deadline: resolvedAt, status: "confirmed",
+              votes: { [ananya.id]: "cap", [akash.id]: "cap", [arjun.id]: "believe" }, voters: previewVoters,
+            };
+            completedPreviews.push({ type: "rumour", id: rumour.id, createdAt, rumour });
+            const falseRumour: RumourPost = { ...rumour, id: "local-completed-rumour-false-preview", statement: "Arjun has a secret crush on someone in our group.", sourceRef: getPreviewCardSourceRef("local-completed-rumour-false-preview"), status: "false" };
+            completedPreviews.push({ type: "rumour", id: falseRumour.id, createdAt, rumour: falseRumour });
+          }
+          if (kind === "all" || kind === "custom") {
+            const custom: CustomPost = {
+              id: "local-completed-custom-preview", statement: "One free weekend. Beach or mountains?",
+              creator: { id: "local-preview-priya", name: "Priya", avatar: "/images/feed-avatars/priya.webp" },
+              choiceOneText: "Beach", choiceTwoText: "Mountains", toneLabel: "Settle the group chat", scope: "friends",
+              createdAt, closesAt: resolvedAt, closedAt: resolvedAt,
+              votes: { [ananya.id]: "choiceTwo", [akash.id]: "choiceTwo", [arjun.id]: "choiceOne" }, voters: previewVoters,
+            };
+            completedPreviews.push({ type: "custom", id: custom.id, createdAt, custom });
+            const alternate: CustomPost = { ...custom, id: "local-completed-custom-movie-preview", statement: "Friday night. Karaoke or a movie?", choiceOneText: "Karaoke", choiceTwoText: "Movie", votes: { [ananya.id]: "choiceTwo", [akash.id]: "choiceTwo", [arjun.id]: "choiceOne" } };
+            completedPreviews.push({ type: "custom", id: alternate.id, createdAt, custom: alternate });
+          }
+          items.unshift(...completedPreviews);
+        }
+        if (showcaseMode && (kind === "all" || kind === "promises")) {
+          const createdAt = new Date(now - 7 * 86_400_000).toISOString();
+          const preview: PromisePost = {
+            id: "local-completed-promise-preview",
+            sourceRef: getPreviewCardSourceRef("local-completed-promise-preview"),
+            promise: "I will finally book our Goa tickets.",
+            audience: "crew", targetLabel: "the crew",
+            dueAt: new Date(now - 86_400_000).toISOString(), createdAt,
+            maker: { id: "local-preview-mira", name: "Mira", avatar: "/images/friend-circle-previews/mira.webp" },
+            votes: { "local-preview-ananya": "break", "local-preview-akash": "break", "local-preview-arjun": "keep" },
+            voters: {
+              "local-preview-ananya": { id: "local-preview-ananya", name: "Ananya", avatar: "/images/feed-avatars/riya.webp" },
+              "local-preview-akash": { id: "local-preview-akash", name: "Akash", avatar: "/images/friend-circle-previews/arjun.webp" },
+              "local-preview-arjun": { id: "local-preview-arjun", name: "Arjun", avatar: "/images/friend-circle-previews/arjun.webp" },
+            }, status: "kept",
+          };
+          const broken: PromisePost = { ...preview, id: "local-completed-promise-broken-preview", promise: "I will stop cancelling our Sunday plans.", sourceRef: undefined, status: "broken" };
+          items.unshift({ type: "promise", id: preview.id, createdAt, promise: preview }, { type: "promise", id: broken.id, createdAt, promise: broken });
+        }
+      }
       const previews: PredictionFeedItem[] = [];
-      if (process.env.NODE_ENV === 'development' && (kind === 'all' || kind === 'predictions')) {
+      if (showcaseMode && lifecycleSection === "upcoming") {
+        const createdAt = new Date(now).toISOString();
+        for (const sample of linkedPlaySamples) {
+          if (kind === "all" || kind === sample.filter) {
+            previews.push({
+              type: "external",
+              id: sample.id,
+              createdAt,
+              render: (isActive) => <LinkedPlayPreview sample={sample} active={isActive} />,
+            });
+          }
+        }
+      }
+      if (showcaseMode && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_ALL_PREVIEWS === 'true') && lifecycleSection === 'upcoming') {
         const createdAt = new Date(now).toISOString();
         const deadline = new Date(now + 86_400_000).toISOString();
-        const poster = { id: 'local-preview-mira', name: 'Mira · preview' };
+        if (kind === 'all' || kind === 'rumours') {
+          const rumour: RumourPost = {
+            id: 'local-rumour-card-preview', statement: 'Someone in our group has a secret crush.',
+            sourceRef: getPreviewCardSourceRef('local-rumour-card-preview'),
+            poster: { id: 'local-preview-isha', name: 'Isha · preview', avatar: '/images/feed-avatars/isha.webp' },
+            sourceLabel: 'Heard in the group chat', heatLabel: 'Whispers',
+            createdAt, deadline, status: 'open', votes: {}, voters: {}, comments: [],
+          };
+          previews.push({ type: 'rumour', id: rumour.id, createdAt, rumour });
+        }
+        if (kind === 'all' || kind === 'custom') {
+          const custom: CustomPost = {
+            id: 'local-custom-card-preview', statement: 'One free weekend. Beach or mountains?',
+            creator: { id: 'local-preview-priya', name: 'Priya · preview', avatar: '/images/feed-avatars/priya.webp' },
+            choiceOneText: 'Beach', choiceTwoText: 'Mountains', toneLabel: 'Settle the group chat',
+            scope: 'friends', createdAt, closesAt: deadline, votes: {}, voters: {},
+          };
+          previews.push({ type: 'custom', id: custom.id, createdAt, custom });
+          const emptyCustom = { ...custom, id: 'local-custom-empty-preview', statement: 'Friday night. Karaoke or a movie?', choiceOneText: 'Karaoke', choiceTwoText: 'Movie' };
+          previews.push({ type: 'custom', id: emptyCustom.id, createdAt, custom: emptyCustom });
+        }
+      }
+      if (showcaseMode && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_ALL_PREVIEWS === 'true') && lifecycleSection === "upcoming" && (kind === 'all' || kind === 'predictions')) {
+        const createdAt = new Date(now).toISOString();
+        const deadline = new Date(now + 86_400_000).toISOString();
+        const poster = { id: 'local-preview-mira', name: 'Mira · preview', avatar: '/images/friend-circle-previews/mira.webp' };
         const prediction: PredictionPost = {
           id: 'local-prediction-card-preview', text: 'Arjun will cancel the Goa plan at the last minute.',
+          sourceRef: getPreviewCardSourceRef('local-prediction-card-preview'),
           subject: { type: 'friend', id: 'local-preview-arjun', name: 'Arjun' },
           deadline, createdAt, poster, votes: {}, voters: {},
         };
@@ -2682,24 +2444,60 @@ export function PredictionFeedScreen({
           { type: 'deal', id: deal.id, createdAt, deal },
         );
       }
+      if (showcaseMode && lifecycleSection === 'upcoming') {
+        const createdAt = new Date(now).toISOString();
+        const deadline = new Date(now + 86_400_000).toISOString();
+        if (kind === 'all' || kind === 'predictions') {
+          const sample = groupChatPlayCards.prediction;
+          const prediction: PredictionPost = {
+            id: sample.playId, text: sample.statement,
+            sourceRef: getPreviewCardSourceRef(sample.playId),
+            subject: { type: 'friend', id: 'local-preview-arjun', name: 'Arjun' },
+            deadline, createdAt,
+            poster: { id: 'local-preview-maya', name: 'Maya', avatar: '/images/feed-avatars/maya.webp' },
+            votes: {}, voters: {},
+          };
+          previews.push({ type: 'prediction', id: prediction.id, createdAt, prediction });
+        }
+        if (kind === 'all' || kind === 'deals') {
+          const sample = groupChatPlayCards.deal;
+          const deal: DealPost = {
+            id: sample.playId, scope: 'friend',
+            subject: { type: 'friend', id: 'local-preview-arjun', name: 'Arjun' },
+            event: sample.event, winOutcome: sample.winOutcome, loseOutcome: sample.loseOutcome,
+            resolutionDate: deadline, createdAt,
+            creator: { id: 'local-preview-riya', name: 'Riya', avatar: '/images/feed-avatars/riya.webp' },
+            sourceRef: getPreviewCardSourceRef(sample.playId), votes: {}, voters: {},
+          };
+          previews.push({ type: 'deal', id: deal.id, createdAt, deal });
+        }
+      }
+      const chatPlayIds = new Set<string>([groupChatPlayCards.prediction.playId, groupChatPlayCards.deal.playId]);
+      const chatPreviews = previews.filter((item) => chatPlayIds.has(item.id));
+      const otherPreviews = previews.filter((item) => !chatPlayIds.has(item.id));
       // TEMPORARY visual preview: frontend only, development only, no store writes.
-      if (process.env.NODE_ENV === 'development' && (kind === 'all' || kind === 'promises')) {
+      if (showcaseMode && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_ALL_PREVIEWS === 'true') && lifecycleSection === "upcoming" && (kind === 'all' || kind === 'promises')) {
         const preview: PromisePost = {
           id: 'local-promise-tug-preview',
+          sourceRef: getPreviewCardSourceRef('local-promise-tug-preview'),
           promise: 'I will finally book our Goa tickets.',
           audience: 'crew', targetLabel: 'the crew',
           dueAt: new Date(now + 86_400_000).toISOString(),
           createdAt: new Date(now).toISOString(),
-          maker: { id: 'local-preview-mira', name: 'Mira · preview' },
+          maker: { id: 'local-preview-mira', name: 'Mira · preview', avatar: '/images/friend-circle-previews/mira.webp' },
           votes: {}, voters: {}, status: 'open',
         };
-        return [{ type: 'promise' as const, id: preview.id, createdAt: preview.createdAt, promise: preview }, ...previews, ...items];
+        return [...chatPreviews, { type: 'promise' as const, id: preview.id, createdAt: preview.createdAt, promise: preview }, ...otherPreviews, ...items];
       }
-      return [...previews, ...items];
+      return [...chatPreviews, ...otherPreviews, ...items];
     },
-    [kind, now, orderedItems],
+    [kind, lifecycleSection, now, orderedItems, showcaseMode],
   );
-  const selectedItems = focusId ? orderedItems.filter(item => item.id === focusId) : deadlineReviewOpen ? deadlineReviewItems : activeItems;
+  const selectedItems = focusId
+    ? [...activeItems, ...orderedItems].filter((item, index, all) => item.id === focusId && all.findIndex((candidate) => candidate.id === item.id) === index)
+    : lifecycleSection === "needs_result" || deadlineReviewOpen
+      ? deadlineReviewItems
+      : activeItems;
 
   useEffect(() => {
     setShowDeadlineIntro(
@@ -2717,12 +2515,13 @@ export function PredictionFeedScreen({
 
   useEffect(() => {
     onDeadlineReviewCountChange(deadlineReviewItems.length);
-    if (deadlineReviewItems.length === 0 && deadlineReviewOpen) {
+    if (deadlineReviewItems.length === 0 && deadlineReviewOpen && !focusId) {
       onDeadlineReviewOpenChange(false);
     }
   }, [
     deadlineReviewItems.length,
     deadlineReviewOpen,
+    focusId,
     onDeadlineReviewCountChange,
     onDeadlineReviewOpenChange,
   ]);
@@ -2732,10 +2531,17 @@ export function PredictionFeedScreen({
     if (!reel) return;
     setCurrentFeedIndex(0);
     reel.scrollTo({ top: 0, behavior: "auto" });
-  }, [deadlineReviewOpen]);
+  }, [deadlineReviewOpen, lifecycleSection]);
 
   const displayItems = useMemo(() => {
-    if (!visibleUploadRequest || uploadDone || deadlineReviewOpen) return selectedItems;
+    if (
+      !visibleUploadRequest ||
+      uploadDone ||
+      deadlineReviewOpen ||
+      lifecycleSection !== "upcoming"
+    ) {
+      return selectedItems;
+    }
 
     const isRecentUploadCandidate = (item: PredictionFeedItem) =>
       Math.abs(new Date(item.createdAt).getTime() - visibleUploadRequest.nonce) <
@@ -2751,7 +2557,7 @@ export function PredictionFeedScreen({
 
     if (pendingIndex < 0) return selectedItems;
     return selectedItems.filter((_, index) => index !== pendingIndex);
-  }, [deadlineReviewOpen, selectedItems, uploadDone, visibleUploadRequest]);
+  }, [deadlineReviewOpen, lifecycleSection, selectedItems, uploadDone, visibleUploadRequest]);
 
   useEffect(() => {
     if (!uploadRequest) return;
@@ -2798,8 +2604,12 @@ export function PredictionFeedScreen({
 
     const updateCurrentIndex = () => {
       scrollFrameRef.current = null;
-      const nextIndex = Math.round(
-        reel.scrollTop / Math.max(1, reel.clientHeight),
+      const nextIndex = Math.max(
+        0,
+        Math.min(
+          displayItems.length - 1,
+          Math.round(reel.scrollTop / Math.max(1, reel.clientHeight)),
+        ),
       );
       setCurrentFeedIndex((current) =>
         current === nextIndex ? current : nextIndex,
@@ -2836,10 +2646,8 @@ export function PredictionFeedScreen({
       scrollFrameRef.current = window.requestAnimationFrame(updateCurrentIndex);
     };
 
-    reel.addEventListener("touchstart", pauseCardMotion, { passive: true });
     reel.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
-      reel.removeEventListener("touchstart", pauseCardMotion);
       reel.removeEventListener("scroll", handleScroll);
       if (scrollFrameRef.current !== null) {
         window.cancelAnimationFrame(scrollFrameRef.current);
@@ -2860,7 +2668,12 @@ export function PredictionFeedScreen({
           title: "No drama yet",
           body: "Predictions, deals, rumours, promises, and custom cards will appear here together.",
         }
-      : kind === "rumours"
+      : kind === "deals"
+        ? {
+            title: "No deals yet",
+            body: "Make a wager and let the Circle keep score.",
+          }
+        : kind === "rumours"
         ? {
             title: "No rumours yet",
             body: "Start a mystery and let the room decide if they buy it.",
@@ -2881,6 +2694,11 @@ export function PredictionFeedScreen({
               };
 
   const handlePullStart = (event: TouchEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button, [role=button], input, textarea")) {
+      pullStartYRef.current = null;
+      pullStartXRef.current = null;
+      return;
+    }
     const touch = event.touches[0];
     if (!touch) return;
     pullStartYRef.current = touch.clientY;
@@ -2901,11 +2719,8 @@ export function PredictionFeedScreen({
     const deltaX = touch.clientX - startX;
     if (Math.abs(deltaX) > Math.abs(deltaY)) return;
 
-    const maxScrollTop = Math.max(0, reel.scrollHeight - reel.clientHeight);
     const atTop = reel.scrollTop <= 2 && deltaY > 0;
-    const atBottom = reel.scrollTop >= maxScrollTop - 2 && deltaY < 0;
-    const nextProgress =
-      atTop || atBottom ? Math.min(1, Math.abs(deltaY) / 76) : 0;
+    const nextProgress = atTop ? Math.min(1, deltaY / 76) : 0;
     pullProgressRef.current = nextProgress;
     setRefreshPullProgress(nextProgress);
   };
@@ -2964,12 +2779,57 @@ export function PredictionFeedScreen({
           transform: translate3d(0,0,0);
           backface-visibility: hidden;
         }
+        .prediction-feed-card-shell .drama-card {
+          height: 100%;
+          max-height: 100%;
+          align-self: flex-start;
+        }
         .prediction-card-content {
           touch-action: pan-y;
         }
+        .drama-card .prediction-pressable {
+          min-height: 58px;
+          height: auto;
+          padding: 12px 10px;
+          font-size: 15px;
+          font-weight: 800;
+          line-height: 1.25;
+          letter-spacing: 0;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          text-wrap: balance;
+        }
+        .drama-card .prediction-pressable[aria-pressed="false"] {
+          background-color: color-mix(in srgb, currentColor 14%, #0b0e0c);
+          border-color: color-mix(in srgb, currentColor 42%, transparent);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 5px 14px rgba(0,0,0,0.18);
+        }
+        .drama-card .prediction-pressable:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 3px;
+        }
+        .drama-card .promise-tug-rope {
+          height: 22px;
+        }
         .prediction-card-content,
         .drama-card-inner {
-          gap: 1rem;
+          gap: 0.75rem;
+          padding-bottom: 12px;
+        }
+        .play-card-vote-summary {
+          transform: translate3d(0, -24px, 0);
+        }
+        .drama-card:has(.text-card-photo) .play-card-vote-summary {
+          transform: translate3d(0, -6px, 0);
+        }
+        .drama-card--custom .play-card-vote-summary {
+          transform: translate3d(0, -40px, 0);
+        }
+        .drama-card--custom:has(.text-card-photo) .play-card-vote-summary {
+          transform: translate3d(0, -6px, 0);
+        }
+        .drama-card--custom .text-card-declaration {
+          transform: translate3d(0, -12px, 0);
         }
         .prediction-card-content > *,
         .drama-card-inner > * {
@@ -2978,7 +2838,22 @@ export function PredictionFeedScreen({
         }
         .prediction-card-content > .voter-rail,
         .drama-card-inner > .voter-rail {
-          margin-top: auto !important;
+          margin-top: 0 !important;
+        }
+        .prediction-card-content > .text-card-declaration,
+        .drama-card-inner > .text-card-declaration {
+          flex: 1 0 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          min-height: 0;
+          padding-bottom: var(--declaration-panel-gap, 14px);
+        }
+        @media (max-height: 740px) {
+          .prediction-card-content > .text-card-declaration,
+          .drama-card-inner > .text-card-declaration {
+            min-height: 0;
+          }
         }
         .drama-card:not(.drama-card--prediction):not(.drama-card--deal) .drama-card-header {
           padding: 0.875rem;
@@ -2993,9 +2868,17 @@ export function PredictionFeedScreen({
         }
         .drama-card-inner {
           overflow-x: hidden;
-          overflow: hidden;
+          overflow-y: hidden;
           overscroll-behavior: auto;
           touch-action: pan-y;
+        }
+        .drama-card--deal .drama-card-inner {
+          overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+        }
+        .drama-card--deal .drama-card-inner::-webkit-scrollbar {
+          display: none;
         }
         .drama-card {
           touch-action: pan-y;
@@ -3011,6 +2894,21 @@ export function PredictionFeedScreen({
         }
         .drama-card-inner > * {
           flex-shrink: 0;
+        }
+        .drama-card-inner > .text-card-photo {
+          flex-shrink: 1;
+        }
+        .drama-card--deal .drama-card-inner > .text-card-declaration {
+          flex: 1 0 auto;
+          overflow: visible;
+          justify-content: safe center;
+        }
+        .drama-card--deal .drama-stats-panel {
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          box-shadow: none;
         }
         .pop-prediction-card {
           transform: translate3d(0,0,0);
@@ -3265,10 +3163,6 @@ export function PredictionFeedScreen({
           100% { transform: scaleX(1); opacity: 1; }
         }
         .prediction-reel-is-scrolling .prediction-pressable,
-        .prediction-reel-is-scrolling .prediction-emphasis-happens,
-        .prediction-reel-is-scrolling .prediction-emphasis-wont,
-        .prediction-reel-is-scrolling .prediction-emphasis-happens::after,
-        .prediction-reel-is-scrolling .prediction-emphasis-wont::after,
         .prediction-reel-is-scrolling .prediction-verdict-icon,
         .prediction-reel-is-scrolling .prediction-verdict-winner {
           animation: none !important;
@@ -3291,6 +3185,8 @@ export function PredictionFeedScreen({
         .prediction-reel-is-scrolling .deal-outcome-tile,
         .prediction-reel-is-scrolling .deal-watch-label,
         .prediction-reel-is-scrolling .voter-rail > span,
+        .prediction-reel-is-scrolling .text-card-declaration > span[aria-hidden="true"],
+        .prediction-reel-is-scrolling .text-card-declaration > p:first-of-type,
         .prediction-reel-is-scrolling .drama-card--rumour .drama-statement-panel::after,
         .prediction-reel-is-scrolling .drama-card--promise .drama-statement-panel::after {
           animation: none !important;
@@ -3299,10 +3195,6 @@ export function PredictionFeedScreen({
         .prediction-reel-is-scrolling .prediction-emphasis-happens,
         .prediction-reel-is-scrolling .prediction-emphasis-wont {
           box-shadow: none !important;
-        }
-        .prediction-reel-is-scrolling .prediction-emphasis-happens::after,
-        .prediction-reel-is-scrolling .prediction-emphasis-wont::after {
-          opacity: 0 !important;
         }
         .prediction-verdict-card::after {
           content: "";
@@ -3344,17 +3236,6 @@ export function PredictionFeedScreen({
           touch-action: manipulation;
           -webkit-tap-highlight-color: transparent;
         }
-        .prediction-pressable::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          z-index: 0;
-          border-radius: inherit;
-          opacity: 0;
-          transform: translate3d(0,0,0) scale(0.96);
-          pointer-events: none;
-          will-change: opacity, transform;
-        }
         .prediction-pressable:active {
           transform: translate3d(0,1px,0) scale(0.965);
           transition-duration: 80ms;
@@ -3364,62 +3245,22 @@ export function PredictionFeedScreen({
             0 10px 26px rgba(74,222,128,0.06),
             inset 0 1px 0 rgba(255,255,255,0.08),
             inset 0 0 0 1px rgba(134,239,172,0.08);
-          animation: predictionPulseHappens 7.5s ease-in-out infinite;
-        }
-        .prediction-emphasis-happens::after {
-          background:
-            radial-gradient(ellipse at 50% 0%, rgba(187,247,208,0.2), transparent 58%),
-            linear-gradient(105deg, transparent 18%, rgba(134,239,172,0.12) 50%, transparent 82%);
-          animation: predictionGlowHappens 7.5s cubic-bezier(0.45,0,0.2,1) infinite;
         }
         .prediction-emphasis-wont {
           box-shadow:
             0 10px 26px rgba(251,113,133,0.045),
             inset 0 1px 0 rgba(255,255,255,0.08),
             inset 0 0 0 1px rgba(253,164,175,0.07);
-          animation: predictionPulseWont 7.5s ease-in-out infinite;
         }
-        .prediction-emphasis-wont::after {
-          background:
-            radial-gradient(ellipse at 50% 0%, rgba(253,164,175,0.17), transparent 58%),
-            linear-gradient(105deg, transparent 18%, rgba(251,113,133,0.1) 50%, transparent 82%);
-          animation: predictionGlowWont 7.5s cubic-bezier(0.45,0,0.2,1) infinite;
+        .prediction-feed-page--active .text-card-declaration > span[aria-hidden="true"] {
+          animation: playDeclarationSettle 210ms cubic-bezier(0.23,1,0.32,1) both;
         }
-        @keyframes predictionPulseHappens {
-          0%, 100% {
-            opacity: 0.9;
-          }
-          16% {
-            opacity: 1;
-          }
-          34% {
-            opacity: 0.96;
-          }
-          52% {
-            opacity: 0.9;
-          }
+        .prediction-feed-page--active .text-card-declaration > p:first-of-type {
+          animation: playDeclarationSettle 260ms cubic-bezier(0.23,1,0.32,1) 35ms both;
         }
-        @keyframes predictionGlowHappens {
-          0%, 100% { opacity: 0; transform: translate3d(0,0,0) scale(0.96); }
-          16% { opacity: 0.42; transform: translate3d(0,0,0) scale(1); }
-          34% { opacity: 0.12; transform: translate3d(0,0,0) scale(1.01); }
-          52% { opacity: 0; transform: translate3d(0,0,0) scale(0.98); }
-        }
-        @keyframes predictionPulseWont {
-          0%, 52%, 100% {
-            opacity: 0.88;
-          }
-          72% {
-            opacity: 1;
-          }
-          88% {
-            opacity: 0.94;
-          }
-        }
-        @keyframes predictionGlowWont {
-          0%, 52%, 100% { opacity: 0; transform: translate3d(0,0,0) scale(0.96); }
-          72% { opacity: 0.38; transform: translate3d(0,0,0) scale(1); }
-          88% { opacity: 0.1; transform: translate3d(0,0,0) scale(1.01); }
+        @keyframes playDeclarationSettle {
+          from { opacity: 0.86; transform: translate3d(0,5px,0); }
+          to { opacity: 1; transform: translate3d(0,0,0); }
         }
         @media (prefers-reduced-motion: reduce) {
           .pop-prediction-card,
@@ -3445,8 +3286,8 @@ export function PredictionFeedScreen({
           .drama-card--promise .drama-statement-panel::after,
           .voter-first-pop,
           .prediction-pressable[data-vote-removed="true"],
-          .prediction-emphasis-happens,
-          .prediction-emphasis-wont,
+          .prediction-feed-page--active .text-card-declaration > span[aria-hidden="true"],
+          .prediction-feed-page--active .text-card-declaration > p:first-of-type,
           .prediction-verdict-icon,
           .prediction-verdict-winner {
             animation: none !important;
@@ -3512,42 +3353,121 @@ export function PredictionFeedScreen({
         </div>
       ) : null}
       {displayItems.length > 0 ? (
-        displayItems.map((item, index) => (
+        <>
+        {displayItems.map((item, index) => (
           <section
             key={`${item.type}-${item.id}`}
-            className={`prediction-feed-page flex h-full min-h-full snap-start snap-always items-center justify-center px-0.5 pb-2 pt-3 ${
+            data-play-card-id={item.id}
+            className={`prediction-feed-page flex h-full min-h-full snap-start snap-always items-center justify-center px-0.5 pb-1 pt-1 ${
               index === currentFeedIndex ? "prediction-feed-page--active" : ""
             }`}
           >
-            <div className="prediction-feed-card-shell flex h-[calc(100%-12px)] max-h-[820px] min-h-[min(620px,calc(100%-12px))] w-full max-w-[720px] items-center justify-center">
-              {item.type === "external" ? (
+            <div className="prediction-feed-card-shell relative flex h-[calc(100%-4px)] max-h-[820px] min-h-[min(620px,calc(100%-4px))] w-full max-w-[720px] items-center justify-center">
+              {lifecycleSection === "completed" && item.type !== "external" ? (
+                <PreviewTextCardFlip
+                  front={(flip) => <CompletedPlayCard item={item} onFlip={flip} />}
+                  showFlipTrigger={false}
+                  author={item.type === "prediction" ? item.prediction.poster : item.type === "deal" ? item.deal.creator : item.type === "rumour" ? item.rumour.poster : item.type === "promise" ? item.promise.maker : item.custom.creator}
+                  category={item.type === "prediction" ? "Prediction" : item.type === "deal" ? "Deal" : item.type === "rumour" ? "Rumour" : item.type === "promise" ? "Promise" : "Custom"}
+                  accent={item.type === "prediction" ? "#8be7a5" : item.type === "deal" ? "#85d6f5" : item.type === "rumour" ? "#ff9fac" : item.type === "promise" ? "#d1a6ff" : "#f3d783"}
+                  statement={item.type === "prediction" ? item.prediction.text : item.type === "deal" ? item.deal.event : item.type === "rumour" ? item.rumour.statement : item.type === "promise" ? item.promise.promise : item.custom.statement}
+                  cardId={item.id}
+                  sourceKind={item.id === "local-completed-promise-preview" ? "post" : undefined}
+                  sourceCaption={item.id === "local-completed-promise-preview" ? "Same crew. Goa next. Who is finally booking the tickets?" : undefined}
+                  photoUrl={item.type === "prediction" ? item.prediction.photoUrl : item.type === "deal" ? item.deal.photoUrl : item.type === "rumour" ? item.rumour.photoUrl : item.type === "promise" ? item.promise.photoUrl : item.custom.photoUrl}
+                  sourceRef={item.type === "prediction" ? item.prediction.sourceRef : item.type === "deal" ? item.deal.sourceRef : item.type === "rumour" ? item.rumour.sourceRef : item.type === "promise" ? item.promise.sourceRef : item.custom.sourceRef}
+                  createdAt={item.createdAt}
+                  comments={(item.type === "prediction" ? item.prediction.comments : item.type === "deal" ? item.deal.comments : item.type === "rumour" ? item.rumour.comments : item.type === "promise" ? item.promise.comments : item.custom.comments || [])?.map((comment) => ({ id: comment.id, text: comment.text, author: comment.commenter }))}
+                  voters={Object.values(item.type === "prediction" ? item.prediction.voters : item.type === "deal" ? item.deal.voters : item.type === "rumour" ? item.rumour.voters : item.type === "promise" ? item.promise.voters : item.custom.voters)}
+                  votes={item.type === "prediction" ? item.prediction.votes : item.type === "deal" ? item.deal.votes : item.type === "rumour" ? item.rumour.votes : item.type === "promise" ? item.promise.votes : item.custom.votes}
+                />
+              ) : item.type === "external" ? (
                 item.render(index === currentFeedIndex, false)
               ) : item.type === "prediction" ? (
-                item.id === 'local-prediction-card-preview' ? (
-                  <div className="h-full pointer-events-none" inert>
-                    <PredictionCard prediction={item.prediction} isHappenedAlready={false} />
+                (item.id === 'local-prediction-card-preview' || item.id === groupChatPlayCards.prediction.playId) ? (
+                  <div className="h-full w-full">
+                    <PreviewTextCardFlip
+                      front={<PredictionCard prediction={item.prediction} isHappenedAlready={false} />}
+                      author={item.prediction.poster}
+                      category="Prediction"
+                      accent="#4ade80"
+                      statement={item.prediction.text}
+                      cardId={item.id}
+                      sourceRef={item.prediction.sourceRef}
+                      sourceKind={item.id === 'local-prediction-card-preview' ? 'story' : undefined}
+                      sourceCaption={getPreviewCardSource(item.id)?.body ?? 'Goa plan? I am definitely coming this time.'}
+                    />
                   </div>
-                ) : <PredictionCard prediction={item.prediction} isHappenedAlready={deadlineReviewOpen} />
+                ) : isPredictionPreview(item.id) ? (
+                  <div className="h-full w-full"><PreviewTextCardFlip front={<PredictionCard prediction={item.prediction} isHappenedAlready={false} />} author={item.prediction.poster} category="Prediction" accent="#4ade80" statement={item.prediction.text} cardId={item.id} sourceKind="story" sourceRef={item.prediction.sourceRef} /></div>
+                ) : <PreviewTextCardFlip
+                  front={<PredictionCard prediction={item.prediction} isHappenedAlready={lifecycleSection === "needs_result" || deadlineReviewOpen || isNeedsResultItem(item, now)} />}
+                  author={item.prediction.poster} category="Prediction" accent="#4ade80" statement={item.prediction.text} cardId={item.id}
+                  photoUrl={item.prediction.photoUrl} sourceRef={item.prediction.sourceRef} createdAt={item.prediction.createdAt}
+                  comments={(item.prediction.comments || []).map((comment) => ({ id: comment.id, text: comment.text, author: comment.commenter }))}
+                  voters={Object.values(item.prediction.voters)} votes={item.prediction.votes} voteValues={["happens", "wont"]}
+                  onPostComment={async (text) => { await apiFetch(`/api/drama/${encodeURIComponent(item.id)}/update`, { method: "POST", body: JSON.stringify({ action: "comment", text }) }); await loadDramaFeed(); }}
+                />
               ) : item.type === "deal" ? (
-                item.id === 'local-deal-card-preview' ? (
-                  <div className="h-full pointer-events-none" inert>
-                    <DealCard deal={item.deal} isHappenedAlready={false} />
+                isDealPreview(item.id) ? (
+                  <div className="h-full w-full">
+                    <PreviewTextCardFlip front={<DealCard deal={item.deal} isHappenedAlready={false} />} author={item.deal.creator} category="Deal" accent="#7dd3fc" statement={item.deal.event} cardId={item.id} sourceRef={item.deal.sourceRef} />
                   </div>
-                ) : <DealCard deal={item.deal} isHappenedAlready={deadlineReviewOpen} />
+                ) : <PreviewTextCardFlip
+                  front={<DealCard deal={item.deal} isHappenedAlready={lifecycleSection === "needs_result" || deadlineReviewOpen || isNeedsResultItem(item, now)} />}
+                  author={item.deal.creator} category="Deal" accent="#7dd3fc" statement={item.deal.event} cardId={item.id}
+                  photoUrl={item.deal.photoUrl} sourceRef={item.deal.sourceRef} createdAt={item.deal.createdAt}
+                  comments={(item.deal.comments || []).map((comment) => ({ id: comment.id, text: comment.text, author: comment.commenter }))}
+                  voters={Object.values(item.deal.voters)} votes={item.deal.votes} voteValues={["happens", "wont"]}
+                  onPostComment={async (text) => { await apiFetch(`/api/drama/${encodeURIComponent(item.id)}/update`, { method: "POST", body: JSON.stringify({ action: "comment", text }) }); await loadDramaFeed(); }}
+                />
               ) : item.type === "rumour" ? (
-                <RumourCard rumour={item.rumour} isHappenedAlready={deadlineReviewOpen} />
+                <div className="h-full w-full">{item.id.includes("preview") ? <PreviewTextCardFlip front={<RumourCard rumour={item.rumour} />} author={item.rumour.poster} category="Rumour" accent="#fb7185" statement={item.rumour.statement} cardId={item.id} /> : <PreviewTextCardFlip
+                  front={<RumourCard rumour={item.rumour} isHappenedAlready={lifecycleSection === "needs_result" || deadlineReviewOpen || isNeedsResultItem(item, now)} />}
+                  author={item.rumour.poster} category="Rumour" accent="#fb7185" statement={item.rumour.statement} cardId={item.id}
+                  photoUrl={item.rumour.photoUrl} sourceRef={item.rumour.sourceRef} createdAt={item.rumour.createdAt}
+                  comments={(item.rumour.comments || []).map((comment) => ({ id: comment.id, text: comment.text, author: comment.commenter }))}
+                  voters={Object.values(item.rumour.voters)} votes={item.rumour.votes} voteValues={["believe", "cap"]}
+                  onPostComment={async (text) => { await apiFetch(`/api/drama/${encodeURIComponent(item.id)}/update`, { method: "POST", body: JSON.stringify({ action: "comment", text }) }); await loadDramaFeed(); }}
+                />}</div>
               ) : item.type === "promise" ? (
                 item.id === 'local-promise-tug-preview' ? (
-                  <div className="h-full pointer-events-none" inert>
-                    <PromiseCard promise={item.promise} isHappenedAlready={false} />
+                  <div className="h-full w-full">
+                    <PreviewTextCardFlip
+                      front={<PromiseCard promise={item.promise} isHappenedAlready={false} />}
+                      author={item.promise.maker}
+                      category="Promise"
+                      accent="#c4b5fd"
+                      statement={item.promise.promise}
+                      cardId={item.id}
+                      sourceKind="post"
+                      sourceCaption={getPreviewCardSource(item.id)?.body ?? 'Same crew. Goa next. Who is finally booking the tickets?'}
+                    />
                   </div>
-                ) : <PromiseCard promise={item.promise} isHappenedAlready={deadlineReviewOpen} />
+                ) : <PreviewTextCardFlip
+                  front={<PromiseCard promise={item.promise} isHappenedAlready={lifecycleSection === "needs_result" || deadlineReviewOpen || isNeedsResultItem(item, now)} />}
+                  author={item.promise.maker} category="Promise" accent="#c4b5fd" statement={item.promise.promise} cardId={item.id}
+                  photoUrl={item.promise.photoUrl} sourceRef={item.promise.sourceRef} createdAt={item.promise.createdAt}
+                  comments={(item.promise.comments || []).map((comment) => ({ id: comment.id, text: comment.text, author: comment.commenter }))}
+                  voters={Object.values(item.promise.voters)} votes={item.promise.votes} voteValues={["keep", "break"]}
+                  onPostComment={async (text) => { await apiFetch(`/api/drama/${encodeURIComponent(item.id)}/update`, { method: "POST", body: JSON.stringify({ action: "comment", text }) }); await loadDramaFeed(); }}
+                />
               ) : (
-                <CustomCard custom={item.custom} />
+                <div className="h-full w-full">{item.id.includes("preview") ? <PreviewTextCardFlip front={<CustomCard custom={item.custom} />} author={item.custom.creator} category="Custom" accent="#facc15" statement={item.custom.statement} cardId={item.id} /> : <PreviewTextCardFlip
+                  front={<CustomCard custom={item.custom} />}
+                  author={item.custom.creator} category="Custom" accent="#facc15" statement={item.custom.statement} cardId={item.id}
+                  photoUrl={item.custom.photoUrl} sourceRef={item.custom.sourceRef} createdAt={item.custom.createdAt}
+                  comments={(item.custom.comments || []).map((comment) => ({ id: comment.id, text: comment.text, author: comment.commenter }))}
+                  voters={Object.values(item.custom.voters)} votes={item.custom.votes} voteValues={["choiceOne", "choiceTwo"]}
+                  voteLabelsOverride={[item.custom.choiceOneText, item.custom.choiceTwoText]}
+                  onPostComment={async (text) => { await apiFetch(`/api/drama/${encodeURIComponent(item.id)}/update`, { method: "POST", body: JSON.stringify({ action: "comment", text }) }); await loadDramaFeed(); }}
+                />}</div>
               )}
             </div>
           </section>
-        ))
+        ))}
+        <PlayReelEnd detail="New cards from your friends will appear here." />
+        </>
       ) : (
         <section className="flex h-full min-h-full snap-start snap-always items-center justify-center py-4">
           <div className="flex min-h-[55dvh] w-full max-w-[520px] flex-col items-center justify-center rounded-[32px] border border-white/10 bg-white/[0.035] px-6 text-center">

@@ -1,0 +1,51 @@
+﻿.dare-cinematic.create-dare-screen { background:#070808; color:#f5f5f3; min-height:100%; font-family:var(--font-sans),Inter,Arial,sans-serif; }
+.dare-cinematic .dare-cinematic__nav { display:flex; align-items:center; justify-content:space-between; min-height:64px; padding:8px 16px; background:#070808; font-size:14px; font-weight:600; }
+.dare-cinematic .dare-cinematic__back,.dare-cinematic__nav-spacer { width:44px; height:44px; }
+.dare-cinematic .dare-cinematic__back { display:grid; place-items:center; border:1px solid #282b2d; border-radius:50%; background:#131516; color:#f5f5f3; }
+.dare-cinematic .dare-cinematic__main { width:100%; max-width:480px; margin:0 auto; padding:18px 20px calc(24px + env(safe-area-inset-bottom)); }
+.dare-cinematic .dare-cinematic__intro { margin-bottom:32px; }
+.dare-cinematic .dare-cinematic__eyebrow { font-size:11px; font-weight:700; letter-spacing:.13em; color:#86cce3; margin:0 0 12px; }
+.dare-cinematic h1 { font-size:clamp(33px,8.8vw,38px)!important; line-height:1.08; font-weight:750; letter-spacing:-.05em; margin:0; max-width:370px; text-wrap:balance; }
+.dare-cinematic .dare-cinematic__fields { border:0; padding:0; margin:0; min-width:0; display:grid; gap:28px; }
+.dare-cinematic .dare-cinematic__section { min-width:0; }
+.dare-cinematic h2,.dare-cinematic label { display:block; font-size:15px; line-height:1.4; font-weight:600; color:#eeeeec; margin:0 0 12px; letter-spacing:-.015em; }
+.dare-cinematic .dare-cinematic__search { display:flex; align-items:center; gap:10px; border:1px solid #292c2e; background:#131516; border-radius:16px; padding:2px 14px; min-height:52px; color:#888f93; }
+.dare-cinematic input { min-width:0; flex:1; border:0!important; outline:0!important; box-shadow:none!important; background:transparent!important; padding:12px 0; font-size:16px; color:#f5f5f3; }
+.dare-cinematic .dare-cinematic__search button { min-width:44px; min-height:44px; display:grid; place-items:center; }
+.dare-cinematic .dare-cinematic__people { display:flex; gap:16px; overflow-x:auto; padding:18px 0 4px; scrollbar-width:none; }
+.dare-cinematic .dare-cinematic__person { flex:0 0 64px; width:64px; display:flex; align-items:center; flex-direction:column; gap:9px; color:#aeb4b7; font-size:12px; line-height:1.3; }
+.dare-cinematic .dare-cinematic__person>span:last-child { max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dare-cinematic .dare-cinematic__portrait { position:relative; padding:3px; border:1px solid transparent; border-radius:50%; }
+.dare-cinematic .dare-cinematic__person[aria-pressed=true] .dare-cinematic__portrait { border-color:#f5f5f3; }
+.dare-cinematic .dare-cinematic__check { position:absolute; right:0; bottom:0; display:grid; place-items:center; height:18px; width:18px; border:2px solid #070808; border-radius:50%; background:#f5f5f3; color:#070808; }
+.dare-cinematic .dare-cinematic__selected { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.dare-cinematic .dare-cinematic__selected button { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 13px; border:1px solid #303437; border-radius:22px; background:#141718; font-size:13px; }
+.dare-cinematic textarea { width:100%; min-height:136px; padding:17px; border:1px solid #292c2e; border-radius:18px; background:#131516!important; color:#f5f5f3; font-size:16px; line-height:1.6; resize:vertical; outline:0!important; box-shadow:none!important; }
+.dare-cinematic textarea:focus { border-color:#6c7478; }
+.dare-cinematic input::placeholder,.dare-cinematic textarea::placeholder { color:#838a8e; }
+.dare-cinematic .dare-cinematic__prompts { display:grid; gap:8px; }
+.dare-cinematic .dare-cinematic__prompts h2 { margin-bottom:4px; color:#aeb4b7; font-size:13px; }
+.dare-cinematic .dare-cinematic__prompts button { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:50px; padding:13px 15px; border:1px solid #26292b; border-radius:14px; background:#101213; text-align:left; color:#d3d6d7; font-size:13px; line-height:1.5; }
+.dare-cinematic .dare-cinematic__prompts svg { flex-shrink:0; color:#949c9f; }
+.dare-cinematic .dare-cinematic__footer { padding-top:32px; }
+.dare-cinematic .dare-cinematic__submit { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:54px; padding:14px 20px; border:0; border-radius:28px; background:#f4f4f0; color:#101213; font-size:16px; font-weight:700; }
+.dare-cinematic .dare-cinematic__submit:disabled { opacity:.4; cursor:not-allowed; }
+.dare-cinematic button { transition:transform 160ms cubic-bezier(.2,.8,.2,1),opacity 160ms ease; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.dare-cinematic button:not(:disabled):active { transform:scale(.98); }
+.dare-cinematic button:focus-visible { outline:2px solid #e0e5e7; outline-offset:4px; }
+.dare-cinematic .dare-cinematic__status { margin:0; color:#929a9e; font-size:13px; line-height:1.6; }
+.dare-cinematic .dare-cinematic__error { margin:20px 0 0; color:#f0b1b6; font-size:14px; line-height:1.5; }
+@media(prefers-reduced-motion:reduce) { .dare-cinematic button { transition:none; } .dare-cinematic button:not(:disabled):active { transform:none; } }
+/* Override the earlier app-wide rose creation theme only within these forms. */
+.interaction-flow-screen .dare-cinematic.create-dare-screen { background:#070808!important; background-image:none!important; }
+.interaction-flow-screen .dare-cinematic .dare-cinematic__nav { background:#070808!important; box-shadow:none!important; backdrop-filter:none; }
+.interaction-flow-screen .dare-cinematic section.dare-cinematic__section { background:transparent!important; }
+.interaction-flow-screen .dare-cinematic input { background:transparent!important; box-shadow:none!important; color:#f5f5f3!important; }
+.interaction-flow-screen .dare-cinematic textarea { background:#131516!important; border-color:#292c2e!important; color:#f5f5f3!important; box-shadow:none!important; }
+.interaction-flow-screen .dare-cinematic textarea:focus { border-color:#747c80!important; }
+.dare-cinematic .dare-cinematic__subtitle { margin:13px 0 0; color:#9ca2a9; font-size:15px; line-height:1.5; }
+.dare-cinematic--dare h2,.dare-cinematic--dare label,.dare-cinematic--dare .dare-cinematic__prompts h2 { color:#66baff; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; }
+.dare-cinematic--dare .dare-cinematic__prompts button { min-height:58px; font-size:14px; font-weight:600; }
+.dare-cinematic--dare .dare-cinematic__prompts svg { color:#66baff; }
+.dare-cinematic--truth .dare-cinematic__eyebrow { color:#dca4ac; }
+.dare-cinematic--truth .dare-cinematic__person[aria-pressed=true] .dare-cinematic__portrait { border-color:#dca4ac; }

@@ -94,6 +94,8 @@ export const POST = withSecurity(
         updated_at: new Date().toISOString(),
         answered_at: new Date().toISOString(),
         reviewed_at: new Date().toISOString(),
+        voting_closes_at: data.voting_closes_at,
+        voting_closed_at: data.voting_closed_at,
       }),
     });
   },

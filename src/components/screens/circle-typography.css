@@ -1,0 +1,28 @@
+.circle-home-cinematic .circle-crew-name h1 {
+  font-family: var(--font-ui);
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+
+.circle-home-cinematic .circle-home-section-heading h2 {
+  font-weight: 600;
+  letter-spacing: -.03em;
+}
+
+.circle-home-cinematic .circle-home-name-row h1,
+.circle-week-highlight-library h2,
+.circle-home-cinematic .circle-home-lower-section-label h2 {
+  font-weight: 620;
+  letter-spacing: -.025em;
+}
+
+.circle-home-cinematic .circle-home-event-title,
+.circle-friends-highlight-caption {
+  font-weight: 580;
+  letter-spacing: -.02em;
+}
+
+.circle-week-highlight-statement {
+  font-weight: 560;
+  letter-spacing: -.025em;
+}

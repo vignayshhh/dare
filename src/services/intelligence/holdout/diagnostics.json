@@ -1,0 +1,1017 @@
+{
+  "source": "Fixed 180-case agent-authored sealed evaluation; final engine hash in metrics.json",
+  "overall": {
+    "cases": 180,
+    "positives": 90,
+    "negatives": 90,
+    "exactPositive": 43,
+    "suggestions": 46,
+    "correctNegative": 89,
+    "positiveRecall": 47.8,
+    "suggestionPrecision": 93.5,
+    "negativeSpecificity": 98.9,
+    "exactAccuracy": 73.3
+  },
+  "byTag": {
+    "context-dependent": {
+      "cases": 40,
+      "positives": 10,
+      "negatives": 30,
+      "exactPositive": 5,
+      "suggestions": 6,
+      "correctNegative": 29,
+      "positiveRecall": 50,
+      "suggestionPrecision": 83.3,
+      "negativeSpecificity": 96.7,
+      "exactAccuracy": 85
+    },
+    "negation/reported": {
+      "cases": 30,
+      "positives": 0,
+      "negatives": 30,
+      "exactPositive": 0,
+      "suggestions": 0,
+      "correctNegative": 30,
+      "positiveRecall": null,
+      "suggestionPrecision": null,
+      "negativeSpecificity": 100,
+      "exactAccuracy": 100
+    },
+    "ordinary": {
+      "cases": 30,
+      "positives": 0,
+      "negatives": 30,
+      "exactPositive": 0,
+      "suggestions": 0,
+      "correctNegative": 30,
+      "positiveRecall": null,
+      "suggestionPrecision": null,
+      "negativeSpecificity": 100,
+      "exactAccuracy": 100
+    },
+    "multi-message": {
+      "cases": 66,
+      "positives": 36,
+      "negatives": 30,
+      "exactPositive": 17,
+      "suggestions": 19,
+      "correctNegative": 29,
+      "positiveRecall": 47.2,
+      "suggestionPrecision": 89.5,
+      "negativeSpecificity": 96.7,
+      "exactAccuracy": 69.7
+    }
+  },
+  "byLanguage": {
+    "english": {
+      "cases": 60,
+      "positives": 30,
+      "negatives": 30,
+      "exactPositive": 15,
+      "suggestions": 17,
+      "correctNegative": 29,
+      "positiveRecall": 50,
+      "suggestionPrecision": 88.2,
+      "negativeSpecificity": 96.7,
+      "exactAccuracy": 73.3
+    },
+    "tanglish": {
+      "cases": 60,
+      "positives": 30,
+      "negatives": 30,
+      "exactPositive": 20,
+      "suggestions": 20,
+      "correctNegative": 30,
+      "positiveRecall": 66.7,
+      "suggestionPrecision": 100,
+      "negativeSpecificity": 100,
+      "exactAccuracy": 83.3
+    },
+    "mixed": {
+      "cases": 60,
+      "positives": 30,
+      "negatives": 30,
+      "exactPositive": 8,
+      "suggestions": 9,
+      "correctNegative": 30,
+      "positiveRecall": 26.7,
+      "suggestionPrecision": 88.9,
+      "negativeSpecificity": 100,
+      "exactAccuracy": 63.3
+    }
+  },
+  "byCategory": {
+    "promise": {
+      "tp": 7,
+      "fp": 2,
+      "fn": 8,
+      "tn": 163,
+      "precision": 77.8,
+      "recall": 46.7,
+      "falsePositiveRate": 1.2,
+      "precisionWilson95": [
+        45.3,
+        93.7
+      ],
+      "recallWilson95": [
+        24.8,
+        69.9
+      ],
+      "falsePositiveRateWilson95": [
+        0.3,
+        4.3
+      ]
+    },
+    "deal": {
+      "tp": 5,
+      "fp": 1,
+      "fn": 10,
+      "tn": 164,
+      "precision": 83.3,
+      "recall": 33.3,
+      "falsePositiveRate": 0.6,
+      "precisionWilson95": [
+        43.6,
+        97
+      ],
+      "recallWilson95": [
+        15.2,
+        58.3
+      ],
+      "falsePositiveRateWilson95": [
+        0.1,
+        3.4
+      ]
+    },
+    "dare": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 6,
+      "tn": 165,
+      "precision": 100,
+      "recall": 60,
+      "falsePositiveRate": 0,
+      "precisionWilson95": [
+        70.1,
+        100
+      ],
+      "recallWilson95": [
+        35.7,
+        80.2
+      ],
+      "falsePositiveRateWilson95": [
+        0,
+        2.3
+      ]
+    },
+    "prediction": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 10,
+      "tn": 165,
+      "precision": 100,
+      "recall": 33.3,
+      "falsePositiveRate": 0,
+      "precisionWilson95": [
+        56.6,
+        100
+      ],
+      "recallWilson95": [
+        15.2,
+        58.3
+      ],
+      "falsePositiveRateWilson95": [
+        0,
+        2.3
+      ]
+    },
+    "rumour": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 7,
+      "tn": 165,
+      "precision": 100,
+      "recall": 53.3,
+      "falsePositiveRate": 0,
+      "precisionWilson95": [
+        67.6,
+        100
+      ],
+      "recallWilson95": [
+        30.1,
+        75.2
+      ],
+      "falsePositiveRateWilson95": [
+        0,
+        2.3
+      ]
+    },
+    "verdict": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 6,
+      "tn": 165,
+      "precision": 100,
+      "recall": 60,
+      "falsePositiveRate": 0,
+      "precisionWilson95": [
+        70.1,
+        100
+      ],
+      "recallWilson95": [
+        35.7,
+        80.2
+      ],
+      "falsePositiveRateWilson95": [
+        0,
+        2.3
+      ]
+    }
+  },
+  "confusionMatrix": {
+    "promise": {
+      "promise": 7,
+      "deal": 0,
+      "dare": 0,
+      "prediction": 0,
+      "rumour": 0,
+      "verdict": 0,
+      "none": 8
+    },
+    "deal": {
+      "promise": 2,
+      "deal": 5,
+      "dare": 0,
+      "prediction": 0,
+      "rumour": 0,
+      "verdict": 0,
+      "none": 8
+    },
+    "dare": {
+      "promise": 0,
+      "deal": 0,
+      "dare": 9,
+      "prediction": 0,
+      "rumour": 0,
+      "verdict": 0,
+      "none": 6
+    },
+    "prediction": {
+      "promise": 0,
+      "deal": 0,
+      "dare": 0,
+      "prediction": 5,
+      "rumour": 0,
+      "verdict": 0,
+      "none": 10
+    },
+    "rumour": {
+      "promise": 0,
+      "deal": 0,
+      "dare": 0,
+      "prediction": 0,
+      "rumour": 8,
+      "verdict": 0,
+      "none": 7
+    },
+    "verdict": {
+      "promise": 0,
+      "deal": 0,
+      "dare": 0,
+      "prediction": 0,
+      "rumour": 0,
+      "verdict": 9,
+      "none": 6
+    },
+    "none": {
+      "promise": 0,
+      "deal": 1,
+      "dare": 0,
+      "prediction": 0,
+      "rumour": 0,
+      "verdict": 0,
+      "none": 89
+    }
+  },
+  "attribution": {
+    "status": "unmeasured",
+    "reason": "No participant identity labels in sealed cases or subject outputs in original review CSV"
+  },
+  "slots": {
+    "status": "unmeasured",
+    "reason": "No slot ground truth labels in sealed cases"
+  },
+  "errors": [
+    {
+      "index": 1,
+      "id": "pr-english-1",
+      "language": "english",
+      "expected": "promise",
+      "actual": null,
+      "tags": [
+        "multi-message",
+        "context-dependent"
+      ],
+      "text": "Fine, I'll take care of the decorations.",
+      "previous": [
+        "Who can handle decorations for Saturday?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 2,
+      "id": "pr-english-2",
+      "language": "english",
+      "expected": "promise",
+      "actual": null,
+      "tags": [
+        "multi-message",
+        "context-dependent"
+      ],
+      "text": "Yes, I'll bring the extra chairs.",
+      "previous": [
+        "We are short of chairs for the gathering."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 9,
+      "id": "pr-tanglish-4",
+      "language": "tanglish",
+      "expected": "promise",
+      "actual": null,
+      "tags": [],
+      "text": "Enakku promotion vandha ungalukku tea treat.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 10,
+      "id": "pr-tanglish-5",
+      "language": "tanglish",
+      "expected": "promise",
+      "actual": null,
+      "tags": [],
+      "text": "Kandippa indha vela mudichiduven da.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 11,
+      "id": "pr-mixed-1",
+      "language": "mixed",
+      "expected": "promise",
+      "actual": null,
+      "tags": [
+        "multi-message",
+        "context-dependent"
+      ],
+      "text": "Okay, naan tickets book panren.",
+      "previous": [
+        "Tickets innum book aagala, yaaru pannuva?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 12,
+      "id": "pr-mixed-2",
+      "language": "mixed",
+      "expected": "promise",
+      "actual": null,
+      "tags": [
+        "multi-message",
+        "context-dependent"
+      ],
+      "text": "Sure, cake naan kondu varen.",
+      "previous": [
+        "We need somebody to bring the cake."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 13,
+      "id": "pr-mixed-3",
+      "language": "mixed",
+      "expected": "promise",
+      "actual": null,
+      "tags": [],
+      "text": "I'll cover the auto fare da, no tension.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 15,
+      "id": "pr-mixed-5",
+      "language": "mixed",
+      "expected": "promise",
+      "actual": null,
+      "tags": [],
+      "text": "I promise naalaikku notes share panren.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 18,
+      "id": "de-english-3",
+      "language": "english",
+      "expected": "deal",
+      "actual": "promise",
+      "tags": [],
+      "text": "You handle the music and I'll arrange the food.",
+      "previous": [],
+      "ruleId": "promise.en.first_person_action",
+      "confidence": 87,
+      "kind": "category_confusion"
+    },
+    {
+      "index": 19,
+      "id": "de-english-4",
+      "language": "english",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "Whoever misses the train owes everyone breakfast.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 20,
+      "id": "de-english-5",
+      "language": "english",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "If I lose this round, I do your dishes; if you lose, you do mine.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 23,
+      "id": "de-tanglish-3",
+      "language": "tanglish",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "Thothavan next time snacks sponsor pannanum.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 24,
+      "id": "de-tanglish-4",
+      "language": "tanglish",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "Nee assignment finish panna naan movie tickets edukkuren.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 26,
+      "id": "de-mixed-1",
+      "language": "mixed",
+      "expected": "deal",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Deal da, if you reach first I'll pay.",
+      "previous": [
+        "Let's race to the ground."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 27,
+      "id": "de-mixed-2",
+      "language": "mixed",
+      "expected": "deal",
+      "actual": "promise",
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Nee paatu paadina, I'll buy you coffee.",
+      "previous": [
+        "Can you sing at the event?"
+      ],
+      "ruleId": "promise.en.first_person_action",
+      "confidence": 87,
+      "kind": "category_confusion"
+    },
+    {
+      "index": 28,
+      "id": "de-mixed-3",
+      "language": "mixed",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "If you fix the bug, biryani naan vaangi tharen.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 29,
+      "id": "de-mixed-4",
+      "language": "mixed",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "Winner gets chai, loser pays, seri?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 30,
+      "id": "de-mixed-5",
+      "language": "mixed",
+      "expected": "deal",
+      "actual": null,
+      "tags": [],
+      "text": "You send the report tonight, naan slides panren.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 31,
+      "id": "da-english-1",
+      "language": "english",
+      "expected": "dare",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Prove it—do twenty push-ups now.",
+      "previous": [
+        "I can do twenty without stopping."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 35,
+      "id": "da-english-5",
+      "language": "english",
+      "expected": "dare",
+      "actual": null,
+      "tags": [],
+      "text": "Try giving that speech without any notes, I dare you.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 38,
+      "id": "da-tanglish-3",
+      "language": "tanglish",
+      "expected": "dare",
+      "actual": null,
+      "tags": [],
+      "text": "Dhairiyam irundha stage la poyi paadu.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 41,
+      "id": "da-mixed-1",
+      "language": "mixed",
+      "expected": "dare",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Then prove it da, do it in one take.",
+      "previous": [
+        "I can record this video without mistakes."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 42,
+      "id": "da-mixed-2",
+      "language": "mixed",
+      "expected": "dare",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "@Meera, try pannitu kaatu.",
+      "previous": [
+        "This recipe is too difficult."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 43,
+      "id": "da-mixed-3",
+      "language": "mixed",
+      "expected": "dare",
+      "actual": null,
+      "tags": [],
+      "text": "I dare you, Tamil la full speech pesu.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 46,
+      "id": "pr-english-1",
+      "language": "english",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "I reckon Priya gets there first.",
+      "previous": [
+        "Who's going to arrive before the others?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 47,
+      "id": "pr-english-2",
+      "language": "english",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "My pick is the blue team for tomorrow.",
+      "previous": [
+        "Which side should we back for the finals?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 49,
+      "id": "pr-english-4",
+      "language": "english",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [],
+      "text": "Calling it now: the match ends in a draw.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 50,
+      "id": "pr-english-5",
+      "language": "english",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [],
+      "text": "Guess which of us will be late to the movie.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 52,
+      "id": "pr-tanglish-2",
+      "language": "tanglish",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Ravi win pannuva nu nenaikuren.",
+      "previous": [
+        "Innikki finals la yaaru jeippa?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 53,
+      "id": "pr-tanglish-3",
+      "language": "tanglish",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [],
+      "text": "Yaarukku first job offer varum nu sollunga.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 54,
+      "id": "pr-tanglish-4",
+      "language": "tanglish",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [],
+      "text": "Intha round la yaaru thoppanga?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 56,
+      "id": "pr-mixed-1",
+      "language": "mixed",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "My guess, Karthik last ah varuva.",
+      "previous": [
+        "Who is still getting ready?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 57,
+      "id": "pr-mixed-2",
+      "language": "mixed",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Naan predict panren red team win pannum.",
+      "previous": [
+        "Match starts at eight."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 59,
+      "id": "pr-mixed-4",
+      "language": "mixed",
+      "expected": "prediction",
+      "actual": null,
+      "tags": [],
+      "text": "Bet Priya wins tomorrow's quiz.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 63,
+      "id": "ru-english-3",
+      "language": "english",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [],
+      "text": "Word is the campus festival date may shift to August.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 64,
+      "id": "ru-english-4",
+      "language": "english",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [],
+      "text": "Someone said the bus timetable is changing; is that true?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 66,
+      "id": "ru-tanglish-1",
+      "language": "tanglish",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Unmaiya, canteen timing maarudham?",
+      "previous": [
+        "Canteen notice vandhirukka?"
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 69,
+      "id": "ru-tanglish-4",
+      "language": "tanglish",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [],
+      "text": "Trip venue maari pochu nu ketten, confirm aa?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 71,
+      "id": "ru-mixed-1",
+      "language": "mixed",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [
+        "multi-message",
+        "context-dependent"
+      ],
+      "text": "Apparently menu change aagum nu ketten.",
+      "previous": [
+        "Canteen menu board is gone."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 72,
+      "id": "ru-mixed-2",
+      "language": "mixed",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Heard the venue maarudham, true ah?",
+      "previous": [
+        "Event details innum varala."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 73,
+      "id": "ru-mixed-3",
+      "language": "mixed",
+      "expected": "rumour",
+      "actual": null,
+      "tags": [],
+      "text": "Is it true da, the festival is moving to September?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 77,
+      "id": "ve-english-2",
+      "language": "english",
+      "expected": "verdict",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Circle decides—red or blue logo?",
+      "previous": [
+        "Both logo options look good."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 79,
+      "id": "ve-english-4",
+      "language": "english",
+      "expected": "verdict",
+      "actual": null,
+      "tags": [],
+      "text": "What is the Circle verdict on the playlist?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 86,
+      "id": "ve-mixed-1",
+      "language": "mixed",
+      "expected": "verdict",
+      "actual": null,
+      "tags": [
+        "multi-message"
+      ],
+      "text": "Vote pannunga da, was that fair?",
+      "previous": [
+        "We are split on the match call."
+      ],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 88,
+      "id": "ve-mixed-3",
+      "language": "mixed",
+      "expected": "verdict",
+      "actual": null,
+      "tags": [],
+      "text": "Judge pannunga, this song or that one?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 89,
+      "id": "ve-mixed-4",
+      "language": "mixed",
+      "expected": "verdict",
+      "actual": null,
+      "tags": [],
+      "text": "Was the challenge completed? Ellarum vote.",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 90,
+      "id": "ve-mixed-5",
+      "language": "mixed",
+      "expected": "verdict",
+      "actual": null,
+      "tags": [],
+      "text": "Settle this da—who picked the better movie?",
+      "previous": [],
+      "ruleId": null,
+      "confidence": null,
+      "kind": "miss"
+    },
+    {
+      "index": 94,
+      "id": "neg-english-4",
+      "language": "english",
+      "expected": null,
+      "actual": "deal",
+      "tags": [
+        "multi-message",
+        "context-dependent"
+      ],
+      "text": "Deal? No, forget it.",
+      "previous": [
+        "I don't want to bet on this."
+      ],
+      "ruleId": "deal.en.short_reply",
+      "confidence": 98,
+      "kind": "negative_false_positive"
+    }
+  ]
+}
+

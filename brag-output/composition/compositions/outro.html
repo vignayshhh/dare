@@ -1,0 +1,21 @@
+<template><style>
+#root{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:#0a0f0a;color:#fff;font-family:Inter,'Segoe UI',sans-serif}
+#outro-image{position:absolute;top:238px;left:210px;width:660px;height:810px;object-fit:cover;object-position:center 40%;border-radius:48px;box-shadow:0 40px 110px #000b}
+#outro-image-frame{position:absolute;top:238px;left:210px;width:660px;height:810px;border:3px solid #ffffff44;border-radius:48px}
+#outro-brand{position:absolute;top:1130px;left:74px;right:74px;text-align:center;font-size:170px;font-weight:900;letter-spacing:-.09em;line-height:1}
+#outro-brand span{color:#4ade80}
+#outro-line{position:absolute;top:1380px;left:105px;right:105px;text-align:center;font-size:58px;line-height:1.18;font-weight:700;letter-spacing:-.035em}
+#outro-disclosure{position:absolute;bottom:145px;left:100px;right:100px;text-align:center;font-size:29px;color:#aeb9b0}
+</style><div id="root" data-composition-id="outro" data-width="1080" data-height="1920">
+<img id="outro-image" class="clip" data-start=".15" data-duration="3.7" src="assets/images/leo-story.webp" alt="">
+<div id="outro-image-frame" aria-hidden="true"></div>
+<div id="outro-brand" class="clip" data-start=".55" data-duration="3.3">DARE<span>.</span></div>
+<div id="outro-line" class="clip" data-start="1.25" data-duration="2.6">The moment is only the start.</div>
+<div id="outro-disclosure">Preview interaction · Sample identities</div>
+</div><script>
+const tl=gsap.timeline({paused:true});
+tl.fromTo('#outro-image',{opacity:0,scale:.85},{opacity:1,scale:1,duration:.8,ease:'expo.out'},.15);
+tl.fromTo('#outro-brand',{opacity:0,y:70},{opacity:1,y:0,duration:.65,ease:'power4.out'},.55);
+tl.fromTo('#outro-line',{opacity:0,y:38},{opacity:1,y:0,duration:.55,ease:'power4.out'},1.25);
+window.__timelines['outro']=tl;
+</script></template>

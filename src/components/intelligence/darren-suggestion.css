@@ -1,0 +1,11 @@
+.darren-inline{display:flex;gap:9px;max-width:min(360px,calc(100% - 28px));margin:7px 14px 12px;align-items:flex-start;animation:darren-arrive .25s ease-out both}
+.darren-inline-avatar{flex:none;width:36px;height:36px;border-radius:50%;background:#242332;padding:3px}
+.darren-inline-body{min-width:0;flex:1;border:1px solid #6d627e;background:#1b1924;color:#f7f2fa;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px #0003}
+.darren-inline-header{border:0;background:transparent;color:inherit;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:10px 12px;cursor:pointer}
+.darren-inline-header strong{display:block;font-size:12px;line-height:1.3}.darren-inline-header small{display:block;color:#c6b9d0;font-size:10px;text-transform:capitalize;margin-top:3px}
+.darren-inline-detail{padding:0 12px 12px;font-size:12px;line-height:1.45}.darren-inline-detail>strong{display:block;font-size:13px}.darren-inline-detail p{margin:5px 0 10px;color:#d6ccdc}.darren-inline-detail .darren-inline-explanation{color:#bbafc5;font-size:11px}
+.darren-inline-actions{display:flex;gap:8px;margin-top:10px}.darren-inline-actions button{border:1px solid #a47cb9;border-radius:8px;background:#9d67ba;color:#fff;padding:7px 12px;font-size:12px;font-weight:700}.darren-inline-actions button+button{background:transparent;color:#e0d2e8}.darren-inline-actions button:disabled{opacity:.5}
+.darren-inline-subject{display:block;margin:10px 0;font-size:11px}.darren-inline-subject select{display:block;width:100%;margin-top:5px;background:#292430;color:#fff;border:1px solid #82718c;border-radius:8px;padding:8px}
+.darren-inline-preference{margin-top:12px;border:0;background:transparent;padding:0;color:#bda5ca;font-size:10px;text-decoration:underline;text-align:left}.darren-inline-error{color:#ffb7b7!important}
+@keyframes darren-arrive{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.darren-inline{animation:none}}

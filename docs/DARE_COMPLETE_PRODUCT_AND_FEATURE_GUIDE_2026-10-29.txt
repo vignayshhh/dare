@@ -1,0 +1,593 @@
+DARE — COMPLETE PRODUCT AND FEATURE GUIDE
+Current repository experience • 29 October 2026
+Feature record updated • 2 November 2026
+Feature update • 2 November 2026: My day evening check-in preview added to Chats. This update documents that feature; it is not a fresh verification of every other feature in this guide.
+
+PURPOSE AND READING KEY
+
+This is a plain-language description of what DARE is, what each visible feature is for, where a person encounters it, what they can do, and how one interaction leads to another. It describes the current version in this workspace, not the older version currently displayed at dare-web-app.vercel.app. It is a product reference, not a promise that every experience has been tested with real friends on every device.
+
+Four labels prevent an attractive concept from being mistaken for a finished experience:
+CURRENT means the relevant screen and main user controls are present in this version.
+PARTIAL means the core screen is present, but some advertised actions, edge cases, or surrounding journeys are unfinished.
+PREVIEW means the experience uses sample people, simulated activity, or a local demonstration rather than a fully shared friend interaction.
+PROPOSED means it appears in older product or visual plans but is not established as the current app experience. Proposed ideas are mentioned only to explain confusing differences; they are not included in the current feature promise.
+
+1. WHAT DARE IS
+
+DARE is a mobile-first social space for people who already know each other. Its main social unit is a Circle: a named group of friends with its own conversation, moments, plans, playful claims and shared history. Ordinary posting and messaging are the foundation. The distinctive layer lets a friend turn a joke, a hunch, a promise or a chat message into something the group can answer, vote on, watch unfold, settle and remember. A friend can participate lightly by viewing a story, replying, choosing between two options, tapping a post repeatedly to show excitement, or saying whether they are going to an event. They can participate more deeply by answering a Truth, taking a Dare, making a Deal, starting a Jail case, or contributing to a birthday or event.
+
+The clearest description of the intended experience is “your group chat, with a plot.” That is a positioning idea, not a measured claim about popularity. A typical DARE story starts when someone says something in chat, continues when friends make a prediction or plan, and ends when the outcome returns to the group. DARE has both intimate photo and story sharing and playful text-card interactions; neither is supposed to require people to perform every day.
+
+The broader product ambition discussed for DARE is close-friend groups aged 16–28 globally. The current sign-up/consent journey asks a person to confirm they are at least 18. Therefore the currently presented experience should be described as 18+ until the age experience changes. The app is designed primarily around a phone screen and a dark, expressive visual language: bold type, colored card identities, and animated stickmen with real avatar heads.
+
+2. HOW THE APP IS ORGANISED TODAY
+
+The persistent bottom navigation has five icon destinations: Feed, Play, Create, Chats, and Circle. The Feed is the ordinary social stream and story rail. Play holds text cards and Dares under one primary Play/Dares switch. Create opens a choice of what to start. Chats collects Circle chat, individual conversations, and Darren. Circle is the current group's home. Activity is opened from the Feed header rather than having a bottom tab. Events are reached from the Circle home, where an Events preview leads into the dedicated Events experience. Profile and related friend controls are reached through profile entry points. The Jail icon is visible in the Feed header and opens the immersive Jail experience; a Jail case can also start from Circle context.
+
+The original dedicated Verdict bottom destination is gone. A media question can instead be attached to a Story; a two-choice question can also live in Circle chat. Some older Verdict presentation and wording remain elsewhere in this version. The main Create choice still calls the six text-card family “Text Based Verdicts,” although users see their individual names when choosing a card. This is a naming residue, not a separate seventh kind of card.
+
+Friends, Close Friends and Circles mean different things. A friend is a personal connection between two people. Close Friends is a narrower chosen audience for Stories. A Circle is a named shared group with members and its own content. An accepted friendship does not by itself imply that the person belongs to every one of your Circles.
+
+3. GETTING STARTED, IDENTITY AND BASIC CONTROLS
+
+CURRENT — The entry experience supports signing in and creating a recognizable profile. Profile setup asks for a name/identity and photo, a visibility choice of Public, Friends or Private, notification choices for Dare invites, messages and friend requests, and age consent. The consent screen asks the person to confirm that they are at least 18 and accept terms before continuing. These choices are the first expression of how visible and reachable they want to be. Exact audience behavior of each profile visibility option should be checked in a live multi-person session before treating the option names as a complete privacy guarantee.
+
+CURRENT — A person can search for someone by name or handle, inspect their profile and send a friend request. The recipient can accept or decline a request. An outgoing request can be shown as pending and cancelled. Once connected, the profile offers friend-aware actions such as Message and access to permitted posts, Truths and Dares. Friend controls include removal and a Close Friends list. Search also presents recent and frequently encountered people, so it can serve both discovery and finding someone again.
+
+CURRENT — The owner's profile shows avatar, name, bio, friend count, Truth count, Dare count and sections for their posts and playful history. They can edit their name, bio and avatar. An accepted friend or visitor sees the version of the profile and content permitted to them. Profile appearance controls include a visual theme toggle. The profile also leads to Relationships and stickman customization. Do not assume every menu item on the profile has the same audience as a Circle item.
+
+4. CIRCLES: WHO IS IN THE GROUP
+
+CURRENT — A Circle is the ongoing close-friend setting for group conversation, Events, text cards, Dare activity and other group-visible moments. A person can create a Circle with a name and visual identity, join a Circle through an invitation code or link after seeing a preview, and switch between their Circles. They can own up to three Circles and join additional Circles. Switching changes which group is active, so the visible group context matters before posting or starting an interaction.
+
+CURRENT — The Circle home shows its name, member faces/collage, a member entry, activity and Events preview, Week Highlights, Friends Highlights, and inspirational tiles. The inspiration examples are samples; they should not be confused with actual friend memories. The Circle home is where someone recognizes “these are my people” and can open the group's event and history areas.
+
+CURRENT — A Circle owner can manage name and emoji, invitation permissions, member removal, ownership transfer and archiving. A member can leave. Invitations can be copied or shared as a code/link, with expiry or a maximum number of uses; they can also be revoked. A transfer is significant because the new owner takes over group management. An archived Circle preserves the history of its existence but is no longer an ordinary active space. A member list helps people see who can participate.
+
+PARTIAL — Week Highlights and Friends Highlights present saved or selected moments, but their current behavior should not be represented as one fully shared, lasting, consent-aware memory archive across all members and devices. Some samples sit alongside real content. Circle History has Events and Memories views, but “every outcome automatically becomes a durable group memory” would overstate the current app.
+
+5. FEED: EVERYDAY MOMENTS
+
+CURRENT — Feed is where friends' ordinary posts and Stories are encountered. Its top area has the DARE wordmark, a Stories rail made of recognizable avatar-headed stickmen, a Jail/event entry and Activity/notification entry. It is separate from the Play card collection so an ordinary photo or message does not have to compete with every possible game mechanic.
+
+CURRENT — Create > Post to Feed lets a person publish a captioned text or media moment. Media can include photos, a two-image carousel, video or audio. A caption is currently required. A post shows its author and content; friends can open comments, leave top-level comments or replies, and like comments. A post can be shared into an individual conversation, where it appears as a preview that connects back to the original moment. The author can delete their post. A friend can start a Truth, Dare, Prediction or Rumour in relation to a post, making that post the context for a new interaction.
+
+PARTIAL — The post menu visually offers Save, Hide, Report and Unfriend. In this version those entries should not be described as complete working actions: the visible selection currently dismisses the menu without completing the named result. Friends Highlights and other contextual entries appear in the post experience, but their audience and persistence should not be assumed to equal a fully shared memory collection.
+
+6. MULTILIKE: DARE'S REPEATABLE REACTION
+
+CURRENT — Unlike a one-time heart, a DARE post can receive repeated likes from the same person. A person can tap the heart or deliberately double-tap the media again to keep hyping the author. Each tap adds to that person's total for the post, subject to the current limit of 50 per person per post. The small post summary counts distinct people who liked, while the Likes view shows total taps and each person's own tap count. The visible distinction matters: “five friends liked this” is not the same thing as “fifty total taps.”
+
+CURRENT — Repeat taps create changing heart color and bursts; a large personal tapping milestone can make the author's avatar-headed stickman appear and celebrate across the post. The Likes view allows a person to see who tapped and how enthusiastically. This is expressive attention between friends, not a global score of who is the best friend. Multi-like is one of DARE's strongest recognizable behaviors because it turns a small ordinary interaction into a playful reaction with personality.
+
+7. STORIES, DEDICATIONS AND OPINION QUESTIONS
+
+CURRENT — A Story is a short-lived photo or video scene shown in the Feed's stickman rail. A person can make a normal Story or a Dedication aimed at a friend. The Story creator can select one or multiple photos or a video, add movable/styled text, filters, music and drawing, then choose Your Story or Close Friends as the audience. A dedication makes the personal recipient part of the story's meaning; Close Friends changes the viewing audience. These are separate choices.
+
+CURRENT — The viewer progresses through a Story and can like, dislike or write a reply. A written reply moves the conversation into an individual chat with Story context. The Story owner can see viewers and reactions and can delete the Story. The Story is intended as a brief moment rather than an enduring feed post. Current language around negative Story reactions may be harsher than the close-friend positioning; this guide describes the visible control without endorsing that wording.
+
+CURRENT/PARTIAL — A photo or video Story can carry an opinion request: a question with exactly two choices. Viewers vote inside the Story instead of opening a dedicated Verdict tab or placing a media poll in the ordinary Feed. This works for quick judgments such as “Which outfit?” or “Should I go?” A Story opinion request is an interaction hosted by the Story, so its viewing audience follows the Story. A Story reply should keep its original context when it reaches chat. Some older standalone Verdict elements still remain in the app; the aggregation is not perfectly clean.
+
+8. PLAY: ONE COLLECTION, DIFFERENT KINDS OF SOCIAL GAME
+
+CURRENT — The Play screen's main capsule switches between Play and Dares. When Play is selected, smaller filters separate Upcoming, Needs result and Completed cards. A further type selector lets people show All cards, Truths, Predictions, Deals, Rumours, Promises or Custom. This structure keeps seven visually distinct text-card types in one place while retaining their names and rules. Upcoming means the interaction is still open for participation. Needs result means a due interaction awaits a human outcome or confirmation. Completed means a result is available. A passed deadline does not by itself prove the claim true or false.
+
+CURRENT — When Dares is selected, smaller Friends and Community filters distinguish completed friend Dare moments from community challenges. Personal incoming, outgoing and unfinished Dare tasks appear in Activity rather than being forced into the public Dare feed. The cards use expressive category colors, large declaration text, visible author/category, stickman tug-of-war voting imagery and large choice buttons. The category look is part of the identity, but similar card shapes do not mean identical rules.
+
+CURRENT — The centre Create action first offers Text Based Verdicts, Give a Dare and Post to Feed. The text submenu names Ask a Truth, Make Prediction, Make Deal, Drop a Rumour, Make a Promise and Custom Card. Give a Dare opens Dare a Friend or Start Community Dare. A card can also be started from certain contextual places such as a post, chat message or Event. A contextual creation should make sense as part of that original conversation or moment, rather than as a detached anonymous game.
+
+9. TRUTHS
+
+CURRENT — A Truth begins when someone directs a personal question to a friend. The creator can choose more than one friend, creating an individual question for each recipient. Each recipient can answer or decline. When answered, the answer becomes the basis for a Truth-or-Lie-style group judgment: friends can vote on whether they believe it. The card's design treats the question and the named answerer as the conversational setup, then gives the answer enough emphasis to be read comfortably. The current response is not a general open-comment poll; it has a particular answerer and an answer/pass decision before group voting.
+
+CURRENT — A Truth creator can choose a voting duration after the answer: one day, seven days or thirty days are visible creation choices. Truth responses have no time limit, countdown or automatic submission. The recipient writes and reviews their answer, then explicitly sends it when ready. After an answer, eligible viewers can see it without a separate manual review by the asker; older wording about manually approving it is stale. The asker can close the Truth/Lie vote early. A current grouping mismatch can leave a closed Truth under Upcoming instead of Completed. A Truth should not be confused with a Rumour: the recipient supplies their own answer, whereas a Rumour begins with another person's claim. Declining a Truth is a valid end to the request rather than a failure to use the app.
+
+10. PREDICTIONS
+
+CURRENT — A Prediction is a future-facing statement such as “Mira will actually come early.” It names a subject or situation, has a deadline and invites friends to choose Happens or Won't happen. The card shows the claim, author/subject context, two opposing choices, a live split and the stickman tug-of-war illustration. The subject may have their own expectation or comment, which adds personal stakes without changing what the group's votes mean.
+
+CURRENT — Before the deadline, eligible friends can make or change their calls under the card's rules. When the deadline arrives, the card moves toward Needs result rather than pretending that time alone establishes truth. The creator or eligible subject provides the outcome; then the result is shown to the people who participated. Comments let friends react to the claim and outcome. A Prediction is about a fact that can later be settled; it is distinct from a Promise, which is someone's own commitment.
+
+11. PROMISES
+
+CURRENT — A Promise is a commitment by a person to do or stop doing something by a date: “I'll stop ordering food at 2 a.m.” is the visual pattern. It can concern oneself, a friend or a group depending on the creation choice. Friends vote Will keep or Will break, while the maker remains visibly connected to the statement. The card's title, due date, vote split, colored accents and tug-of-war line reinforce the sense that people are watching a commitment unfold.
+
+CURRENT — A due Promise needs an update about whether it was kept. The maker can mark Promise kept or Broke it; other viewers wait for that confirmation. This is different from simply counting votes: friends' predictions of success are opinions, while the final result describes what happened. A completed Promise should preserve both the original claim and the outcome. The current version may still contain older status labels in profile history; the Play card is the clearer product representation.
+
+12. DEALS
+
+CURRENT — A Deal is an explicit bargain with a condition, an end date and stakes for winning or losing. The creator may frame it around themselves, a friend, a group or the crew. The redesigned card expresses the wager as a readable sentence and retains Will happen/Won't happen voting and the tug-of-war pattern. The extra “If I win / If I lose” content is important: without both sides of the wager, a Deal would read like an ordinary Prediction. Where a named friend is involved, their agreement is a separate step; pending or declined participation is not a settled bargain.
+
+CURRENT — Friends can react to which side they think will prevail, but that is separate from whether a named participant accepted the terms. At the deadline, the relevant people confirm what happened. A Deal may still need a result even if everyone voted. The promise to carry out a consequence is also conceptually distinct from deciding who won. The card should be read as an agreement with social stakes, not a money transfer or a platform-enforced penalty.
+
+13. RUMOURS
+
+CURRENT — A Rumour is an attributed claim for the Circle to discuss and judge. The creator can include a subject and context/source. Friends respond with Believe or Cap, can discuss it, and may see an intensity or “heat” treatment. The card's lighter opposing color and the same stickman voting figures distinguish it aesthetically without turning the claim into fact.
+
+CURRENT — Rumour creation lets the author choose nobody specific or a named friend and optionally describe where the claim came from. The creator also chooses a heat label such as unverified, spicy, confirmed vibes or big if true, and a settle-by date. At that date the author or named subject can mark the claim confirmed or false. The crowd's Believe it/Call cap split is only what friends thought; it is not proof. Because a claim can affect a real person, Rumours need to be interpreted as close-friend play, not a free license to spread harmful allegations. A named subject's approval before publication is not clearly part of the current creation journey; older plans for stronger consent and removal controls are aspirations, not controls this guide can claim as complete.
+
+14. CUSTOM CARDS
+
+CURRENT — A Custom card lets the creator write their own prompt and two response choices when it does not fit Truth, Prediction, Promise, Deal or Rumour. Friends select one option, and the tug-of-war/vote split uses the same visual language as other card choices. It is the flexible “ask the group” format. It has no implied named truth-answerer, no promised action and no automatically verifiable future event unless the creator's wording supplies one.
+
+CURRENT/PARTIAL — A Custom creator can choose a Friends, Topics or Community room and a tone such as “inside joke.” The vote can last one, seven or thirty days, or remain open until its creator closes it. The creator can close voting. A current mismatch is that a closed Custom card may still remain under Upcoming rather than moving into the Completed collection. The screen should not be mistaken for the older dedicated media Verdict destination.
+
+15. DIRECT FRIEND DARES
+
+CURRENT — A direct Dare asks a specific friend to do something. The sender chooses the recipient and writes the challenge. Selecting several friends creates a separate request for each one, so each person can decide individually. A recipient can accept or refuse. Accepted Dares have no completion time limit or countdown and do not expire because time has elapsed. The recipient can capture or attach photo, video or voice proof, review it, and explicitly send it when ready. Video proof can include an optional cover image. In the current repository version, submitting valid proof completes the Dare without a separate challenger review phase. Older screens and descriptions mentioning review should not be treated as the rule for new Dares.
+
+CURRENT — A completed proof moment can be presented to eligible friends, who vote Real or Fake and comment or react. That audience judgment is not the same as the sender's approval, because the old approval step has been removed from the current lifecycle. The Play > Dares > Friends collection is aimed at completed proof moments, while Activity keeps track of personal requests and progress. A person may see a Dare as sent, received, accepted, refused, completed or otherwise closed; these states should be described by the actual action that occurred. A “chicken out” or surrender path may appear in older Dare history and views.
+
+16. COMMUNITY DARES AND CHALLENGES
+
+CURRENT/PARTIAL — A Community Dare is a challenge intended for more than one friend. Play > Dares > Community supports browsing and a joined route. It includes official DARE challenges and challenges created by people. A creator supplies a title, what participants must do, what counts as proof, duration and an optional image. A challenge preview explains the action, current member count, minimum group size and sign-up countdown. The creator path is Create > Give a Dare > Start Community Dare. The experience is different from sending separate direct requests: people choose to join one shared challenge and follow its collective progress.
+
+CURRENT/PARTIAL — The first join opens a 48-hour sign-up period; at least two people are needed for a run. Someone joining after a batch starts is placed into the next batch. The Challenge Hub shows joined challenges and current progress. A live Challenge Room has participant proofs, photo/video submission, comments, Real/Fake proof voting, group chat, rules, a leaderboard and progress/survivor views. A participant can be eliminated for missing the daily 24-hour proof window. Real/Fake votes are reactions to proof only; they do not eliminate participants. Some preview/example challenges and deeper join-to-result paths have not been established as fully reliable social journeys. Do not present sample challenge activity as real friend participation.
+
+17. ACTIVITY: WHAT HAPPENED AND WHAT NEEDS YOU
+
+CURRENT — The Feed header opens Activity. A large Social/Play capsule separates ordinary social updates from playful interaction updates. The smaller Received/Sent capsules belong to Play, and a category selector can narrow its entries to a card family. An unread indicator helps a person identify new items. Entries are compact: a person, an action, a little context and a destination. Reading an alert is separate from performing its underlying task.
+
+CURRENT — Social includes friendship updates, reactions and replies, Story opinion requests, Circle-related updates and temporary chat invitations. A temporary invitation can be accepted, declined or opened in chat. An entry should take the person to the relevant Story, conversation, profile or other context where available. Play includes incoming Dares or Truths and relevant Prediction/Deal/Promise activity, plus things the person sent. Incoming items can ask someone to respond, answer, vote or confirm; Sent items can show progress or outcomes. Entries group around states such as waiting for you, in progress and earlier activity. The category identity is highlighted in headings, while main Activity headings remain white.
+
+PARTIAL — Some attractive activity examples are shown only during local preview/development. They are illustrative, not actual notifications from friends. Social and Play activity has been aggregated into one screen, but it should not be said that every possible action has a perfectly linked, real notification until that specific action is observed. A read/unread change should never be interpreted as accepting a Dare or answering a Truth.
+
+18. CHATS: THE EVERYDAY SOCIAL CORE
+
+CURRENT — Chats shows the selected Circle's group conversation, individual friend conversations and Darren. The list gives the latest message, time, unread state and signs such as typing or online status where available. A person can start a direct conversation, return to one already in progress, or enter the group conversation.
+
+CURRENT — Individual chat supports text and photo messages, multiple photos with full-screen viewing, replies by gesture or action, and shared previews from Stories and posts. Messages can be removed for oneself or, where allowed, for everyone. A Story reply is still a direct message, so friends can continue naturally from the image. Presence and typing help a conversation feel live; they do not explain a person's motives or attention.
+
+CURRENT — The conversation menu exposes Games, a temporary friend invitation, Mood Block, Freeze/Unfreeze and Clear chat. A temporary invitation adds a participant for a limited conversation experience; the invited friend accepts before entering. The app should make it apparent when a guest is present. Mood Block lets someone signal feelings such as angry, crying, irritated or depressed and change how the conversation is approached for a while. Freeze pauses ordinary writing until it is lifted. Clear chat concerns that person's view of history, whereas deleting a message for everyone affects the shared conversation. Exact timing and all mutual effects of these controls should be checked before writing stricter behavioral promises.
+
+CURRENT — Circle chat supports text, images, quoted replies, browsing older messages and retrying failed sends. A friend can select a message and use Make it a thing to start a Dare, Truth, Prediction, Deal, Promise or Jail case with the message as the source. The resulting interaction appears in chat context so a member can return to the original line and later outcome. This is a core DARE loop: a throwaway line becomes a shared event without requiring the group to leave its conversation permanently.
+
+CURRENT/PARTIAL — A Circle owner can optionally enable Darren's contextual activity suggestions; the Circle switch is off by default, and each member must separately opt in before their messages are analysed. When enabled, a local TypeScript rule engine can recognize a socially relevant Promise, Deal, Dare or Prediction in recent Circle conversation and place an inline suggestion beneath its source message. A member can ignore it, mute that category or choose Create. Creating a suggestion does not silently publish an activity: where another person is being committed, that person receives the existing confirmation choice before the accepted activity enters the normal publishing flow. Rumour and Verdict recognition exists for development evaluation, but automatic creation for those two sensitive categories is disabled in the live suggestion path.
+
+CURRENT/PARTIAL — Darren uses at most the 12 recent messages from the same Circle within 30 minutes. Short replies such as "okay", "seri da", "kandippa" and "deal" require a direct reply link to a compatible request, challenge or reciprocal proposal; the words alone do not create an activity. The engine keeps the person making a proposal distinct from the person accepting an obligation, and unresolved Promise or Deal subjects are rejected rather than assigned by guesswork. It also suppresses explicit denials, reports, quotations, jokes, stale context and routine personal intentions where the available wording does not support a useful group activity. These safeguards reduce mistakes but cannot reliably resolve every dialect, spelling, implicit reference or sarcastic remark.
+
+18.1 MY DAY: THE EVENING CHECK-IN
+
+PREVIEW — My day gives someone a lightweight way to say how their day felt, even when they have no photo, Dare or big story to share. Its current entry is Chats > the moon button in the header, labelled “Preview my day.” It is manually activated at any time. The intended end-of-day ritual is the product direction, not an automatic evening trigger or scheduled reminder in the current implementation.
+
+PREVIEW — Activating the preview fades the other stickmen from the rail and brings the person's own avatar-headed character slightly inward. The remaining space reveals “How was your day?” with the Feed's hanging-character treatment, compact headings, neutral charcoal mood tiles and expressive faces. The popup follows the Feed's graphite sheets, restrained borders and a single DARE-green accent for selected and active states; it does not introduce the Feed's secondary category colors. Recent chats remain below. The five choices are Great, Okay, Mixed, Draining and Rough. “Not tonight” or the header toggle restores the normal rail; leaving Chats also deactivates the preview. Reduced-motion preferences suppress the choreography.
+
+PREVIEW — Choosing a mood opens a popup titled “A [mood] kind of day.” The person can add a description of up to 280 characters or leave it blank, then choose Just me, My Circle or Friends. Just me is selected by default. My Circle uses the active Circle and is unavailable without one. Friends offers individual checkboxes from existing chat partners, excluding oneself and Darren; it is not yet a complete friend-directory picker. At least one person must be selected for the Friends option. Circle and Friends expose an “Open to a chat” switch, initially off. Explanatory microcopy is intentionally kept out of the flow; the labels and controls carry the meaning.
+
+PREVIEW — “Preview my update” closes the popup and displays a local confirmation with Edit. The mood, description and choices can be revisited while that preview component remains mounted. Nothing is published, sent, added to Activity or stored as a durable journal entry. Reloading, changing account or switching Circle clears this component's draft. The preview does not change stickman activity status, trigger Mood Block or Freeze, award Aura, or create a streak. “How my day felt” remains separate from “what I am doing right now.”
+
+19. CIRCLE CHAT POLLS AND THE VERDICT MERGE
+
+CURRENT — A Circle chat member can post a two-choice poll directly into the group conversation, with a one-hour, one-day or seven-day lifetime. Members answer within the chat item and can follow the choice split or final result according to the poll's viewing rules. A chat poll is suited to a quick decision or opinion; it does not require the ceremony of a Prediction or Deal. A Story opinion question and a Circle chat poll are the two current homes for the former media-Verdict idea. They keep the question attached to the place it arose: a piece of media or the group's conversation.
+
+PARTIAL — The older separate Verdict screen and some feed-level teaser and “Text Based Verdicts” naming still exist as residual elements. It would be inaccurate to say the entire older Verdict product has disappeared from every menu. The user-facing direction is clear, but the current interface still carries these traces.
+
+20. EVENTS: PLANS THAT DEVELOP BEFORE, DURING AND AFTER
+
+CURRENT — Events are reached from the Circle home. The creator can make an Event with a cover, name, start time, optional end time, place, occasion and description; occasion choices include just because, birthday, hangout, trip and party. They review the details and audience before creating it. The Events area lists occasions for that Circle, while an Event detail is a shared space for getting ready, being there and looking back. An Event is not merely a calendar line.
+
+CURRENT — An invitation/attendance area lets a person respond Going, Maybe or Not going, while Not replied shows who has not answered. The group can see “Who's in?” and participation. Before an Event, friends can say they are ready or on the way, share preparation moments, and start a relevant Dare, Truth, Prediction, Rumour, Deal or Promise. During the Event, they can add photo, video or voice moments and replies, and continue interactions connected to what is happening. Afterward, they can revisit a gallery, settle outcomes, view a recap and contribute to a wrap-up.
+
+CURRENT — The organizer can confirm, postpone, set a new date or an undecided date, cancel, change details, transfer the organizer role and complete the Event. Members can raise schedule concerns or flag a missing organizer. The Event keeps a record of meaningful schedule changes. “Complete Event” helps move the occasion into its after-stage; it does not mean all friend contributions must end immediately. The recap is a way to hold the media and playful outcomes together.
+
+PARTIAL — Some Event preview sharing points to a disabled preview destination outside sample mode, so this guide does not promise that copying any Event invitation automatically opens the correct live Event for a new person. Likewise, a richer proposed standalone Plans bottom tab is not the current navigation: Events presently originate from Circle.
+
+21. BIRTHDAY ROOM AND PARTY
+
+CURRENT/PARTIAL — A Birthday Room gives the birthday person a time-bound place for friends' wishes, memories, compliments, inside jokes and birthday Dares. The live window is their local birthday, midnight to midnight. Opening the room outside that day shows a preview rather than the live birthday gathering. Contributions can be text, photo, video or audio, with reactions and comments. A birthday Dare asks the birthday person to accept and complete a playful challenge, possibly with media proof. There is also an anonymous Confessions area. The room shifts from its live birthday state toward a replay or keepsake after the celebration.
+
+CURRENT/PREVIEW — A separate Birthday Party room is an animated venue with stickman friends. It can show venue styles, music, movement, dances, waves, hearts, confetti, balloon handoff and cake interactions. Darren can appear as a character. It provides celebration and visual delight; some apparent guests in preview are sample characters. Those should not be described as real friends who have joined unless they actually have.
+
+22. JAIL: A GROUP VOTE WITH A VISIBLE SENTENCE
+
+CURRENT — Circle Jail is a playful accusation and group vote about a member. Someone chooses a fellow Circle member, states a charge and may tie the case to a chat message. The Circle has a 24-hour Send/Forgive vote. More than half of the Circle must vote Send for a sentence; a tie or insufficient support dismisses the case. A member can change their vote while voting is open. Only one member can be serving a Circle sentence at a time, and a member cannot repeatedly serve within a 24-hour span.
+
+CURRENT — The current stated sentence is one hour. The sentenced member's Circle chat becomes read-only during that period while they can see what friends say. The Jail card and avatar-headed prisoner make the result visible in group context. When the time ends, the member is released and normal Circle chat participation resumes. This is deliberately a light social game with a tangible but short communication effect. An older planning document says six hours; the current visible experience says one, so one hour is the rule documented here.
+
+CURRENT/PARTIAL — The Feed header includes a Jail icon opening a more immersive cell with a countdown, prisoner animation, wall notes, roses, paper balls, hugs, bar tapping, emojis and release treatment. These details give friends something to do while someone is inside. Some surrounding friend activity in the immersive view is simulated locally rather than verified as shared real-time action, so the social vote and one-hour sentence are the dependable core of the description. The header may visually alternate its symbol when a live Jail situation exists, rather than functioning as an always identical Jail badge.
+
+23. COURT AND ROAST ROOM
+
+PREVIEW — Friendship Court depicts a case as a dramatic hearing with accused person, judge/jury, witnesses and verdict atmosphere. Its current presentation uses preset sample characters and case material. It should be described as a visual preview of a possible fuller group experience, not as a fully working friend-run legal drama or an alternative way to issue a real Circle Jail sentence.
+
+PREVIEW — Roast Room shows optional social performance modes: Roast, Title, Compliment Ambush and Prediction, with Darren prompts. A person can enter rounds, submit a line, reveal entries, vote and see a recap. Other “players” in this presentation are sample participants, and rounds are locally staged. This is different from a real shared Circle challenge or a reliable multiplayer competition. It should not automatically put someone in Jail.
+
+24. CONVERSATION GAMES
+
+CURRENT/PARTIAL — From a direct conversation, someone can invite the other participant into a short game. The Games room offers This Or That, Callback, Agree Or Fight, Assumptions and Finish My Sentence. Both people answer a round, see where they matched or split, and can proceed to another round or finish. A timer and Darren line add energy without changing the friendship connection behind the game.
+
+PARTIAL — Some mode names suggest open-ended creative answers, but several current rounds actually use preset prompts and two-choice responses. This Or That is the clearest literal fit: two options and a shared reveal. The others should be described as themed quick-response rounds unless and until their freeform versions are present.
+
+25. RELATIONSHIPS
+
+CURRENT — Relationships is reached from a profile and lets a person describe a social link with another person through Conflict, Alliance, Favorite or Rival. Each mode has suggested reasons. Alliance says “we're on the same side”; Favorite marks a person as especially important for the month; Rival frames playful competition; Conflict describes a more serious friction. The chosen label and reason create an ongoing relationship record visible in its relevant area. A Conflict can be accepted, countered or resolved rather than simply leaving a permanent accusation hanging. These are social statements, not automated judgments about a person's real character.
+
+26. STICKMEN AND THE LIVING VISUAL IDENTITY
+
+CURRENT — DARE's little figures use a real person's avatar as the head, with a colored ring, simple body and moving limbs. They appear in the Feed Story rail, card voting tug-of-war, Multi-like celebrations, Jail, birthday scenes, games and profile views. This recurring form makes the same friend recognizable across many different interactions. It is a signature visual system, not an interchangeable decorative icon.
+
+CURRENT — The profile's stickman customization area offers a live preview, accessories and a default movement style. Accessories include bare/default, shades, beanie, crown, horns, headphones, halo, flower, bandana and star. Motions include idle, wave, bounce, dance, swagger, sleepy, spin, hype, float and sit. A person can try a look and save it for their own identity. The app also infers limited “living status” from activity or availability in some profile views; an extensive manual menu of every possible status appears in plans but is not established as a current shipped selector.
+
+27. DARREN
+
+CURRENT/PARTIAL — Darren is DARE's playful guide/character. A person can enter a Darren conversation, and Darren appears in prompts or lines across games, Jail, party and the late-night room. He can help start a conversation or add a short reaction to an interaction. The visible experience gives the product a recurring voice, but this guide does not claim that Darren remembers everything about a group or accurately understands friends' private intentions. Some responses can fall back to simpler local replies.
+
+CURRENT/PARTIAL — Darren also has an optional conversation-understanding layer for Circle chat. It normalizes cautious English, Indian English and Tanglish spelling variants, then separates the speech act from whether the message is useful enough to become a DARE activity. It can use an explicit reply relationship to understand a request followed by acceptance or a challenge followed by acceptance. For a candidate it records the available proposer, commitment subject, recipient, action, object, condition, deadline phrase and supporting message IDs; unknown values remain unknown. It does not send chat text to an external AI service, add a per-message database read or create a second chat subscription.
+
+PARTIAL — This rule-based intelligence is deliberately conservative and is not production-accuracy proof. A sealed, separately agent-authored 180-case development evaluation measured 93.5% precision among emitted suggestions, 47.8% recall of labelled activities and 98.9% specificity on labelled non-activities. Mixed-language recall was particularly limited at 26.7%. The corpus was not sampled from production conversations and has not been validated by independent fluent Tamil/Tanglish reviewers. Scores shown in the development-only debugger are uncalibrated rule scores, not probabilities that a person intended a commitment. Human confirmation and friends' own words remain the source of truth.
+
+28. MATCH HOUR / DAILY CHALLENGE
+
+CURRENT/PARTIAL — Match Hour is a daily reconnection prompt. The screen presents a time-focused chance to match with a friend; after a match, the person can choose a suggested opening question or write their own. Accepting sends that question into a direct chat and gives both people a natural reason to talk. The matched experience can be declined. This is a conversation starter, not a competitive streak or compulsory daily task.
+
+PARTIAL — The current screen visibly offers a temporary skip-wait control, so “you can only enter at 8 p.m.” should not be described as an enforced rule in this version. The product intent is a daily shared time, while the current user experience is less strict.
+
+29. CAN'T SLEEP
+
+CURRENT/PARTIAL — Can't Sleep is a quiet, temporary late-night group room for people who are awake and want company. A person can select why they came—overthinking, missing someone, a bad day, randomly awake, or needing company—and then enter a low-pressure text conversation. Darren supplies quiet prompts. The room suggests that messages disappear after the nightly slot rather than becoming a permanent public record. At the end, a person can choose whom to thank; a selected thank-you goes privately to that person rather than posting a public score of who helped.
+
+PARTIAL — The copy describes a 2–4 a.m. window and a room that closes at 4 a.m., but a current temporary testing control allows entry all day. Therefore it should not be advertised as a consistently night-only room until that control is removed or intentionally made part of the product. The room is a distinct shared room, not simply another channel inside one Circle.
+
+30. AURA AND FEEDBACK
+
+CURRENT/PARTIAL — Aura is the app's light recognition score around social activity. A profile opens an Aura view showing Current Aura, Lifetime Aura and a recent history of increases or adjustments. Current Aura can rise or fall; Lifetime Aura records cumulative positive recognition. A change may trigger a small celebratory or adjustment moment. Aura is a visible score only: it does not buy or unlock anything. It should be understood as a supporting flavor rather than the main reason to post, make a friend or accept a Dare. The exact earning and deduction amounts still need confirmation before being stated as hard rules. This guide does not imply that Aura makes one friend objectively more valuable than another.
+
+31. IMPORTANT CROSS-FEATURE JOURNEYS
+
+JOURNEY A — A group joke becomes a prediction. A Circle member sends “Arjun will be late again” in chat. Another member uses the message action to make a Prediction, leaving the quote attached. Friends make their calls in Play or through the linked chat item. When the moment passes, an eligible person records whether Arjun was late. Friends can see the outcome and return to the original joke. The value is the continuity between chat, play and result.
+
+JOURNEY B — A normal moment becomes a conversation. A friend posts a two-photo moment in Feed. Another taps repeatedly because they like it, leaves a comment and shares the post into a direct conversation. Those are three degrees of participation around the same moment; none requires a formal challenge.
+
+JOURNEY C — Someone wants a quick opinion. They post a Story with a photo, two choices and a question. Close Friends or the chosen Story audience can answer inside the viewer. Someone can also reply in words, opening a direct conversation with that Story's context. A group logistics question, by contrast, can be posted as a Circle chat poll.
+
+JOURNEY D — Friends make an occasion. A member creates an Event from Circle. Friends RSVP, add preparation moments, make a related Deal or Prediction, share photos or voice notes while it happens, and revisit the after-stage to settle outcomes and view the recap. An Event holds more than a time and place; it connects preparation, participation and memory.
+
+JOURNEY E — A direct Dare produces a proof moment. The sender addresses a friend with a challenge. The recipient accepts or refuses. If accepted, they submit proof. In this version proof submission completes the Dare without private challenger review. Eligible friends can then see and judge the proof Real or Fake where that outcome is presented. The incoming task lives in Activity; the completed friend moment can be browsed through Play > Dares > Friends.
+
+JOURNEY F — The group jokingly sends a friend to Jail. Someone opens a case with a charge. Circle members vote Send or Forgive for up to 24 hours. A strict majority sends the member in; the member reads Circle chat during the one-hour sentence. Friends see the cell and later the release. This is a group decision with a visible, time-limited effect.
+
+32. WHAT SHOULD NOT BE MISTAKEN FOR A CURRENT COMPLETE FEATURE
+
+The proposed “Plans” bottom tab and Circle/Plans capsule merger are not current navigation. Events presently begin from Circle and open their own experience. The proposed universal “Start something” composer is not the current Create wording; the current action picker still has Text Based Verdicts and Give a Dare. The old Dare Center's instructions contain stale navigation, a challenger review step and other older claims; it is not reliable as the sole product manual. Some old profile/history status labels also refer to review. The fully unified memories archive described in design plans is not a complete current group feature. Court and Roast are previews with sample participants. Some Birthday Party people, Circle inspiration tiles and local development Activity entries are demonstrations, not friend-generated content. Save, Hide, Report and Unfriend entries in the Feed post menu should not be described as working from that menu. Neither “all Event invite links work” nor “Can't Sleep is available only at night” reflects the current source. The older public deployment should not be used to infer the behavior of this repository version.
+
+My day is also a PREVIEW. Its audience controls and Open to a chat switch demonstrate the proposed sharing experience; they do not deliver an update to anyone. Automatic evening activation, real recipient viewing/replies, notifications, durable storage and a 24-hour expiry policy are not implemented by this preview. The earlier generated Feed image was a visual reference: the implemented entry is the Chats header.
+
+33. PRODUCT GLOSSARY
+
+Circle — a named shared space for a friend group.
+Friend — a personally accepted connection between two people.
+Close Friends — a selected smaller audience for Stories.
+Feed — ordinary posts and the Story rail.
+Story — short-lived photo/video scene, optionally dedicated or carrying an opinion question.
+Multilike — repeated heart taps by the same person on one post.
+Play — the collection of text cards and, through a main switch, Dares.
+Text card — one of Truth, Prediction, Promise, Deal, Rumour or Custom.
+Truth — a question to a named person, followed by their answer or pass and possible Truth/Lie voting.
+Prediction — a call about something that will or will not happen.
+Promise — someone's own commitment with a due date.
+Deal — an accepted bargain with condition and consequences.
+Rumour — an attributed claim that friends may Believe or Cap and later settle.
+Custom — a creator-written two-choice card.
+Direct Dare — one person's request that a named friend complete an action.
+Community Dare — a shared challenge people can join.
+Activity — Social and Play updates, with received/sent Play views.
+Circle chat poll — a timed two-choice question in the group conversation.
+Event — a Circle occasion with Before, During and After activity.
+Jail case — a Circle-wide Send/Forgive vote about one member.
+Jail sentence — the current one-hour read-only Circle chat period after a successful vote.
+Aura — a visible participation score that can rise or fall; it cannot buy or unlock anything.
+Darren — the recurring assistant/character across conversation and playful rooms.
+My day — a manually activated evening check-in preview in Chats, with a mood, optional description, audience selection and optional invitation to chat; currently local-only.
+
+34. PRODUCT TRUTH AND LIMITS OF THIS GUIDE
+
+This guide is deliberately specific about what a person sees and does, but a visible screen alone cannot prove reliability with real users, a complete privacy rule or rollout status. Where the current app and a past plan disagree, this guide follows the current app. Where an action is visibly incomplete or sample-driven, it says so. It does not convert product ambitions into shipped promises. As the app changes, the most important facts to update are age access, Circle and Story audience rules, exact voting and resolution windows, which Activity actions open correctly, Event invitation behavior, proof visibility, the extent of shared memories, and whether previews become real multi-person experiences.
+
+35. WHO CAN ACT, WHO CAN SEE, AND WHAT AN ACTION MEANS
+
+Creating an item, receiving it, viewing it, responding to it and settling it are distinct roles. For a direct Dare, the sender writes the task, the recipient decides whether to attempt it, and eligible friends later react to a completed proof. For a Truth, the asker writes a question, the named friend answers or passes, and the wider eligible audience judges the answer. For a Prediction, the creator makes a claim, the subject may be named, the group votes, and an eligible person records what actually happened. For a Promise, the maker's final update carries meaning different from a friend's earlier vote. For a Deal, a friend's agreement to terms is different from everyone's vote on the likely outcome. For a Rumour, belief is different from verification. These distinctions are why the seven cards can share one Play screen without being reduced to one generic poll.
+
+A Circle provides a group setting, while Close Friends is specifically a Story audience. Individual conversations should not be treated as automatically visible to the whole Circle. A temporary guest in a direct chat is an explicit participant change, not a background Circle member. A Story reply carries context to a direct conversation; the reply does not make the whole Story public. A Story poll follows the Story's audience rather than creating a new global audience. A community challenge can involve people beyond one named friend and should be understood as a different sharing situation from a direct Dare. The exact privacy of each particular item depends on the audience chosen and the person's membership at the time; this guide does not claim that every older piece of content has identical visibility.
+
+An unread dot means “there is new information.” It does not mean “you owe the app a response.” A pending task means a person may need to accept, answer, confirm or settle something; simply opening Activity should not complete it. A vote measures friends' opinions. It cannot by itself establish a real-world outcome. Proof is something a Dare recipient supplies. A Real/Fake reaction is what viewers think of that proof. A result is a later statement about what happened. Keeping these meanings separate is essential to understanding DARE as a social product rather than an undifferentiated collection of buttons.
+
+36. WHY THE CURRENT FEATURE GROUPING MAKES SENSE
+
+The Feed has Stories and ordinary moments because those are easy, everyday ways to keep up with friends. The Play screen gathers text cards and Dares because both ask the group to participate in a premise and return for a result. Its large Play/Dares switch preserves the difference between a claim or question and an action someone must perform. The smaller filters underneath help a person find a stage or card type without turning each feature into another bottom destination. Activity collects updates and personal obligations, so someone can find an incoming Dare or Truth without watching a feed until it appears. Chats remains the place where relationships feel live; a message can start a game without forcing every joke to begin in Play. The Circle screen anchors group identity and offers Events, members and memories. Events open their own Before/During/After experience because an occasion contains enough work and content to deserve a focused area, while Circle remains the entry point for the group that owns the occasion.
+
+This grouping is an organizational choice, not proof that the current app has perfect navigation. The action picker still uses an older umbrella name, the Verdict traces have not all vanished, and some stale review language remains. The product idea behind aggregation is nevertheless legible: fewer global destinations, distinct mechanics inside those destinations, and a clear route back to the people involved. The character of each feature stays in its question, vote labels, visual treatment, participants and outcome, not in having its own bottom tab.
+
+37. DETAILS THAT CHANGE THE FEEL OF EACH EXPERIENCE
+
+Feed posts are allowed to be ordinary; DARE's extra personality comes from optional repeated likes, contextual questions and quick conversation. Stories are fast and visual; dedications create a directed “this made me think of you” moment. A Story opinion request asks for a choice while a written reply starts an actual conversation. The stickman Story rail makes known friends more recognizable than a generic circular avatar row. The Play cards use large declarations and category color so people understand the premise at a glance on a phone. Their two-ended stickman tug-of-war turns vote percentages into a social scene. Truth is conversation-led, Prediction is future-led, Promise is commitment-led, Deal is wager-led, Rumour is claim-led, and Custom is author-led. Community Dares add group progress to a task, whereas direct Dares make one friend responsible for responding. Jail is the most theatrical feature because the group decision has a short, visible effect in Circle chat. Court and Roast show how much further the theatrical language could go, but their present sample casts are part of a preview.
+
+Events connect otherwise separate actions to a real occasion. A photo during a hangout, an RSVP, a late-arrival Prediction and an after-event recap make more sense together than as unrelated notifications. Birthday Room gives one person a day when friends can contribute in multiple styles, from a simple wish to an animated party action. Match Hour lowers the friction of reaching out by providing a person and an opening question. Can't Sleep lowers the pressure further through a temporary, quiet room. Darren and Aura are supporting layers: one adds a recurring voice and prompts, the other gives small feedback for participation. Neither should obscure the main social fact that the content comes from people the user cares about.
+
+38. FOUNDER-CONFIRMED PRODUCT RULES AND REMAINING DETAIL
+
+The founder confirmed that Community Dare Real/Fake votes are reactions to proof, not elimination votes. Missing a daily proof can eliminate a participant. Aura is a visible score only; it cannot purchase or unlock anything. Court and Roast belong in this guide with clear PREVIEW labels because their current presentations show sample players. Can't Sleep's current all-day test access is stated openly alongside its intended late-night framing. These decisions settle the feature meanings without making the preview experiences sound like mature shared play. Exact Aura earning and deduction amounts remain unspecified in this guide.
+
+39. DETAILED WALKTHROUGHS: WHAT PEOPLE ACTUALLY EXPERIENCE
+
+The sections above explain what each feature means and how the app is arranged. The walkthroughs below describe the experience more closely from a person's point of view. They retain the CURRENT, PARTIAL and PREVIEW distinctions. Where the exact timing, access or result is not established, the description stops at what is known rather than inventing a rule.
+
+39.1 Joining DARE and becoming recognizable
+
+A new person first establishes an account and a profile. The app asks for an identity that their friends will recognize, with a display name and photo, rather than starting with an anonymous game character. The setup also asks how visible their profile should be, which notifications they want, and for age and terms consent. A person who does not confirm that they are at least 18 cannot complete the current consent path. Once inside, their photo and name recur in posts, messages, Stories and stickman scenes, tying the social and playful areas to the same person.
+
+The first meaningful social step is finding friends and a Circle. A profile can exist before the person has an active group, but the richest DARE actions need recognizable people to receive them. Search lets the person look up someone by name or handle. Opening a result shows who the person is and offers the appropriate friendship action: send a request, see that a request is pending, cancel it if desired, or message someone once the relationship allows it. The recipient's acceptance changes the relationship from a request into a friend connection. A friend connection and Circle membership remain separate, which matters when someone belongs to several groups.
+
+The owner can revisit their profile to update identity and appearance. The profile is also a record of what they have shared or participated in: posts, Truths, Dares, relationships and Aura. A visitor sees a version shaped by access and friendship, rather than an automatic copy of the owner's view. The guide does not claim that every profile visibility option has been exhaustively tested against every type of visitor.
+
+39.2 Creating, joining and moving among Circles
+
+A Circle begins with a name and visual cue so people know which friend group they are entering. Its owner can invite members, and someone with an invitation first sees that they are joining a particular Circle. The invitation can come as a code or link. Once accepted, the group appears in the person's Circle selector. A person who belongs to multiple Circles can switch the active one instead of mixing all groups into one undifferentiated audience. The selected Circle affects which group conversation, Events and group-linked play they encounter.
+
+The Circle home gives a quick impression of the people and recent life of the group. Member faces and the collage make the membership concrete. Events preview gives a reason to open the group today; Highlights let people revisit a piece of recent play or sharing. Some visual inspiration tiles are samples, so a newly created Circle may still show examples without implying its members have already made memories. A member can open the member list to understand who is present before sending an invite, posting a group item or starting a Jail case.
+
+The owner can change the Circle's name or emoji, decide who is allowed to invite, remove someone, transfer ownership or archive the group. A member can leave. An invitation can have a limited lifetime or number of uses, and it can be revoked. These controls shape the social boundary of the group: joining should be an explicit act, and a person should know when they no longer belong. A Circle can have a history without being an active place to post; archiving is the group's end-state rather than a momentary mute button.
+
+39.3 Browsing and posting in Feed
+
+The first layer of Feed is the friends' Story rail. Below it, posts are normal social moments: a caption, photo, two-image set, video or audio. The author is visible. A viewer can look at the media, read the caption, react, open the comments, or visit the author's profile. Video and audio have actual playback controls. A two-image post can be browsed without that gesture being interpreted as another like. The feed is allowed to be quiet and observational; someone does not need to take a challenge to benefit from seeing what their friends are doing.
+
+The author starts at the centre Create control and chooses Post to Feed. They add the required caption and any chosen media, review what they are about to share, and publish. The current experience still requires a caption even for an image that might speak for itself. After publication, the author can return to the post, see engagement, respond to comments and delete it. A viewer can leave a comment, reply to an existing comment and like a comment. Sharing a post into a direct conversation gives another friend a way back to that specific post, subject to the original audience.
+
+The post can also start something more playful. If a photo or statement prompts “Will you actually do that?”, a friend can use its contextual actions to make a Prediction, Rumour, Truth or Dare about it. That origin matters: the playful item is an extension of a known moment, not an unrelated prompt appearing without context. The Feed post menu also displays Save, Hide, Report and Unfriend, but those particular entries are not yet reliable completed actions in the current version. A person should not be told that selecting them definitely saves, hides, reports or removes someone.
+
+39.4 Expressing more with Multilike
+
+On a post, a quick heart is a small positive reaction. DARE lets a person keep tapping to show stronger excitement. The immediate experience is sensory: hearts burst and change tone as taps accumulate. The person can stop after one tap or repeat deliberately. The post still says how many distinct friends liked it, protecting the social meaning of “people” from being inflated by one enthusiastic friend. The detailed Likes view separately exposes the total tap count and each person's contribution.
+
+A person who opens Likes can tell whether a post drew broad appreciation or intense attention from a few friends. A personal run of taps can trigger the author's own stickman celebration at a major milestone. That celebration uses the author's identity rather than a generic effect. The current per-person limit keeps the action finite at fifty taps on a post. A friend's larger count is a playful signal about that post; DARE does not turn it into a permanent ranking of friendship quality.
+
+39.5 Posting, watching and replying to Stories
+
+The Feed rail presents Stories through the same avatar-headed stickmen used elsewhere in DARE. Tapping a friend opens their current short-lived scene. The viewer moves through photo or video content, can react and can send a written reply. A reply becomes a direct conversation, where the friend can answer personally. The owner has a view of who watched and reacted, and can remove their own Story. The viewer's action is lightweight: watch, react, answer an attached question or continue the conversation.
+
+The creator begins with their Story entry and chooses an ordinary Story or a Dedication. They select media, then can add text, move or style it, apply a filter, draw and select music. They choose between the usual Story audience and Close Friends. A Dedication conveys that this moment is for a particular friend; the Close Friends choice defines who can see it. The two should not be conflated. A person can post a simple photo without using every editing control. The current viewer includes both positive and negative reaction controls; the app's current wording around negative reactions is part of the experience but may feel sharper than the product's close-friend aim.
+
+39.6 Asking for an opinion inside a Story
+
+When the media itself is what friends are judging, the Story creator can add a short question and exactly two choices. A viewer encounters the photo or video first, then the question on that same scene. They can choose an answer without leaving the Story viewer. If they want to explain their vote, they can reply in words and enter a direct chat with the author. This makes a fashion, plan or taste question feel like a friend asking the people who saw the moment, not like another card competing with ordinary Feed posts.
+
+The poll belongs to the Story's chosen audience. The person creating it should therefore decide who may see the media and answer before publishing. Once the Story's short-lived viewing period ends, it should no longer be treated as a permanent public poll. The current app still has remnants of its older standalone Verdict presentation, so the Story version is the clearest current expression of this particular feature rather than evidence that every older route has been removed.
+
+39.7 Navigating the Play collection
+
+Play is a vertical collection of social premises. At the top, a person chooses whether they want Play text cards or Dares. Play then offers Upcoming for open participation, Needs result for due items awaiting what happened, and Completed for settled items. A smaller type choice narrows the collection if the person is looking for Truths, Predictions, Deals, Rumours, Promises or Custom cards. The card is the centre of attention on a phone. The person reads its large declaration, sees who started it, makes a choice when eligible, and sees how friends are split through a colored tug-of-war image and percentages.
+
+The collection brings related behavior together, but each card keeps its own language. A Prediction asks what will happen. A Promise asks whether someone will keep their word. A Deal states a wager. A Rumour asks whether friends believe a claim. A Truth shows an answer and asks what friends think of it. A Custom card supplies creator-written choices. The person can browse all of them in one familiar place without losing track of what kind of decision they are making. An item that reaches its deadline without a human outcome belongs in a needs-result state; a percentage alone cannot finish it.
+
+The Dares side shows Friends and Community as smaller filters. Friends is centered on completed friend proof moments. Community lets someone browse broader challenges and reach joined ones. Incoming requests and unfinished personal work are in Activity. This separation means the Dare reel is about watchable results while the person's own obligations have a clearer home. One current imperfection is that closed Truth and Custom votes can remain under Upcoming; the visible filter should not be interpreted as infallible for those two types.
+
+39.8 Creating a text card
+
+The Create control currently opens a broad choice called Text Based Verdicts. Inside it, the actual concepts are named individually: Truth, Prediction, Deal, Rumour, Promise and Custom. The creator chooses one based on what they mean, writes the central statement or question, selects relevant people or audience where offered, and sets a date or duration when the card calls for one. The finished card presents the author, category and main line in a large, visually recognizable way. A friend should be able to tell from the card whether they are answering someone, making a call, agreeing to terms or judging proof.
+
+Creating from context adds another layer. A post, chat message or Event may supply the line that prompted the card. The new card can carry that origin so the group understands why it appeared and can get back to the conversation around it. The user experience is strongest when this feels like continuing a friend interaction, not filling out an isolated form. The current action picker still has old umbrella wording, so the individual card names are more reliable than that umbrella label for explaining the product.
+
+39.9 Asking and answering a Truth
+
+An asker chooses a friend and writes a direct question. They can address multiple people, but each friend receives an individual request rather than one shared answer box. The asker chooses how long the group may vote after an answer: one, seven or thirty days. On the recipient's side, the question is a personal invitation. They can answer or pass. There is no response countdown or automatic submission. The recipient can take their time, review their answer and explicitly send it when ready. Passing is a meaningful choice and should not be portrayed as losing a game.
+
+Once answered, the card names the asker and the answerer and displays the question and answer in a conversation-like hierarchy. Friends can then choose Truth or Lie as a social judgment, see the split and respond where the card permits. The asker can close voting early. “Truth” here is what people believe about an answer, not a guarantee that the app can verify a person's private experience. Older language about the asker approving the answer before publication is outdated for the current flow. A closed Truth may not yet appear in the Completed filter consistently, which is a presentation limitation rather than a reason to pretend the vote remains open.
+
+39.10 Making and settling a Prediction
+
+The creator writes a future call, names the relevant friend or situation and sets a deadline. A good Prediction is specific enough that the group will later know what happened. Friends see the declaration and choose Happens or Won't happen. The card shows both sides of the vote, who has participated where permitted, and comments or a reaction from the named subject where available. A viewer who changes their mind before settlement may be able to remove or replace their call under the card's voting controls.
+
+When the deadline passes, the claim is not silently judged by the clock. The creator or eligible named friend records It happened or Didn't happen. Until that happens, the card is a task needing a result. After settlement, participants can see the final outcome against their earlier calls. The social payoff is not a badge alone; it is the group discovering whether their shared hunch was right, often with an original chat line, Event or inside joke attached.
+
+39.11 Making and resolving a Promise
+
+The maker writes a commitment and chooses whether it is framed around themselves, a named friend or the crew. A due date makes the promise concrete. Friends viewing the card can encourage or challenge the maker through Will keep or Will break votes and see the tug-of-war split. The maker's name and category are prominent so the claim feels owned by a person rather than an anonymous poll. The card can carry comments, letting the group react to the intention while it is still underway.
+
+When the due date arrives, the maker marks Promise kept or Broke it. Friends' earlier votes remain predictions of the maker's success; the maker's outcome update is a separate act. A viewer who voted Will keep has not automatically proven the Promise was kept. The completed card becomes a small record of someone trying something in front of their friends. The current app does not establish a full renegotiation journey, so this guide does not promise that every Promise can be rescheduled or rewritten after friends vote.
+
+39.12 Proposing and settling a Deal
+
+The creator writes the condition at the centre of the wager, adds what happens If I win and If I lose, chooses the people or group involved, and sets the resolution date. The resulting card uses a compact wager sentence so a viewer can understand the stakes without opening several nested panels. Friends can call Will happen or Won't happen and see the split. If a named friend is party to the terms, that person's agreement or refusal matters. A proposal awaiting their response is not the same thing as an accepted bargain.
+
+At the resolution point, the creator or eligible named person marks whether the Deal was won or lost. The applicable stake can then be shown alongside the result. A friend who voted on the likely outcome did not agree to personally perform the consequence; only the named deal participants can do that. The current experience records the stated consequence and result, but this guide does not promise an independent, enforceable check that a real-world consequence was carried out.
+
+39.13 Dropping and settling a Rumour
+
+The creator writes a claim, decides whether it is about no specific person or a named friend, and may add where they heard it. They also choose a heat description such as unverified, spicy, confirmed vibes or big if true, and set a date for settling it. Friends see who posted the claim and can select Believe it or Call cap. The split and comments show how the Circle is interpreting the claim before the outcome is known. This is a social claim under discussion, not something that becomes true because many people tapped Believe.
+
+At the settle-by point, the creator or named subject can mark the claim confirmed or false. That later outcome is separate from the crowd's early guess. The current creation path does not clearly require a named friend's approval before a claim about them circulates, which is a material limit on how this feature should be described. A healthy close-friend use is an innocuous, consensual inside joke or small mystery. This guide does not present Rumour as permission to publish damaging personal allegations.
+
+39.14 Writing and closing a Custom card
+
+Custom is for a question or choice that does not naturally fit the named templates. The creator writes the main prompt and both answers instead of accepting fixed labels. They choose a room such as Friends, Topics or Community and may add a tone like inside joke. They can choose one, seven or thirty days of voting, or leave it open until they close it. Friends see the exact choices the creator wrote, pick one, and can inspect the split, voter list and discussion where shown.
+
+Unlike a Prediction, a Custom card does not necessarily ask the group to verify a future fact. Its result can simply be the group's preference. Closing it ends participation and gives the choice a final tally. A current mismatch may leave a closed card in Upcoming rather than moving it into Completed. People should rely on the card's own state rather than assuming the collection filter is a perfect record of closure.
+
+39.15 Sending, receiving and completing a direct Dare
+
+The sender enters Give a Dare, chooses Dare a Friend, names one or more recipients, and writes the action. Each selected friend receives their own request, so one can accept while another refuses. The recipient sees that a particular friend challenged them and what they are being asked to do. Acceptance opens the proof response flow without starting a timer. There is no completion deadline or time-based expiry; the recipient can capture or attach proof, review it and send it when ready. Refusal ends that recipient's attempt without requiring a fake proof or a silent disappearance. The meaning of the Dare is an invited action, not merely another vote card.
+
+The person who accepts does the action and submits photo or video proof in the Dare experience. Proof submission completes the Dare in this version; the original challenger does not have a separate review screen to approve it first. That distinction matters because some older screens and labels still mention review. Once completed and eligible for sharing, the proof is a moment friends can watch, discuss, like or judge Real/Fake. Real/Fake is a reaction to the proof shown. The Dare may have comments, media engagement and a visible view count. The sender can see the progress of what they sent, while the recipient can see the status of what they received.
+
+The Friends Dare collection is for completed proof moments that are ready to watch. Activity is better for “Rohan dared you” or “your Dare has progressed,” because those are personal tasks or updates. This placement lets a person enjoy a friend's finished Dare without sorting past their own pending invitations. A current Dare may still display a legacy history term such as review or surrender in older surfaces; the new proof submission rule remains the one described here.
+
+39.16 Creating and joining a Community Dare
+
+A Community Dare begins as one shared challenge rather than a separate request to each friend. A creator supplies a clear title, what participants must do, what evidence they should submit, the challenge duration and optionally an image. Someone browsing Community sees available challenges and can open a preview before committing. The preview shows what the challenge asks, how many people have joined, the minimum required, and whether sign-up is still forming a batch or a batch is already underway. The person chooses Join rather than being automatically drafted into a task.
+
+The first join starts a forty-eight-hour sign-up window. At least two people must join for a run. Once a batch has started, later joiners enter a future batch instead of being slipped into an already moving competition. A joined challenge appears in the person's Challenge Hub, where progress and next steps are visible. An active Challenge Room is a place to see the members, read the rules, view participant proofs, discuss them, and follow progress or survivors. These surfaces make the challenge a continuing shared activity rather than a single post that vanishes after one vote.
+
+During a run, a participant has a daily twenty-four-hour proof window. They can upload photo or video proof. Other people can comment and vote Real/Fake on what was shown. The founder has confirmed that these votes express a reaction; they do not eliminate the participant. Missing a required daily proof can lead to elimination. A leaderboard or survival view shows how the run is developing. Some challenge previews are examples and some full end-to-end journeys still need validation, so the guide distinguishes a real joined run from staged activity shown for illustration.
+
+39.17 Checking Activity without confusing updates and obligations
+
+Activity opens from the Feed header and immediately shows whether the person is looking at Social or Play. Social is for what friends did around them: requests, reactions, replies, invitations and other updates. Play is for interactions such as a Dare someone sent, a Truth needing an answer, or a Deal or Prediction with a new state. Unread treatment says “this is new to you”; it does not say the underlying action has been completed. Opening a row should lead to the relevant person, Story, chat or interaction when the link is available.
+
+Inside Play, Received and Sent are smaller, more muted filters than the main Social/Play switch. Received is the useful view when a person wants to find what needs their response. Sent is useful when they want to know what happened to something they started. A further type choice narrows the list to a named kind of play. Status groupings help distinguish “waiting for you,” continuing progress and earlier results. Someone who chooses Mark read is only clearing the newness of the notice. They have not accepted a Dare, answered a Truth, confirmed a Deal or settled a Prediction by doing so.
+
+Social includes a temporary conversation invite with an explicit accept/decline path, as well as friend requests and content reactions. A Story reply may be grouped under its related Story or conversation so the sender is not treated as an unexplained stranger in the list. Some rows displayed during preview are sample entries. The person reading this guide should not mistake an illustrative Rohan Dare or Aanya Truth in a development view for an action performed by a real member.
+
+39.18 Finding a friend and managing a friendship
+
+Search is a person-finding tool. Someone can enter a display name or handle, browse results, and open an individual profile to check that they found the right person. Recent and frequent people make returning to an existing connection quicker. The profile expresses the current relationship: Send request when there is no friendship, Pending after one is sent, or friend-aware actions once the request is accepted. A recipient can answer an incoming friend request through the appropriate Activity or invitation view.
+
+After friendship is established, the Friends area lets the owner browse their connections and choose some for Close Friends. That smaller list is meaningful when posting a Story. A person can remove a friend, and a long-press Friends control appears on the other person's profile for that relationship action. Removing a friend changes a personal connection; it does not automatically rewrite the membership of every Circle both people may share. The exact access of an old post or Story after a relationship change should be checked in the app's audience rules, rather than inferred from the word “friend.”
+
+39.19 Using individual chat
+
+The Chats list is a return point for conversations, showing the latest message, unread state, time and live clues such as typing or online status. Opening an individual conversation reveals the ongoing exchange. The person can send text or photos, open a photo full-screen, reply to an exact message by swiping or selecting it, and follow shared post or Story previews back to their context. A Story reply is recognizable as a reply to that Story, not a disconnected text. Seen or presence clues help with timing, but they should not be treated as proof that someone is deliberately ignoring another person.
+
+Message actions distinguish personal cleanup from shared removal. Delete for me removes a message from one person's view. Delete for everyone, when offered, affects the shared conversation. Clear chat concerns the viewer's own conversation history and should not be explained as erasing everyone else's copy. If a send fails, a retry path makes the state visible rather than silently making the message appear delivered. A direct chat is the ordinary friendship layer beneath the more theatrical features: people can continue talking after a game, Dare or Story without creating another formal item.
+
+39.20 Temporarily changing a chat's mood or membership
+
+Mood Block is a way to signal that the conversation's emotional tone has changed and pause sending while it is active. The visible choices include angry, crying, irritated and depressed. Choosing one is not a diagnosis and should not be described as a safety intervention. The active mood and remaining time are shown in the conversation; writing resumes when the block is cleared or expires. Freeze is a separate pause that makes the chat read-only until it is unfrozen through the available controls. The person should understand the difference between a temporary mood-based pause and an explicit Freeze.
+
+The direct conversation can also invite a third person temporarily. The initiator chooses the invite action, the invited person receives and accepts or declines, and the conversation indicates that membership changed. The guest is not silently added as a permanent Circle member. Their presence matters because messages are no longer just between the original two participants. The current guide does not claim an exact universal guest duration or complete history-access rule without a dedicated multi-person verification. These controls are meaningful precisely because close-friend chat depends on knowing who is present and when a conversation is paused.
+
+39.21 Turning a Circle message into an interaction
+
+Circle chat is a group conversation first: members send text or images, reply to a specific message, scroll back through older messages and retry a message that did not send. The Make it a thing action turns a selected line into a named activity. A friend can choose Dare, Truth, Prediction, Deal, Promise or Jail. The original line is retained as context, so other Circle members understand why the new item exists. A resulting card or receipt appears back in the conversation, making the follow-up discoverable where the group already was.
+
+The next step depends on the feature. A Prediction receives calls and later an outcome. A Promise records what someone said they would do. A Dare reaches a named recipient. A Jail charge opens a group vote. The group does not have to learn six unrelated entry points to act on one joke, but the recipient, audience and outcome of each action remain distinct. A member who taps the chat receipt should reach the relevant item rather than losing the thread of the conversation.
+
+39.22 Putting a quick poll into Circle chat
+
+A member who wants a short group decision can create a two-choice question directly in Circle chat. They write the question and options, then choose a one-hour, one-day or seven-day voting life. Other Circle members encounter it among their messages, make a choice and can return as more friends respond. This is suited to decisions such as where to meet or which photo to use. It does not require naming a future subject, explaining Deal stakes or treating a light preference as a Rumour.
+
+The poll is hosted by the conversation. Its context is visible because it sits next to the messages that prompted it. Its audience is the group conversation, not every friend of every member. A quick Story opinion question is the corresponding option when the question belongs to photo or video media. Both give a useful home to the older Verdict idea. The older media Verdict presentation has not been completely removed from the current app, so the guide identifies those remnants rather than telling users they are imaginary.
+
+39.23 Playing a short game with one chat partner
+
+From an individual conversation, a person can open Games and invite their friend. The room offers This Or That, Callback, Agree Or Fight, Assumptions and Finish My Sentence. The two participants answer rounds and then see where their responses matched or split. Timed response and reveal moments create a small burst of attention inside an existing friendship. They can go to another round or finish and return to the chat. A Darren line may react to the result, giving the moment a recognizable DARE voice.
+
+This Or That is literally a quick two-option decision. The other names describe the tone of a prompt, but their current rounds often use preset prompts and binary responses. The person should therefore expect a guided quick-response game rather than assume they can write any sentence in every mode. The experience is an invitation to a known friend, not a stranger-matching game or a public competition.
+
+39.24 Planning and attending an Event
+
+A Circle member starts from the Circle's Events area. They can create an occasion with name, cover, date, time, optional ending, place, type and description. They see a review of what they are inviting people to before making it visible. An Event can be a casual hangout, trip, party, birthday or an occasion that needs no formal label. The detail view is organized into Before, During and After, so the same occasion stays useful as the group moves from anticipation to shared time to memory.
+
+Before the Event, an invitee can answer Going, Maybe or Not going. Not replied remains visible as a distinct state; silence is not silently counted as a refusal. “Who's in?” gives the organizer and friends a quick sense of the group. Members can share preparation moments and signals such as ready or on my way. They can also start a Prediction, Dare, Truth, Rumour, Deal or Promise connected to the occasion. Those interactions make sense here because a plan often produces the small claims friends later want to settle.
+
+During the Event, members can add photo, video and voice moments and reply to one another's contributions. The group has a shared place to relive “what is happening now” instead of scattering every photo across unrelated chats. Afterward, the media gallery and recap collect what people contributed; the outcome area asks the group to finish predictions or other open play connected to the day. The organizer can complete the Event and view a wrap-up, but an ordinary attendee can still understand the occasion without performing administrative work.
+
+The organizer can edit, confirm, postpone, mark the date undecided, cancel or transfer responsibility. Schedule history gives people context for a changed plan. A member can raise a scheduling problem or an organizer concern. Cancellation leaves a record of what changed rather than pretending the occasion never existed. Current invite sharing has a broken preview route in normal use, so the guide does not promise that a copied Event link gives every new person a working invitation flow.
+
+39.25 Revisiting Highlights and memories
+
+The Circle home shows Week Highlights and Friends Highlights as routes back to recent group material. A person can open a highlighted text-card moment or a saved social moment and browse a library of similar items. Circle History also separates Events and Memories so the group can revisit a prior occasion or contribution. The emotional point is simple: a Prediction, post or night out has more value when it becomes part of the group's shared lore rather than a fleeting notification.
+
+The current app's memory surfaces are not one complete, automatically synchronized archive. Some sample content is explicitly presented as inspiration, and some highlight choices do not have the same lasting group behavior as an Event record. A user should not be told that every expired Story, post or private chat message will safely reappear in a permanent Circle collection. A genuinely shared memory should also preserve the audience and wishes of the person who created the original moment; the current guide does not assume all of those controls are complete.
+
+39.26 Celebrating through Birthday Room
+
+The birthday person's local calendar day is the live Birthday Room window, midnight to midnight. Before or after that day, opening the area shows a preview rather than a real live birthday gathering. During the live window, friends can add wishes, old memories, compliments, inside jokes, media and reactions. A simple text wish is enough; a contributor can also choose photo, video or audio to make it more personal. Other people can react or comment, so the birthday person receives a collection of recognizable voices rather than one generic congratulation.
+
+The room also offers anonymous Confessions and Birthday Dares. A Dare asks the birthday person to accept and complete an action, with media proof where appropriate. An anonymous confession is a different emotional choice from a named wish and should be understood as optional. After the live day, the contributions move toward a replay or keepsake feeling. The current guide does not imply that every participant must visit the animated party room for their wish to count.
+
+39.27 Entering the Birthday Party room
+
+The Party room is the visual celebration layer of a birthday. Avatar-headed stickmen move around a venue; the person can see dancing, waving and shared objects such as balloons and cake. Venue looks, a music toggle, confetti and heart actions make the room feel more like a party than a message list. Darren can appear as part of the scene. This is playful spectacle attached to the same birthday occasion, not a separate second birthday account or competitive game.
+
+The room can show sample guests during preview, so a person should not mistake every moving character for a real friend who joined live. What is valuable in the real birthday journey is knowing which wishes, memories and actions came from actual friends. The Party scene supplies atmosphere; the board of contributions supplies the personal substance.
+
+39.28 Opening a Circle Jail case and voting
+
+A Jail case starts with an accusation against a fellow member of the selected Circle. The person starting it chooses whom the group is judging and states the charge. If the charge grew out of something said in Circle chat, the original message can be quoted. The case is then a shared group decision, not a private command from the accuser. Circle members see the charge, the accused and the Send/Forgive choice. They can cast a vote and change it while the twenty-four-hour voting period is open.
+
+For Send to win, more than half of the Circle must support it. A tie does not send anyone in, and too few Send votes dismiss the case. Only one member can be serving a sentence at a time. A member cannot repeatedly serve a new sentence within the next twenty-four hours. These limits keep the mechanic from turning every disagreement into a permanent punishment. The group has a real result to watch for: dismissed case or a short Jail sentence.
+
+The accused person is still a visible member of the group while the vote happens. The charge and the result are part of the group's playful story, but the votes should be understood as friends choosing to enter a game, not as an objective moral verdict. A named person and a real communication effect make this more consequential than an ordinary reaction; that is why the majority and time limits matter.
+
+39.29 Visiting the Jail cell and seeing release
+
+When the Circle vote succeeds, the member enters a one-hour sentence. During that time, their Circle chat is read-only: they can follow what the group says but cannot contribute there until release. The group sees a Jail card and prisoner imagery with the person's actual avatar-headed stickman. The Feed header icon is a persistent route toward the immersive Jail area and can change appearance when someone is inside. The countdown makes the temporary nature visible.
+
+The immersive cell adds theatrical interactions. Visitors may tap bars, send a note or playful object such as a rose or paper ball, give a hug or emoji, and watch the prisoner's animation. These gestures make the waiting period feel like a shared joke. Some ambient friend activity in this view is simulated in the current version, so it should not be described as proof that a particular real friend just visited or threw something. When the hour ends, the person is released, the chat restriction lifts, and the release scene gives the group a clear ending. Older copy mentioning a six-hour term is not the rule used here.
+
+39.30 Watching Friendship Court as a preview
+
+Friendship Court is a dramatic presentation of a case: an accused friend, roles such as judge and witnesses, speaking moments and a verdict scene. It uses the same theatrical language that makes Jail distinctive. A person can explore the visual hearing and imagine how a playful group accusation could become a live social event. The current screen, however, presents sample characters and a preset case. It is a PREVIEW. It should not be described as a working way for any Circle to convene a live hearing or sentence a member beyond the real Circle Jail vote.
+
+The distinction is important to a new user. A real Jail case has a Circle electorate, a twenty-four-hour vote and a one-hour consequence. The Court preview demonstrates the atmosphere and roles of a possible richer experience. If the two are presented without labels, someone could assume a sample judge or witness was a real friend or that a staged verdict changed their Circle. The guide keeps those meanings separate.
+
+39.31 Exploring Roast Room as a preview
+
+Roast Room presents a sequence of social performance rounds. Modes include Roast, Title, Compliment Ambush and Prediction, with Darren prompts adding tone. A person sees a prompt, writes or chooses a contribution as the round permits, then watches a reveal, voting and recap. The pacing makes it feel like friends are trading lines and responding in real time. That is the intended fun: a low-stakes group show where humor and affectionate recognition matter more than formal points.
+
+The currently shown other players are samples, and the round sequence is staged. Roast Room is a PREVIEW, even though a person can interact with its controls. It does not establish that a real friend has submitted a roast, voted or agreed to participate. A Roast result also does not issue a real Jail sentence. The real Circle Jail case and direct conversation games have separate user journeys.
+
+39.32 Naming a relationship
+
+Relationships gives a person a way to say how another person fits into their current social story. They can choose Conflict, Alliance, Favorite or Rival, select the person and choose a suggested reason. Alliance makes mutual support visible. Favorite names a person who mattered this month. Rival frames competitive tension. Conflict communicates a more serious disagreement. Each choice carries a different emotional weight, so the mode name and reason are part of what another person needs to understand.
+
+A relationship record can be revisited under its mode. A Conflict has responses such as accept, counter and resolve, allowing a story to change instead of freezing one person's initial claim forever. This is not the same as a private friendship request: it is expressive social labeling. A person should be cautious about treating a public label as a verified account of a dispute. The current guide does not assume that all labels are mutually agreed just because they can appear on a profile.
+
+39.33 Making your stickman feel like you
+
+The stickman system reuses the person's avatar as the head, so even a tiny figure in a rail or voting scene can be recognized. The profile customization area shows a live preview while the person tries accessories such as shades, beanie, crown, horns, headphones, halo, flower, bandana or star. They can also choose a default motion such as wave, bounce, dance, swagger, sleepy, spin, hype, float or sit. Saving the look connects it to their profile identity.
+
+The same visual grammar appears elsewhere with different roles. In the Story rail, the figure says “this friend has a moment to view.” In the tug-of-war, two figures make a vote split feel active. At a Multilike milestone, the author's figure celebrates being hyped. In Jail, the prisoner figure carries the joke of being sentenced. At a birthday party, friends become a small animated cast. These are not separate anonymous mascots; they are intended to make known people feel present across the app. Some scenes contain previews or sample characters and are labelled accordingly.
+
+39.34 Talking to Darren
+
+Darren has a dedicated chat entry as well as appearances in prompts, games and themed rooms. A person can open his conversation when they want a nudge, a line to start from or a moment of app personality. In a game he may comment on a split; in Can't Sleep he keeps the tone quiet; in a birthday or Jail scene he can appear as a recurring character. This consistency helps otherwise varied features feel like one world.
+
+Darren should be experienced as a playful guide, not a reliable witness to what friends secretly think or do. A response may be a suggested prompt or a simpler fallback when a richer reply is unavailable. The guide does not claim that Darren has a complete memory of all Circles, can accurately infer intent from views or likes, or can settle a disputed real-world fact. Friends' own words and explicit choices remain the source of truth in DARE.
+
+39.35 Using Match Hour to reach out
+
+Match Hour presents a daily moment for reconnecting with a friend. The person enters the matching view, sees whether the daily time is ready, and can ask the app to choose a friend. After the reveal, they choose a suggested first question or write their own. Accepting the match places that question in a one-to-one chat, making the next step an actual conversation rather than a reward animation. They can also decline the match. The feature reduces the social effort of deciding whom to message and what to say.
+
+The daily framing centres on 8 p.m. local time. The current screen includes a Temporary skip wait control, so the person may be able to enter before that time. The guide therefore describes the intended rendezvous and current visible access honestly. It does not say that Match Hour proves two friends are online together, forces anyone to respond, or creates a streak that must be maintained.
+
+39.36 Entering Can't Sleep
+
+Can't Sleep offers a softer alternative to ordinary chat when someone is awake late. Before entering, they can choose a reason that captures their state: overthinking, missing someone, a bad day, randomly awake or needing company. That choice gives context without requiring a detailed public explanation. Inside, they can see who else is present and send text in a quiet shared room. Darren's lines keep the atmosphere calm. The room is designed to feel temporary, with no pressure to turn the conversation into a permanent performance.
+
+The copy describes a 2–4 a.m. nightly window and says the room vanishes when the slot ends. A person can choose whom to thank afterward; selected thank-yous go privately to those people, while no selection creates no public scoreboard. The current all-day test access means the room is not strictly limited to nighttime in this version. It is not merely a Circle chat thread: its temporary group is the point. The guide does not promise that every message can later be recovered or that every current participant is a member of the same Circle.
+
+39.37 Seeing Aura change
+
+Aura is a visible score that reflects participation. A person can open their profile's Aura view to see Current Aura, Lifetime Aura and recent changes. Current Aura can go up or down; Lifetime Aura records positive accumulation. When the value changes, the app may show a small celebration or adjustment moment. This gives a little feedback for being active in the DARE world without making a photo, message or friend into a transaction.
+
+The founder confirmed that Aura cannot be spent and unlocks nothing. The point of opening its view is to understand a personal history of recognition, not to shop or buy rank. Exact awards and deductions vary by action and are not listed as fixed rules here because they have not been fully verified. A score cannot measure the quality of a friendship, and someone should never need a high number in order to speak to friends or join a Circle.
+
+39.38 Changing appearance and returning to the app
+
+Appearance controls let a person adjust how the app looks without changing their friend group or the meaning of their content. The app is designed primarily for phone use, with compact navigation at the bottom and focused full-screen experiences for Stories, cards and rooms. A person may move from Feed to Play, open an interaction, then return without that item becoming a different social object. A profile theme choice changes presentation, not the audience of a Story or Circle message.
+
+The current navigation still has imperfections: old names can appear in legacy surfaces, certain pages are reached through more than one entry, and some preview journeys look richer than their shared behavior. The product is clearest when the person can answer three questions at any point: “Which friends can see this?”, “What can I do here?”, and “Where will the answer or outcome appear?” The walkthroughs describe those answers where established and avoid implying that an attractive visual alone supplies them.
+
+39.39 Exploring Dare Center and the special-room menu
+
+A long press on the DARE wordmark can open Dare Center, a visual tour of the product's ideas. It offers pages about the Dare loop, Truths, Stories, Multilike, birthday rooms, messaging, daily matching and social signals. A person can move through the tour and use its shortcuts to open related areas. It is an introduction to the product's personality, but some instructions inside it describe older screen names, an old Dare proof review phase and signal behavior that should not be treated as current truth. The present guide is more accurate for explaining how a new Dare completes.
+
+The special-room menu presents real or accessible destinations such as Jail, Match Hour and Can't Sleep alongside Court and Roast previews. It also shows “Prank a friend” and “Impersonate a friend” concepts. Those two cards are not currently openable experiences. “Prank a friend” describes a possible harmless prank Dare with proof; “Impersonate a friend” describes a possible guessing or acting challenge. Their promotional descriptions are not evidence that the current app offers a separate prank game or working impersonation room. A person can still write a harmless prank as an ordinary direct Dare, but that is the existing Dare feature, not the disabled special-room concept.
+
+39.40 Social signals and older alert language
+
+Some older screens and Dare Center pages describe a “SUS” or social-radar layer that would call attention to repeated likes, photo viewing, profile viewing, close-friend activity or people mentioning someone. In the current main Activity experience, the clear top-level choices are Social and Play. Repeated likes are real Multilike activity, but the full older suspicious-signal presentation is not a dependable current user destination. Its existence in an old guide or a guest demonstration should not be interpreted as proof that DARE reports every profile view or understands why someone looked at a photo.
+
+The human experience behind this distinction matters. If someone is told “Darren knows who is watching you,” they may infer surveillance and intent that the app has not established. A visible tap or reply is an explicit social act. An inferred motive from a view is not. This guide therefore describes Activity as actual updates and tasks where available and treats the expansive Signals story as an older concept until its rules and privacy are clearly defined.
+
+39.41 Trying the guest preview
+
+DARE also contains a Guest Mode presentation for seeing the shape of the product before participating with real friends. It has curated sample profiles, sample interactions and simulated activity. A visitor can browse the look and feel of Feed, Play, alerts or search without interpreting those people as their own group. A guest reply or vote is a preview action; it should not be described as a real social contribution delivered to a live friend.
+
+Guest Mode is useful for learning what the app is, but it is a separate demonstration from an authenticated Circle. Its examples must be read as examples. Leaving the preview and joining with an account changes the social meaning of the screens: a real post has an author, audience and consequences; a sample post teaches the interface. This guide's CURRENT feature descriptions refer to the signed-in experience unless explicitly marked PREVIEW.
+
+39.42 Trying My day in Chats
+
+PREVIEW — The person opens Chats and taps the moon button in its header. The ordinary status rail gives way to one familiar avatar-headed stickman and the question “How was your day?” The character hangs into the scene with a small “your turn.” speech bubble. Other friends disappear only from this temporary rail presentation; their conversations remain available below. The feature borrows the Home Feed's fun, cinematic visual language while living in Chats.
+
+Choosing Mixed, for example, immediately opens “A mixed kind of day.” The person may write “A long day, but dinner with my friends made it,” or leave the description empty. The counter shows the 280-character limit. They then decide who would receive the update: Just me for a personal reflection, My Circle for the named active group, or Friends for individually selected people from their chat partners. Friends requires a selection before continuing. An empty friend list explains the available alternatives rather than inventing recipients.
+
+With Circle or Friends selected, “Open to a chat” lets the person express whether a conversation would be welcome. Leaving it off means they are simply sharing. The switch does not start a chat, notify anyone or pause existing conversations. Just me hides this sharing-specific control. The popup clearly says that it is a preview and that nothing will be posted or sent.
+
+The person selects “Preview my update” and returns to the rail with “Preview saved” and the chosen audience summary. Edit reopens the same description and choices. Closing the popup with its close button, the backdrop or Escape returns without submitting. Keyboard focus stays within the popup while open and returns to the trigger where available. Tapping another mood reopens the composer with that feeling. “Not tonight,” when shown, or the moon toggle restores the ordinary rail; leaving Chats deactivates the evening view.
+
+This is an implemented interface preview, not a working social publishing feature. Draft state lives only in the mounted component, so it should not be presented as saved across reloads or devices. A future shared version would need actual audience enforcement, persistence, recipient views and replies, deletion/expiry rules and a deliberate evening schedule. Those capabilities are not implied by the current buttons. The feature creates no Aura reward, streak, voting mechanic or obligation to explain a difficult day.
+
+Implementation references for this addition: src/components/screens/ChatListScreen.tsx, src/components/chat/ChatDayPreview.tsx and src/components/chat/chat-day-preview.css. The local preview flow was checked at 360, 390 and 430-pixel mobile widths, with TypeScript validation. The browser checks used a test-only read adjustment for the existing missing circles.darren_enabled database column; they do not establish production readiness or real sharing behavior.

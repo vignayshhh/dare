@@ -1,7 +1,9 @@
 import { setChatSource } from "@/lib/chatContext";
+import { setCardSource } from "@/lib/cardSource";
 /** Clear content and subscriptions before another Circle becomes visible. */
 export async function resetCircleState() {
   setChatSource(null);
+  setCardSource(null);
   const modules = await Promise.all([
     import("./usePostsStore"),
     import("./useFeedStore"),
@@ -18,6 +20,8 @@ export async function resetCircleState() {
     import("./usePredictionStore"),
     import("./useDealStore"),
     import("./useAuraStore"),
+    import("./useJailStore"),
+    import("./useCircleJailStore"),
   ]);
   const { invalidateDramaFeed } = await import("./dramaBackend");
   invalidateDramaFeed();

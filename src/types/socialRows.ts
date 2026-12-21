@@ -3,6 +3,7 @@ import type { Json } from "@/backend/types/database";
 export type NativeRow = Record<string, unknown>;
 
 export interface TruthActionRow extends NativeRow {
+  photo_url?: string | null;
   challenger_id: string;
   receiver_id: string;
   question: string;
@@ -13,6 +14,9 @@ export interface TruthActionRow extends NativeRow {
   updated_at?: string | null;
   answered_at?: string | null;
   reviewed_at?: string | null;
+  voting_duration_seconds?: number | null;
+  voting_closes_at?: string | null;
+  voting_closed_at?: string | null;
 }
 
 export interface DareActionRow extends NativeRow {
@@ -43,4 +47,6 @@ export interface DramaRow extends NativeRow {
   created_at?: string | null;
   resolution?: string | null;
   resolved_at?: string | null;
+  closes_at?: string | null;
+  closed_at?: string | null;
 }

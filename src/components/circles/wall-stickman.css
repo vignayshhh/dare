@@ -1,0 +1,23 @@
+.wall-figure { width: 100%; color: #fffaf0; }
+.wall-figure[data-pose="sitting"] { --head-rest: 3deg; --head-turn: 5deg; }
+.wall-figure[data-pose="climbing"] { --head-rest: 9deg; --head-turn: 6deg; --head-delay: -2.4s; }
+.wall-figure[data-pose="cheering"] { --head-rest: -3deg; --head-turn: 0deg; --head-delay: -.9s; }
+.wall-figure[data-pose="skipping"] { --head-rest: -9deg; --head-turn: -12deg; --head-delay: -3.3s; }
+.wall-figure .chat-stickman-head {
+  position: relative; z-index: 1; width: var(--wall-head); height: var(--wall-head);
+  border-width: clamp(2px, .55cqw, 3px); box-shadow: 0 2px 6px #0004; font-size: 5cqw;
+  transform-origin: 50% 94%; transform: rotate(var(--head-rest));
+}
+.wall-figure .chat-stickman-head img { width: 100%; height: 100%; object-fit: cover; }
+.wall-figure .chat-stickman-head img[src^="/images/friend-circle-previews/"] { transform: scale(1.86); transform-origin: 50% 39%; }
+.wall-limbs {
+  display: block; width: 100%; height: auto; margin-top: -14%; overflow: visible;
+  filter: drop-shadow(0 1px 1px #161009a8);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wall-figure .chat-stickman-head { animation: wall-head-tilt 4.8s ease-in-out var(--head-delay, 0s) infinite; }
+}
+@keyframes wall-head-tilt {
+  0%, 45%, 100% { transform: rotate(var(--head-rest)); }
+  70% { transform: rotate(var(--head-turn)); }
+}

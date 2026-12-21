@@ -3,13 +3,10 @@
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
-  User,
-  AtSign,
-  Save,
   Check,
   X,
   Camera,
-  Upload,
+  LoaderCircle,
 } from "lucide-react";
 import { useAuthStore } from "../../stores/useAuthStore-v2";
 import { Avatar } from "../ui/Avatar";
@@ -18,6 +15,8 @@ import { usePostsStore } from "../../stores/usePostsStore";
 import { avatarSyncService } from "@/services/avatarSyncService";
 import { useProfileDataStore } from "../../stores/profileDataStore";
 import { profileSyncService } from "@/services/profileSyncService";
+
+import styles from "./ProfileEditScreen.module.css";
 
 interface ProfileEditScreenProps {
   onBack: () => void;
@@ -121,7 +120,7 @@ export function ProfileEditScreen({ onBack }: ProfileEditScreenProps) {
   // Validation state
   const [displayNameError, setDisplayNameError] = useState("");
   const [usernameError, setUsernameError] = useState("");
-  const [bioError, setBioError] = useState("");
+  const [avatarError, setAvatarError] = useState("");
 
   // Validate display name
   const validateDisplayName = (name: string): string => {
@@ -147,6 +146,7 @@ export function ProfileEditScreen({ onBack }: ProfileEditScreenProps) {
 
   // Handle avatar upload
   const handleAvatarUpload = async (file: File) => {
+    setAvatarError("");
     setIsUploadingAvatar(true);
     try {
       console.log("🖼️ Starting avatar upload for file:", file.name, file.type);
@@ -184,12 +184,14 @@ export function ProfileEditScreen({ onBack }: ProfileEditScreenProps) {
         }, 1000); // Delay to ensure local storage is updated first
       } else {
         console.error("❌ Avatar upload failed:", response.error);
-        // You could show an error message here
+        setAvatarError("Could not upload your photo. Please try again.");
       }
     } catch (error) {
       console.error("❌ Avatar upload error:", error);
+      setAvatarError("Could not upload your photo. Please try again.");
     } finally {
       setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -305,214 +307,59 @@ export function ProfileEditScreen({ onBack }: ProfileEditScreenProps) {
     displayName.trim() &&
     username.trim();
 
+  const isBusy = isLoading || isUploadingAvatar || saveStatus === "success";
+
   return (
-    <div className="app-viewport bg-[#0a0f0a]">
-      {/* Header */}
-      <div className="bg-black border-b border-gray-800">
-        <div className="p-4">
-          <div className="flex items-center justify-between">
-            <button
-              onClick={onBack}
-              className="text-[#94a3b8] hover:text-white transition-colors flex items-center gap-2"
-            >
-              <ArrowLeft size={20} />
-              <span>Back</span>
+    <div className={`app-viewport ${styles.screen}`}>
+      <div className={styles.container}>
+        <header className={styles.header}>
+          <button type="button" onClick={onBack} className={styles.back} aria-label="Back" disabled={isBusy}><ArrowLeft size={21} /></button>
+          <span className={styles.headerLabel}>YOUR PROFILE</span>
+          <button type="submit" form="edit-profile-form" disabled={!isFormValid || isBusy} className={styles.save} aria-busy={isLoading}>
+            {isLoading ? <><LoaderCircle size={16} className={styles.spinner} /> Saving...</> : saveStatus === "success" ? <><Check size={16} /> Saved</> : "Save"}
+          </button>
+        </header>
+        <main className={styles.content}>
+          <div className={styles.heading}><h1>Edit Profile</h1><p>A little more you.</p></div>
+          <section className={styles.identity} aria-label="Profile photo">
+            <button type="button" className={styles.portrait} onClick={handleAvatarClick} disabled={isBusy} aria-label="Change profile photo" aria-busy={isUploadingAvatar}>
+              <Avatar src={user?.avatar || ""} alt={displayName || "Your profile photo"} size={104} clickable={false} userId={user?.id} className={styles.avatar} />
+              <span className={styles.camera}>{isUploadingAvatar ? <LoaderCircle size={17} className={styles.spinner} /> : <Camera size={17} />}</span>
             </button>
-
-            <h1 className="text-xl font-bold text-white">Edit Profile</h1>
-
-            <button
-              onClick={handleSave}
-              disabled={!isFormValid || isLoading}
-              className="bg-[#4ade80] hover:bg-[#22c55e] disabled:bg-[#2a2a2a] disabled:text-[#64748b] text-black font-semibold px-4 py-2 rounded-full flex items-center gap-2 transition-all duration-200"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <>
-                  <Save size={16} />
-                  <span>Save</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 p-4 pb-[calc(var(--safe-area-bottom)+6rem)]">
-        <div className="max-w-md mx-auto w-full space-y-6">
-          {/* Save Status Feedback */}
-          {saveStatus === "success" && (
-            <div className="bg-green-500/20 border border-green-500/50 rounded-xl p-4 flex items-center gap-3">
-              <Check size={20} className="text-green-500" />
-              <div>
-                <p className="text-white font-semibold">Profile Updated!</p>
-                <p className="text-[#94a3b8] text-sm">
-                  Your changes have been saved successfully.
-                </p>
+            <div className={styles.identityCopy}>
+              <p className={styles.previewName}>{displayName.trim() || "Your name"}</p>
+              <p className={styles.handle}>@{username || "username"}</p>
+              <button type="button" onClick={handleAvatarClick} disabled={isBusy} className={styles.changePhoto}>{isUploadingAvatar ? "Uploading photo..." : "Change photo"}</button>
+            </div>
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} hidden aria-label="Upload profile photo" disabled={isBusy} />
+          </section>
+          <p className={styles.photoHint}>Photo changes are saved immediately.</p>
+          {avatarError && <p className={styles.error} role="alert">{avatarError}</p>}
+          <form id="edit-profile-form" className={styles.form} onSubmit={(event) => { event.preventDefault(); if (!isBusy && isFormValid) void handleSave(); }}>
+            <fieldset className={styles.fields} disabled={isBusy}>
+              <legend className={styles.sectionLabel}>THE BASICS</legend>
+              <div className={styles.field}>
+                <label htmlFor="profile-display-name">Display name</label>
+                <input id="profile-display-name" type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Enter your display name" maxLength={50} autoComplete="name" aria-invalid={Boolean(displayNameError)} aria-describedby="profile-name-hint" />
+                <p id="profile-name-hint" className={displayNameError ? styles.error : styles.hint}>{displayNameError || "The name friends see on your profile and posts."}</p>
               </div>
-            </div>
-          )}
-
-          {saveStatus === "error" && (
-            <div className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 flex items-center gap-3">
-              <X size={20} className="text-red-500" />
-              <div>
-                <p className="text-white font-semibold">Update Failed</p>
-                <p className="text-[#94a3b8] text-sm">
-                  Please try again later.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Display Name */}
-          <div className="space-y-3">
-            <label className="text-white font-medium flex items-center gap-2">
-              <User size={18} className="text-[#4ade80]" />
-              <span>Display Name</span>
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Enter your display name"
-                className={`w-full bg-[#1a1a1a] border ${
-                  displayNameError
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-[#2a2a2a] focus:border-[#4ade80]"
-                } text-white rounded-xl px-4 py-3 outline-none transition-colors`}
-                maxLength={50}
-              />
-              {displayNameError && (
-                <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
-                  <X size={14} />
-                  {displayNameError}
-                </p>
-              )}
-            </div>
-            <p className="text-[#64748b] text-xs">
-              This is how you&apos;ll appear on DARE. Must be 2-50 characters.
-            </p>
-          </div>
-
-          {/* Username */}
-          <div className="space-y-3">
-            <label className="text-white font-medium flex items-center gap-2">
-              <AtSign size={18} className="text-[#4ade80]" />
-              <span>Username</span>
-            </label>
-            <div className="relative">
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-[#64748b] pointer-events-none">
-                  @
-                </span>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => {
-                    const value = e.target.value
-                      .toLowerCase()
-                      .replace(/[^a-zA-Z0-9_]/g, "");
-                    setUsername(value);
-                  }}
-                  placeholder="username"
-                  className={`w-full bg-[#1a1a1a] border ${
-                    usernameError
-                      ? "border-red-500 focus:border-red-500"
-                      : "border-[#2a2a2a] focus:border-[#4ade80]"
-                  } text-white rounded-xl pl-10 pr-4 py-3 outline-none transition-colors`}
-                  maxLength={20}
-                />
-              </div>
-              {usernameError && (
-                <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
-                  <X size={14} />
-                  {usernameError}
-                </p>
-              )}
-            </div>
-            <p className="text-[#64748b] text-xs">
-              Your unique handle. Letters, numbers, and underscores only. 3-20
-              characters.
-            </p>
-          </div>
-
-          {/* Bio */}
-          <div className="space-y-3">
-            <label className="text-white font-medium flex items-center gap-2" htmlFor="profile-bio">
-              <User size={18} className="text-[#4ade80]" />
-              <span>Bio</span>
-            </label>
-            <textarea
-              id="profile-bio"
-              value={bio}
-              onChange={(event) => setBio(event.target.value)}
-              placeholder="Tell friends a little about yourself"
-              maxLength={500}
-              rows={4}
-              className="w-full resize-none rounded-xl border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-3 text-white outline-none transition-colors placeholder:text-[#64748b] focus:border-[#4ade80]"
-            />
-            <p className="text-right text-xs text-[#64748b]">{bio.length}/500</p>
-          </div>
-
-          {/* Preview */}
-          <div className="bg-[#1a1a1a] rounded-xl p-4 border border-[#2a2a2a]">
-            <p className="text-[#94a3b8] text-sm font-medium mb-3">Preview</p>
-            <div className="flex items-center gap-3">
-              <div
-                className="relative cursor-pointer"
-                onClick={handleAvatarClick}
-              >
-                <Avatar
-                  src={user?.avatar || ""}
-                  alt={displayName || "Your Name"}
-                  size="lg"
-                  clickable={false}
-                  className="ring-2 ring-[#4ade80]/20"
-                  userId={user?.id}
-                />
-                {isUploadingAvatar && (
-                  <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  </div>
-                )}
-                {/* TEMPORARILY DISABLED FOR MOBILE DEBUGGING - pointer-events-none blocking touch */}
-                <div className="absolute bottom-0 right-0 bg-[#4ade80] rounded-full p-1.5 border-2 border-black">
-                  <Camera size={12} className="text-black" />
+              <div className={styles.field}>
+                <label htmlFor="profile-username">Username</label>
+                <div className={styles.usernameInput}><span aria-hidden="true">@</span>
+                  <input id="profile-username" type="text" value={username} onChange={(event) => setUsername(event.target.value.toLowerCase().replace(/[^a-zA-Z0-9_]/g, ""))} placeholder="username" maxLength={20} autoComplete="username" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(usernameError)} aria-describedby="profile-username-hint" />
                 </div>
+                <p id="profile-username-hint" className={usernameError ? styles.error : styles.hint}>{usernameError || "Your unique handle. Letters, numbers and underscores."}</p>
               </div>
-              <div>
-                <p className="text-white font-medium">
-                  {displayName || "Your Name"}
-                </p>
-                <p className="text-[#94a3b8] text-sm">
-                  @{username || "username"}
-                </p>
+              <div className={styles.field}>
+                <div className={styles.labelRow}><label htmlFor="profile-bio">Bio</label><span>Optional</span></div>
+                <textarea id="profile-bio" value={bio} onChange={(event) => setBio(event.target.value)} placeholder="Tell friends a little about yourself" maxLength={500} rows={4} aria-describedby="profile-bio-hint" />
+                <div className={styles.bioFooter}><p id="profile-bio-hint" className={styles.hint}>A few words that feel like you.</p><span className={styles.counter}>{bio.length}/500</span></div>
               </div>
-            </div>
-
-            {/* Hidden file input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-
-            {/* Avatar upload hint */}
-            <p className="text-[#64748b] text-xs mt-3 flex items-center gap-1">
-              <Camera size={12} />
-              Tap avatar to change photo
-            </p>
-          </div>
-        </div>
+            </fieldset>
+            {saveStatus === "success" && <div className={styles.feedback} role="status"><Check size={18} /><span>Profile Updated!</span></div>}
+            {saveStatus === "error" && <div className={`${styles.feedback} ${styles.error}`} role="alert"><X size={18} /><span>Could not save your changes. Please try again.</span></div>}
+          </form>
+        </main>
       </div>
     </div>
   );

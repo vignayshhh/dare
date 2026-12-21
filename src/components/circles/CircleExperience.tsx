@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -20,6 +20,7 @@ import {
 import { StickmanBody } from "./StickmanBody";
 import "./circles.css";
 import { CircleHistory } from "./CircleHistory";
+import { DarrenSettings } from "../intelligence/DarrenSettings";
 
 const avatars = ["🪩", "🫶", "🍒", "🛸", "🌻", "🎧", "🦋", "⚡"];
 const colors = ["#4ade80", "#38bdf8", "#fb7185", "#facc15", "#c084fc"];
@@ -49,6 +50,7 @@ export function CircleGate({
 }) {
   const {
     load,
+    restore,
     ready,
     error,
     activeId,
@@ -62,6 +64,9 @@ export function CircleGate({
       ? ""
       : sessionStorage.getItem(pendingKey) || "",
   );
+  useLayoutEffect(() => {
+    restore(userId);
+  }, [restore, userId]);
   useEffect(() => {
     void load(userId);
   }, [load, userId]);
@@ -666,6 +671,7 @@ export function CircleMembersScreen({
       {settings && (
         <section>
           <h2>Keep it your kind of close.</h2>
+          <DarrenSettings circleId={circle.id} enabled={circle.darrenEnabled} owner={owner} onChanged={() => load(user.id)} />
           {owner && (
             <>
               <div className="circles-avatar-options">

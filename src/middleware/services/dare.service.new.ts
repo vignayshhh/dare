@@ -1,4 +1,5 @@
 import { getChatSource } from "@/lib/chatContext";
+import { getCardSource } from "@/lib/cardSource";
 import {
   IDareRepository,
   Dare,
@@ -97,7 +98,7 @@ class DareService {
   }
 
   async createDare(request: CreateDareRequest): Promise<DareResponse> {
-    const sourceId = getChatSource()?.id;
+    const sourceId = getChatSource()?.id || getCardSource()?.id;
     try {
       if (typeof window !== "undefined") {
         try {
@@ -620,148 +621,15 @@ class DareService {
   }
 
   async challengerReviewDare(
-    dareId: string,
-    challengerId: string,
-    decision: "ACCEPT" | "REJECT",
+    _dareId: string,
+    _challengerId: string,
+    _decision: "ACCEPT" | "REJECT",
   ): Promise<DareResponse> {
-    try {
-      if (typeof window !== "undefined") {
-        try {
-          const { apiFetch } = await import("@/lib/apiClient");
-          const response = await apiFetch<{ ok: boolean; dare: any }>(
-            `/api/dares/${encodeURIComponent(dareId)}/review`,
-            {
-              method: "POST",
-              body: JSON.stringify({ decision }),
-            },
-          );
-          if (response.dare) {
-            return { success: true, dare: DareEntity.create(response.dare) };
-          }
-        } catch (apiError) {
-          console.warn(
-            "[dareService] challengerReviewDare API failed:",
-            apiError,
-          );
-          return {
-            success: false,
-            error:
-              apiError instanceof Error
-                ? apiError.message
-                : "Dare review could not be saved",
-          };
-        }
-      }
-
-      const dareResponse = await this.getDareById(dareId);
-
-      if (!dareResponse.success || !dareResponse.dare) {
-        return { success: false, error: "Dare not found" };
-      }
-
-      const dare = dareResponse.dare;
-
-      if (dare.challengerId !== challengerId) {
-        return {
-          success: false,
-          error: "Only the challenger can review this dare",
-        };
-      }
-
-      if (
-        dare.state !== "PROOF_SUBMITTED" &&
-        dare.state !== "FRIENDS_VALIDATION"
-      ) {
-        return {
-          success: false,
-          error: "Dare must have submitted proof before review",
-        };
-      }
-
-      const reviewedDare =
-        decision === "ACCEPT" ? dare.completeAsReal() : dare.completeAsFake();
-
-      const updatedDareData = await this.dareRepository.updateDare(dareId, {
-        state: reviewedDare.state,
-      });
-
-      const updatedDareEntity = DareEntity.create(updatedDareData);
-
-      if (decision === "ACCEPT") {
-        await this.feedRepository.createFeedEvent({
-          userId: dare.receiverId,
-          eventType: "dare_completed",
-          relatedDareId: dareId,
-          eventData: {
-            challengerId: dare.challengerId,
-            receiverId: dare.receiverId,
-            result: "REAL",
-          },
-        });
-
-        await this.challengeAlertService.createFriendChallengeActivityAlerts({
-          challengeKind: "dare",
-          challengeId: dareId,
-          challengerId: dare.challengerId,
-          receiverId: dare.receiverId,
-          prompt: dare.description,
-          activityType: "completed",
-        });
-
-        let challengerName = dare.challengerId;
-        let challengerUsername = dare.challengerId;
-        let challengerAvatar = "";
-        try {
-          const challengerProfile = await this.userRepository.getProfileById(
-            dare.challengerId,
-          );
-          if (challengerProfile) {
-            challengerName =
-              challengerProfile.displayName ||
-              challengerProfile.username ||
-              dare.challengerId;
-            challengerUsername = challengerProfile.username || challengerName;
-            challengerAvatar = challengerProfile.avatarUrl || "";
-          }
-        } catch (profileError) {
-          console.error(
-            "Error fetching challenger profile for dare approval alert:",
-            profileError,
-          );
-        }
-
-        await this.alertRepository.createAlert(
-          AlertEntity.create({
-            id: `alert_dare_approved_${dareId}_${Date.now()}`,
-            userId: dare.receiverId,
-            type: "DARE_APPROVED",
-            entityId: dareId,
-            actorId: dare.challengerId,
-            message: `${challengerName} approved your dare`,
-            metadata: {
-              challengerId: dare.challengerId,
-              receiverId: dare.receiverId,
-              description: this.truncateContent(dare.description, 200),
-              actorName: challengerName,
-              actorUsername: challengerUsername,
-              actorAvatar: challengerAvatar,
-            },
-            isRead: false,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          }),
-        );
-
-      }
-
-      this.invalidateServerSocialCache(dare.challengerId, dare.receiverId);
-
-      return { success: true, dare: updatedDareEntity };
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      return { success: false, error: errorMessage };
-    }
+    return {
+      success: false,
+      error:
+        "Dare review has been retired. Submitting proof now completes a Dare immediately.",
+    };
   }
 
   async getFriendsDares(userId: string): Promise<DareListResponse> {

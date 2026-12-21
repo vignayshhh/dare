@@ -106,6 +106,8 @@ export async function areUsersFriends(a: string, b: string): Promise<boolean> {
 export function truthResponse(docId: string, data: TruthActionRow) {
   return {
     id: docId,
+    sourceRef: data.source_ref ?? undefined,
+    photoUrl: typeof data.photo_url === "string" ? data.photo_url : undefined,
     challengerId: String(data.challenger_id || ""),
     receiverId: String(data.receiver_id || ""),
     question: String(data.question || ""),
@@ -116,6 +118,9 @@ export function truthResponse(docId: string, data: TruthActionRow) {
     votes: data.votes || { truth: 0, lie: 0, total: 0 },
     answeredAt: data.answered_at ? toIsoString(data.answered_at) : undefined,
     reviewedAt: data.reviewed_at ? toIsoString(data.reviewed_at) : undefined,
+    votingDurationSeconds: typeof data.voting_duration_seconds === "number" ? data.voting_duration_seconds : undefined,
+    votingClosesAt: data.voting_closes_at ? toIsoString(data.voting_closes_at) : undefined,
+    votingClosedAt: data.voting_closed_at ? toIsoString(data.voting_closed_at) : undefined,
   };
 }
 

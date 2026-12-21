@@ -1,0 +1,71 @@
+/* Creation overlays fit the app viewport; each form owns its scrolling. */
+.app-overlay-screen.interaction-flow-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden !important;
+}
+html .interaction-flow-screen :is(.cv-create.screen-container, .cp-create.screen-container,
+  .promise-create-screen, .deal-create-screen, .rumour-create-screen.rumour-cinematic,
+  .dare-cinematic.create-dare-screen, .custom-create-screen,
+  .create-community-dare-screen) {
+  height: 100% !important;
+  min-height: 0 !important;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+}
+html .interaction-flow-screen .dare-cinematic.create-dare-screen {
+  display: block;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+html .dare-cinematic .dare-cinematic__nav {
+  padding-top: calc(8px + var(--safe-area-top, 0px));
+  flex-shrink: 0;
+}
+html .dare-cinematic .dare-cinematic__main {
+  padding-bottom: calc(24px + var(--safe-area-bottom, 0px));
+}
+html .interaction-flow-screen :is(.dare-cinematic__nav, .dare-cinematic__main,
+  .cv-header, .cv-main, .cv-footer, .cp-header, .cp-main, .cp-footer,
+  .promise-create-nav, .promise-create-content, .promise-create-footer,
+  .deal-create-nav, .deal-create-content, .deal-create-footer, .rumour-layout) {
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+html .interaction-flow-screen :is(.cv-header, .cp-header, .promise-create-nav, .deal-create-nav) {
+  flex-shrink: 0;
+}
+html .interaction-flow-screen :is(.promise-create-screen, .deal-create-screen,
+  .rumour-create-screen.rumour-cinematic, .custom-create-screen,
+  .create-community-dare-screen) {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+html .interaction-flow-screen :is(.cv-main, .cp-main) {
+  min-height: 0;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Creation titles need an editorial scale without pushing controls under the fold. */
+html .interaction-flow-screen :is(.dare-cinematic h1, .cv-intro h1,
+  .cp-intro h1, .promise-create-heading h1, .deal-create-heading h1,
+  .rumour-heading h1, .custom-create-screen h1, .create-community-dare-screen h1) {
+  font-size: clamp(33px, 8.8vw, 38px) !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.052em !important;
+}
+@media (max-height: 700px) {
+  html .interaction-flow-screen :is(.dare-cinematic h1, .cv-intro h1,
+    .cp-intro h1, .promise-create-heading h1, .deal-create-heading h1,
+    .rumour-heading h1, .custom-create-screen h1, .create-community-dare-screen h1) {
+    font-size: clamp(31px, 8.4vw, 35px) !important;
+  }
+}

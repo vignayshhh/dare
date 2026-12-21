@@ -6,7 +6,7 @@ import { apiFetch } from '@/lib/apiClient';
 import { CHAT_KINDS, type ChatSource } from '@/lib/chatContext';
 import { usePredictionStore, type PredictionPost } from '@/stores/usePredictionStore';
 import { useDealStore, type DealPost } from '@/stores/useDealStore';
-import { useDramaStore, type PromisePost } from '@/stores/useDramaStore';
+import { useDramaStore, type PromisePost, type RumourPost, type CustomPost } from '@/stores/useDramaStore';
 import { PredictionFeedScreen } from '../screens/PredictionFeedScreen';
 import { ChatSourceQuote } from './CircleChatScreen';
 
@@ -26,12 +26,14 @@ export function ChatInteractionScreen({ message, onBack, onOpenChallenge }: {
         const original = message.source_message_id ? await circleChatService.source(message.source_message_id) : null;
         if (!alive) return;
         setSource(original);
-        if (['prediction', 'deal', 'promise'].includes(kind)) {
-          const data = await apiFetch<{ predictions: PredictionPost[]; deals: DealPost[]; promises: PromisePost[] }>(`/api/drama/feed?id=${message.interaction_id}`);
+        if (['prediction', 'deal', 'promise', 'rumour', 'custom'].includes(kind)) {
+          const data = await apiFetch<{ predictions: PredictionPost[]; deals: DealPost[]; promises: PromisePost[]; rumours: RumourPost[]; customs: CustomPost[] }>(`/api/drama/feed?id=${message.interaction_id}`);
           if (!alive) return;
-          if (![...data.predictions, ...data.deals, ...data.promises].length) throw new Error('This interaction is no longer available.');
+          if (![...data.predictions, ...data.deals, ...data.promises, ...data.rumours, ...data.customs].length) throw new Error('This interaction is no longer available.');
           if (data.predictions.length) usePredictionStore.setState(state => ({ predictions: [...data.predictions, ...state.predictions.filter(p => p.id !== message.interaction_id)] }));
           if (data.deals.length) useDealStore.setState(state => ({ deals: [...data.deals, ...state.deals.filter(p => p.id !== message.interaction_id)] }));
+          if (data.rumours.length) useDramaStore.setState(state => ({ rumours: [...data.rumours, ...state.rumours.filter(p => p.id !== message.interaction_id)] }));
+          if (data.customs.length) useDramaStore.setState(state => ({ customs: [...data.customs, ...state.customs.filter(p => p.id !== message.interaction_id)] }));
           if (data.promises.length) useDramaStore.setState(state => ({ promises: [...data.promises, ...state.promises.filter(p => p.id !== message.interaction_id)] }));
         }
         setLoaded(true);
@@ -46,6 +48,6 @@ export function ChatInteractionScreen({ message, onBack, onOpenChallenge }: {
     {error && <p role="alert" className="chat-error">{error}<button onClick={() => setRetry(value => value + 1)}>Retry</button></p>}
     {!loaded && !error && <p className="chat-empty">Opening the receipts…</p>}
     {loaded && (kind === 'dare' || kind === 'truth') && <div className="p-5"><h2 className="text-xl font-bold">{message.body}</h2><p className="my-3 text-sm text-zinc-400">Open the original {kind} to respond, submit proof or see its outcome.</p><button className="circles-primary" onClick={() => { void Promise.resolve(onOpenChallenge(message, source)).catch(e => setError(e instanceof Error ? e.message : "Could not open interaction")); }}>Open {CHAT_KINDS[kind].label}</button></div>}
-    {loaded && ['prediction', 'deal', 'promise'].includes(kind) && <div className="min-h-0 flex-1 overflow-hidden"><PredictionFeedScreen kind="all" focusId={message.interaction_id!} deadlineReviewOpen={false} onDeadlineReviewOpenChange={() => {}} onDeadlineReviewCountChange={() => {}} /></div>}
+    {loaded && ['prediction', 'deal', 'promise', 'rumour', 'custom'].includes(kind) && <div className="min-h-0 flex-1 overflow-hidden"><PredictionFeedScreen kind="all" focusId={message.interaction_id!} deadlineReviewOpen={false} onDeadlineReviewOpenChange={() => {}} onDeadlineReviewCountChange={() => {}} /></div>}
   </section>;
 }

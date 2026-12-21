@@ -150,20 +150,6 @@ export function DaresListScreen({
         .profile-dares-list-reel div[style*="top: calc(100% - 100px"] {
           top: calc(100% - 28px - var(--safe-area-bottom)) !important;
         }
-        .profile-dares-list-reel div[style*="padding: 0px 14px calc(95px"] {
-          padding-bottom: calc(14px + var(--safe-area-bottom)) !important;
-        }
-        .profile-dares-list-reel .dare-real-btn,
-        .profile-dares-list-reel .dare-fake-btn {
-          transform: translateY(54px) !important;
-        }
-        .profile-dares-list-reel .dare-real-btn,
-        .profile-dares-list-reel .dare-fake-btn {
-          margin-top: 54px !important;
-        }
-        .profile-dares-list-reel button[style*="width: 80%"] {
-          transform: translateY(54px) !important;
-        }
       `}</style>
 
       <div

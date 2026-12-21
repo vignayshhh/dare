@@ -250,6 +250,8 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       set({ loading: true, error: null });
       try {
         await authService.signOut();
+        const { resetCircleState } = await import("./resetCircleState");
+        await resetCircleState();
         if (process.env.NODE_ENV === "development") {
           console.log("🔍 STORE - UPDATING STATE AFTER SIGN OUT");
         }

@@ -1,0 +1,36 @@
+.verdict-cinema.screen-container { background: #070808 !important; color: #fafafa !important; }
+html[data-dare-theme] .verdict-cinema.screen-container { background:#070808 !important; color:#fafafa !important; }
+html[data-dare-theme] .verdict-cinema .vc-card { background:#080909 !important; border-color:#333638 !important; color:#fafafa !important; box-shadow:none !important; }
+.verdict-cinema .pop-verdicts-bg { background: #070808 !important; }
+.verdict-cinema .vc-card { position: relative; display:flex; flex-direction:column; width:100%; height:100%; min-height:0; overflow:hidden; border:1px solid #333638; border-radius:26px; background:#080909; }
+.vc-media { position:relative; flex:1; min-height:110px; overflow:hidden; }
+.vc-media > img, .vc-media > video { width:100%; height:100%; object-fit:cover; }
+.vc-media::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 27%,transparent 64%,#080909 100%); }
+.vc-author { position:absolute; z-index:2; top:20px; left:20px; right:20px; display:flex; align-items:center; gap:10px; color:#fff; }
+.vc-author strong { font-size:14px; font-weight:700; }
+.vc-author time { color:#b9bdc1; font-size:12px; margin-left:7px; }
+.vc-category { display:block; margin-top:4px; color:#76d9ed; font-size:9px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; }
+.vc-content { position:relative; z-index:2; flex-shrink:0; padding:0 20px 20px; }
+.vc-content h2 { margin:0 0 22px; color:#fafafa; font-size:clamp(25px,7vw,34px); font-weight:800; letter-spacing:-.045em; line-height:1.08; text-wrap:balance; overflow-wrap:anywhere; }
+.vc-choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.vc-choice { min-height:50px; padding:10px; border:1px solid #85888b; border-radius:14px; background:#0b0c0d; color:#fafafa; font-size:16px; font-weight:750; line-height:1.2; overflow-wrap:anywhere; transition:transform 160ms ease,background 180ms ease; }
+.vc-choice[data-filled="true"] { background:#f6f6f7; border-color:#f6f6f7; color:#101112; }
+.vc-choice { position:relative; overflow:hidden; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; user-select:none; transition:transform 200ms cubic-bezier(.22,1,.36,1),background-color 180ms ease,color 180ms ease,border-color 180ms ease; }
+.vc-choice:active { transform:scale(.98); transition-duration:80ms; }
+.vc-choice::after { content:""; position:absolute; bottom:0; left:0; right:0; height:3px; background:currentColor; opacity:.4; transform:scaleX(0); transform-origin:left; }
+.vc-choice[data-holding="true"]::after { transform:scaleX(1); transition:transform 650ms linear; }
+.vc-choice[aria-disabled="true"] { cursor:progress; }
+.vc-choice:focus-visible,.vc-footer button:focus-visible { outline:2px solid #fff; outline-offset:4px; }
+.vc-footer { min-height:36px; margin-top:22px; display:flex; align-items:center; gap:10px; }
+.vc-footer > button { background:none; border:0; padding:0; color:#eee; display:flex; align-items:center; gap:6px; min-height:44px; min-width:44px; justify-content:center; }
+.vc-footer > button:last-child { margin-left:auto; }
+.vc-total { color:#a4a8ad; font-size:12px; }
+.vc-results { margin-top:20px; animation:vc-reveal 220ms ease-out; }
+.vc-bar { height:5px; border-radius:8px; background:#393b3d; overflow:hidden; }
+.vc-bar span { display:block; width:100%; height:100%; background:#f6f6f7; border-radius:8px; transform-origin:left; transition:transform 280ms cubic-bezier(.22,1,.36,1); }
+.vc-counts { display:flex; justify-content:space-between; gap:12px; margin-top:8px; font-size:11px; color:#a4a8ad; font-variant-numeric:tabular-nums; }
+.vc-undo { display:block; text-align:center; margin:12px auto 0; padding:4px 12px; color:#a4a8ad; font-size:11px; background:none; border:0; }
+.verdict-cinema header h1 { font-size:23px; letter-spacing:-.04em; }
+@keyframes vc-reveal { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+@media(max-height:700px) { .vc-content { padding:0 16px 14px; } .vc-content h2 { font-size:25px; margin-bottom:14px; } .vc-footer { margin-top:14px; } .vc-choice { min-height:50px; } .vc-results { margin-top:12px; } }
+@media(prefers-reduced-motion:reduce) { .vc-results { animation:none; } .vc-choice,.vc-bar span,.vc-choice[data-holding="true"]::after { transition:none; } }

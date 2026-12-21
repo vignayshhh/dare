@@ -1,12 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Camera,
   Check,
   Image as ImageIcon,
-  Send,
   Video,
   X,
 } from "lucide-react";
@@ -18,6 +17,8 @@ import {
   uploadOptimizedMedia,
 } from "@/utils/mediaUpload";
 import type { VerdictMediaType, VerdictScope } from "@/types/verdict";
+
+import "./create-verdict-cinematic.css";
 
 const TOPICS = [
   "Memes",
@@ -59,6 +60,7 @@ export function CreateVerdictScreen({
   const [topic, setTopic] = useState("Memes");
   const [preparing, setPreparing] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlsRef = useRef<string[]>([]);
 
@@ -67,8 +69,12 @@ export function CreateVerdictScreen({
     previewUrlsRef.current = [];
   };
 
+  useEffect(() => () => {
+    previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
   const canCreate =
-    Boolean(file && media && question.trim() && choiceOne.trim() && choiceTwo.trim()) &&
+    Boolean(user?.id && file && media && question.trim() && choiceOne.trim() && choiceTwo.trim()) &&
     !creating &&
     !preparing &&
     !uploading;
@@ -79,6 +85,7 @@ export function CreateVerdictScreen({
     const selected = event.target.files?.[0];
     if (!selected) return;
     try {
+      setErrorMessage("");
       setPreparing(true);
       const preview = await buildLocalMediaPreview(selected, "verdict");
       cleanupPreviews();
@@ -89,7 +96,7 @@ export function CreateVerdictScreen({
       setFile(selected);
       setMedia({ ...preview, id: `${Date.now()}` });
     } catch (error) {
-      alert(
+      setErrorMessage(
         error instanceof Error
           ? error.message
           : "Unable to prepare this media.",
@@ -109,6 +116,7 @@ export function CreateVerdictScreen({
   const submit = async () => {
     if (!canCreate || !file || !media || !user?.id) return;
     try {
+      setErrorMessage("");
       setUploading(true);
       const uploaded = await uploadOptimizedMedia({
         source: file,
@@ -134,38 +142,34 @@ export function CreateVerdictScreen({
       cleanupPreviews();
       onCreated?.();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to create verdict.");
+      setErrorMessage(error instanceof Error ? error.message : "Failed to create verdict.");
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <div className="screen-container create-verdict-screen relative overflow-hidden bg-[#0a0a0a] text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-12%,rgba(56,189,248,0.1),transparent_34%),radial-gradient(circle_at_86%_16%,rgba(192,132,252,0.08),transparent_30%),linear-gradient(180deg,#141414_0%,#0e0e0e_52%,#0a0a0a_100%)]" />
+    <div className="screen-container create-verdict-screen cv-create">
 
-      <header className="relative z-10 border-b border-white/8 px-4 pb-4 pt-[calc(var(--safe-area-top)+14px)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-2xl items-center gap-3">
+      <header className="cv-header">
+        <div className="cv-header-inner">
           <button
             type="button"
             onClick={onBack}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/80"
+            aria-label="Back"
+            disabled={uploading || creating}
+            className="cv-back"
           >
             <ArrowLeft size={20} />
           </button>
-          <div>
-            <div className="text-[12px] font-black uppercase tracking-[0.16em] text-[#86efac]">
-              New section
-            </div>
-            <h1 className="m-0 text-[26px] font-black leading-none tracking-[-0.04em]">
-              Create Verdict
-            </h1>
-          </div>
+          <span>Create verdict</span>
+          <span className="cv-header-spacer" aria-hidden="true" />
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 overflow-y-auto px-4 pb-[calc(116px+var(--safe-area-bottom))] pt-5">
-        <div className="mx-auto max-w-2xl space-y-4">
+      <main className="cv-main">
+        <div className="cv-body">
+          <div className="cv-intro"><span>VERDICT</span><h1>Let your friends<br />make the call.</h1></div>
           <input
             ref={fileInputRef}
             type="file"
@@ -178,22 +182,23 @@ export function CreateVerdictScreen({
             <button
               type="button"
               onClick={pickFile}
-              className="flex min-h-[220px] w-full items-center justify-center rounded-[30px] border border-[#4ade80]/18 bg-[linear-gradient(145deg,rgba(22,27,22,0.98),rgba(8,10,8,0.99))] p-6 text-center shadow-[0_24px_72px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.055)]"
+              className="cv-upload"
+              disabled={preparing || uploading || creating}
             >
               <div>
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[24px] border border-[#4ade80]/22 bg-[#4ade80]/12 text-[#86efac]">
+                <div className="cv-camera">
                   <Camera size={28} />
                 </div>
                 <div className="text-[18px] font-black">
-                  {preparing ? "Preparing..." : "Upload photo, video, or GIF"}
+                  {preparing ? "Preparing..." : "Start with a photo or video"}
                 </div>
                 <div className="mt-1 text-sm font-semibold text-white/40">
-                  The media is the verdict.
+                  Photos, videos & GIFs
                 </div>
               </div>
             </button>
           ) : (
-            <div className="overflow-hidden rounded-[30px] border border-white/10 bg-black shadow-[0_24px_72px_rgba(0,0,0,0.34)]">
+            <div className="cv-preview">
               <div className="relative">
                 {media.type === "video" ? (
                   <video
@@ -212,13 +217,15 @@ export function CreateVerdictScreen({
                 <button
                   type="button"
                   onClick={removeMedia}
-                  className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-black/58 text-white backdrop-blur-md"
+                  className="cv-remove"
+                  aria-label="Remove media"
+                  disabled={uploading || creating}
                 >
                   <X size={18} />
                 </button>
               </div>
-              <div className="flex items-center gap-3 border-t border-white/8 bg-white/[0.035] p-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#4ade80]/20 bg-[#4ade80]/12 text-[#86efac]">
+              <div className="cv-media-caption">
+                <div className="cv-media-icon">
                   {media.type === "video" ? <Video size={21} /> : <ImageIcon size={21} />}
                 </div>
                 <div>
@@ -233,11 +240,13 @@ export function CreateVerdictScreen({
             </div>
           )}
 
-          <section className="rounded-[28px] border border-white/10 bg-white/[0.04] p-4">
-            <label className="mb-2 block text-[12px] font-black uppercase tracking-[0.14em] text-[#86efac]">
-              One-line question
+          <section className="cv-section">
+            <label className="mb-2 block text-[12px] font-black uppercase tracking-[0.14em] text-white">
+              The question
             </label>
             <input
+              id="create-verdict-question"
+              aria-label="The question"
               value={question}
               onChange={(event) =>
                 setQuestion(event.target.value.replace(/\r?\n/g, "").slice(0, 90))
@@ -251,54 +260,53 @@ export function CreateVerdictScreen({
             </div>
           </section>
 
-          <section className="rounded-[28px] border border-white/10 bg-white/[0.04] p-4">
+          <section className="cv-section">
             <label className="mb-2 block text-[12px] font-black uppercase tracking-[0.14em] text-white/38">
-              Description for detail room
+              A little context (optional)
             </label>
             <textarea
+              aria-label="A little context, optional"
               value={description}
               onChange={(event) => setDescription(event.target.value.slice(0, 2000))}
-              placeholder="Add the context people see after tapping the media..."
-              rows={4}
+              placeholder="Anything your friends should know?"
+              rows={3}
               className="w-full resize-none bg-transparent text-[15px] font-semibold leading-relaxed text-white outline-none placeholder:text-white/24"
             />
           </section>
 
-          <section className="rounded-[28px] border border-white/10 bg-white/[0.04] p-4">
-            <label className="mb-3 block text-[12px] font-black uppercase tracking-[0.14em] text-[#86efac]">
-              Choice buttons
+          <section className="cv-section">
+            <label className="mb-3 block text-[12px] font-black uppercase tracking-[0.14em] text-white">
+              Two sides. One verdict.
             </label>
             <div className="grid grid-cols-2 gap-3">
               <input
                 value={choiceOne}
                 onChange={(event) => setChoiceOne(event.target.value.slice(0, 28))}
                 placeholder="Keep"
-                className="rounded-[20px] border border-[#4ade80]/22 bg-[#4ade80]/10 px-4 py-4 text-center text-[16px] font-black text-white outline-none"
+                className="cv-choice cv-choice-white"
+                aria-label="First choice"
               />
               <input
                 value={choiceTwo}
                 onChange={(event) => setChoiceTwo(event.target.value.slice(0, 28))}
                 placeholder="Change"
-                className="rounded-[20px] border border-white/10 bg-white/[0.045] px-4 py-4 text-center text-[16px] font-black text-white outline-none"
+                className="cv-choice"
+                aria-label="Second choice"
               />
             </div>
           </section>
 
-          <section className="rounded-[28px] border border-white/10 bg-white/[0.04] p-4">
+          <section className="cv-section">
             <label className="mb-3 block text-[12px] font-black uppercase tracking-[0.14em] text-white/38">
-              Audience
+              Who gets a say?
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="cv-audience">
               {(["friends", "topics"] as VerdictScope[]).map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setScope(item)}
-                  className={`rounded-[18px] border px-4 py-3 text-sm font-black capitalize ${
-                    scope === item
-                      ? "border-[#4ade80]/35 bg-[#4ade80]/14 text-[#86efac]"
-                      : "border-white/8 bg-white/[0.035] text-white/44"
-                  }`}
+                  aria-pressed={scope === item}
                 >
                   {scope === item && <Check className="mr-1 inline" size={14} />}
                   {item}
@@ -306,17 +314,13 @@ export function CreateVerdictScreen({
               ))}
             </div>
             {scope === "topics" && (
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              <div className="cv-topics">
                 {TOPICS.map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => setTopic(item)}
-                    className={`shrink-0 rounded-full border px-3 py-2 text-[12px] font-black ${
-                      topic === item
-                        ? "border-[#4ade80]/35 bg-[#4ade80]/14 text-[#86efac]"
-                        : "border-white/8 bg-white/[0.035] text-white/42"
-                    }`}
+                    aria-pressed={topic === item}
                   >
                     {item}
                   </button>
@@ -324,16 +328,18 @@ export function CreateVerdictScreen({
               </div>
             )}
           </section>
+          {errorMessage && <p className="cv-error" role="alert">{errorMessage}</p>}
         </div>
       </main>
 
-      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-white/8 bg-[#0a0a0a]/94 px-4 pb-[calc(16px+var(--safe-area-bottom))] pt-4 backdrop-blur-xl">
-        <div className="mx-auto max-w-2xl">
+      <footer className="cv-footer">
+        <div className="cv-footer-inner">
           <button
             type="button"
             onClick={() => void submit()}
             disabled={!canCreate}
-            className="flex w-full items-center justify-center gap-2 rounded-[20px] bg-[#fb7185] py-4 font-black text-[#18070d] shadow-[0_16px_42px_rgba(251,113,133,0.24)] disabled:opacity-45"
+            className="cv-submit"
+            aria-busy={uploading || creating}
           >
             {uploading || creating ? (
               <>
@@ -342,8 +348,7 @@ export function CreateVerdictScreen({
               </>
             ) : (
               <>
-                <Send size={19} />
-                Post Verdict
+                Post verdict
               </>
             )}
           </button>

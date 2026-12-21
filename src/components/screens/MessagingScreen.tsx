@@ -1,13 +1,17 @@
 ﻿import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   useMessagingStore,
   type MessageEvent,
 } from "../../stores/useMessagingStore";
 import { useAuthStore } from "../../stores/useAuthStore-v2";
 import { Avatar } from "../ui/Avatar";
-import { joinsChatGroup, chatSenderColor, type ChatGroupEntry } from '../chat/chatPresentation';
+import { MoodStickFigure, type MoodFigureKind } from "../chat/MoodStickFigure";
+import "./chat-list-previews.css";
+import { joinsChatGroup, type ChatGroupEntry } from '../chat/chatPresentation';
 import '../chat/chat-presentation.css';
 import { useChatViewport } from '../chat/useChatViewport';
+import { useTextBubbleFit } from '../chat/useTextBubbleFit';
 import { useProfileDataStore } from "../../stores/profileDataStore";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -29,11 +33,14 @@ import {
 } from "../../utils/sharedPostMessage";
 import { uploadOptimizedMedia } from "../../utils/mediaUpload";
 import { signedUrlService } from "@/security/signedUrls";
+import { useCirclesStore } from "@/stores/useCirclesStore";
+import { useFriendsHighlightsStore } from "@/stores/useFriendsHighlightsStore";
 import {
   ChevronLeft,
   ChevronRight,
   LogOut,
   MoreHorizontal,
+  MoreVertical,
   Reply,
   Search,
   UserMinus,
@@ -433,9 +440,9 @@ const EV_CFG: Record<
 function getMoodTheme(mood: string) {
   if (mood === "angry") {
     return {
-      accent: "#ff6b5f",
-      accentSoft: "rgba(255,107,95,0.24)",
-      accentGlow: "rgba(255,107,95,0.42)",
+      accent: "#ff6b69",
+      accentSoft: "rgba(255,107,105,0.24)",
+      accentGlow: "rgba(255,107,105,0.42)",
       panel:
         "linear-gradient(180deg, rgba(58,18,18,0.96) 0%, rgba(18,10,10,0.98) 100%)",
       label: "Heat Rising",
@@ -443,9 +450,9 @@ function getMoodTheme(mood: string) {
   }
   if (mood === "crying") {
     return {
-      accent: "#69b7ff",
-      accentSoft: "rgba(105,183,255,0.24)",
-      accentGlow: "rgba(105,183,255,0.4)",
+      accent: "#a8c7f5",
+      accentSoft: "rgba(168,199,245,0.24)",
+      accentGlow: "rgba(168,199,245,0.4)",
       panel:
         "linear-gradient(180deg, rgba(16,35,58,0.96) 0%, rgba(9,16,28,0.98) 100%)",
       label: "Soft Silence",
@@ -453,9 +460,9 @@ function getMoodTheme(mood: string) {
   }
   if (mood === "irritated") {
     return {
-      accent: "#ffb347",
-      accentSoft: "rgba(255,179,71,0.24)",
-      accentGlow: "rgba(255,179,71,0.4)",
+      accent: "#edc27d",
+      accentSoft: "rgba(237,194,125,0.24)",
+      accentGlow: "rgba(237,194,125,0.4)",
       panel:
         "linear-gradient(180deg, rgba(56,34,10,0.96) 0%, rgba(22,15,9,0.98) 100%)",
       label: "Tension High",
@@ -463,9 +470,9 @@ function getMoodTheme(mood: string) {
   }
   if (mood === "depressed") {
     return {
-      accent: "#9aa4b8",
-      accentSoft: "rgba(154,164,184,0.22)",
-      accentGlow: "rgba(154,164,184,0.34)",
+      accent: "#b7b1cf",
+      accentSoft: "rgba(183,177,207,0.22)",
+      accentGlow: "rgba(183,177,207,0.34)",
       panel:
         "linear-gradient(180deg, rgba(24,28,38,0.96) 0%, rgba(12,14,18,0.98) 100%)",
       label: "Low Tide",
@@ -1883,7 +1890,8 @@ function MessageGestureFrame({
   onLongPress?: (msg: Msg) => void;
   children: React.ReactNode;
 }) {
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; startedAt: number } | null>(null);
+  const suppressClickRef = useRef(false);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragFrameRef = useRef<number | null>(null);
   const pendingDragRef = useRef(0);
@@ -1927,14 +1935,14 @@ function MessageGestureFrame({
 
   const replyProgress = Math.min(1, Math.abs(dragX) / 34);
   const showReplyCue = replyProgress > 0.04;
-  const replyCueSide: React.CSSProperties =
-    msg.from === "me" ? { right: 18 } : { left: 18 };
+  const replyCueSide: React.CSSProperties = { left: 18 };
 
   return (
     <div
       onTouchStart={(event) => {
         const touch = event.touches[0];
-        touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+        touchStartRef.current = { x: touch.clientX, y: touch.clientY, startedAt: event.timeStamp };
+        suppressClickRef.current = false;
         resetDrag();
         clearLongPressTimer();
         longPressTimerRef.current = setTimeout(() => {
@@ -1952,15 +1960,15 @@ function MessageGestureFrame({
 
         if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearLongPressTimer();
         if (Math.abs(dx) > Math.abs(dy) * 1.25) {
-          const directionAllowed = msg.from === "me" ? dx < 0 : dx > 0;
-          const sign = dx < 0 ? -1 : 1;
+          const directionAllowed = dx > 0;
           const resistance = directionAllowed ? 0.46 : 0.14;
           const eased = Math.min(
             directionAllowed ? 84 : 20,
             Math.pow(Math.abs(dx), 0.92) * resistance,
           );
           setIsPulling(directionAllowed);
-          setDragOnFrame(sign * eased);
+          setDragOnFrame(directionAllowed ? eased : -eased);
+          if (directionAllowed && dx > 10) suppressClickRef.current = true;
         }
       }}
       onTouchEnd={(event) => {
@@ -1975,11 +1983,11 @@ function MessageGestureFrame({
         const touch = event.changedTouches[0];
         const dx = touch.clientX - start.x;
         const dy = touch.clientY - start.y;
-        const directionAllowed = msg.from === "me" ? dx < 0 : dx > 0;
+        const velocity = dx / Math.max(1, event.timeStamp - start.startedAt);
         if (
-          directionAllowed &&
-          Math.abs(dx) > 64 &&
-          Math.abs(dx) > Math.abs(dy) * 1.35
+          dx > 0 &&
+          (dx > 64 || (dx > 30 && velocity >= 0.5)) &&
+          dx > Math.abs(dy) * 1.35
         ) {
           onReply?.(msg);
         }
@@ -1993,6 +2001,12 @@ function MessageGestureFrame({
       onContextMenu={(event) => {
         event.preventDefault();
         onLongPress?.(msg);
+      }}
+      onClickCapture={(event) => {
+        if (!suppressClickRef.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClickRef.current = false;
       }}
       style={{
         position: "relative",
@@ -2027,9 +2041,6 @@ function MessageGestureFrame({
         <Reply
           size={17}
           strokeWidth={2.6}
-          style={{
-            transform: msg.from === "me" ? "scaleX(-1)" : "none",
-          }}
         />
       </div>
       <div
@@ -2037,7 +2048,7 @@ function MessageGestureFrame({
           transform: `translate3d(${dragX}px, 0, 0)`,
           transition:
             dragX === 0
-              ? "transform 0.28s cubic-bezier(0.2, 0.84, 0.24, 1)"
+              ? "transform 0.19s cubic-bezier(0.2, 0.84, 0.24, 1)"
               : "none",
           willChange: "transform",
         }}
@@ -2130,7 +2141,10 @@ function Bubble({
   onLongPress,
   onRetryPhoto,
   onCancelPhoto,
+  onAddPhotoToFriendsHighlights,
   showSenderName,
+  otherUserAvatar,
+  otherUserName,
   joinedBefore = false,
   joinedAfter = false,
 }: {
@@ -2143,14 +2157,20 @@ function Bubble({
   onLongPress?: (msg: Msg) => void;
   onRetryPhoto?: (msg: Msg) => void;
   onCancelPhoto?: (msg: Msg) => void;
+  onAddPhotoToFriendsHighlights?: (msg: Msg) => void;
   showSenderName?: boolean;
+  otherUserAvatar?: string;
+  otherUserName?: string;
   joinedBefore?: boolean;
   joinedAfter?: boolean;
 }) {
   const own = msg.from === "me";
   const [entered, setEntered] = useState(false);
+  const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
   const [mountedAt] = useState(() => Date.now());
   const dailyChallengeStarter = parseDailyChallengeStarter(msg.text);
+  const textBubbleRef = useTextBubbleFit(msg.text,
+    !msg.replyTo && !msg.photoUrls.length && !msg.sharedStory && !msg.sharedPost && !dailyChallengeStarter);
   const senderLabel = (msg.senderName || (own ? "You" : "Guest")).trim();
 
   useEffect(() => {
@@ -2162,7 +2182,7 @@ function Bubble({
   const shouldAnimateEntrance =
     !!msg.optimistic ||
     (createdMs !== null && mountedAt - createdMs < 4_000);
-  const initialTranslate = "translateY(4px)";
+  const initialTranslate = "translateY(6px) scale(.97)";
   const messageEntranceStyle: React.CSSProperties = {
     opacity: shouldAnimateEntrance
       ? entered
@@ -2177,7 +2197,7 @@ function Bubble({
         : initialTranslate
       : "none",
     transition: shouldAnimateEntrance
-      ? "opacity 140ms ease-out, transform 160ms cubic-bezier(0.2, 0.86, 0.2, 1)"
+      ? "opacity 160ms ease-out, transform 190ms cubic-bezier(0.2, 0.86, 0.2, 1)"
       : undefined,
     willChange: shouldAnimateEntrance
       ? "opacity, transform"
@@ -2193,13 +2213,12 @@ function Bubble({
             style={{
               display: "flex",
               justifyContent: own ? "flex-end" : "flex-start",
-              padding: own ? "0 30px 2px 14px" : "0 14px 2px 30px",
+              padding: own ? "0 22px 4px 14px" : "0 14px 4px 22px",
               marginTop: 4,
-              color: chatSenderColor(msg.senderId),
-              fontSize: 11,
-              fontWeight: 850,
-              lineHeight: 1.2,
-              letterSpacing: "0.02em",
+              color: "#aaa9ad",
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: 1.25,
               textTransform: "none",
             }}
           >
@@ -2230,6 +2249,45 @@ function Bubble({
       cursor: "pointer",
       lineHeight: 0,
     };
+    const photoHighlightMenu = (
+      <div style={{ position: "absolute", right: 8, top: 8, zIndex: 8 }}>
+        <button
+          type="button"
+          aria-label="Photo options"
+          aria-expanded={photoMenuOpen}
+          onClick={(event) => {
+            event.stopPropagation();
+            setPhotoMenuOpen((current) => !current);
+          }}
+          style={{
+            display: "grid", width: 38, height: 38, placeItems: "center",
+            borderRadius: 999, border: "1px solid rgba(255,255,255,.14)",
+            background: "rgba(0,0,0,.68)", color: "#fff", backdropFilter: "blur(12px)",
+          }}
+        >
+          <MoreHorizontal size={18} />
+        </button>
+        {photoMenuOpen && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onAddPhotoToFriendsHighlights?.(msg);
+              setPhotoMenuOpen(false);
+            }}
+            style={{
+              position: "absolute", right: 0, top: 44, width: 218, minHeight: 44,
+              padding: "10px 13px", borderRadius: 15, border: "1px solid rgba(255,255,255,.12)",
+              background: "rgba(16,18,20,.98)", color: "#fff", textAlign: "left",
+              fontSize: 13, fontWeight: 800, lineHeight: 1.25,
+              boxShadow: "0 20px 55px rgba(0,0,0,.58)",
+            }}
+          >
+            Add to Friends Highlights
+          </button>
+        )}
+      </div>
+    );
 
     return wrapMessage(
       <div style={{ padding: "4px 14px" }}>
@@ -2258,6 +2316,7 @@ function Bubble({
                     "0 10px 28px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.045)",
                 }}
               >
+                {photoHighlightMenu}
                 <InlineReplyPreview replyTo={msg.replyTo} own={own} />
                 {isSinglePhoto ? (
                   <button
@@ -2425,6 +2484,7 @@ function Bubble({
                     "0 10px 28px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.035)",
                 }}
               >
+                {photoHighlightMenu}
                 <InlineReplyPreview replyTo={msg.replyTo} own={own} />
                 {isSinglePhoto ? (
                   <button
@@ -2708,9 +2768,10 @@ function Bubble({
           gap: 0,
         }}
       >
-        <div className={`chat-text-bubble ${own ? 'is-own' : ''} ${joinedBefore ? 'is-joined-before' : ''} ${joinedAfter ? 'is-joined-after' : ''}`}>
+        {!own && !showSenderName && <span className="chat-message-avatar-slot">{!joinedBefore && <Avatar src={otherUserAvatar || ""} alt={otherUserName || "Friend"} size={30} disableRealtime />}</span>}
+        <div ref={textBubbleRef} className={`chat-text-bubble ${own ? 'is-own' : ''} ${joinedBefore ? 'is-joined-before' : ''} ${joinedAfter ? 'is-joined-after' : ''}`}>
           <InlineReplyPreview replyTo={msg.replyTo} own={own} />
-          {msg.text}
+          <span data-chat-text>{msg.text}</span>
         </div>
       </div>
       {showStatus && (
@@ -2784,6 +2845,8 @@ export default function MessagingScreen({
   onOpenUserProfile?: (userId: string) => void;
 }) {
   const { user } = useAuthStore();
+  const activeCircleId = useCirclesStore((state) => state.activeId);
+  const addFriendsHighlight = useFriendsHighlightsStore((state) => state.addHighlight);
   const [supabaseAuthReady, setSupabaseAuthReady] = useState(() => !user?.id);
   const {
     conversations,
@@ -2880,6 +2943,8 @@ export default function MessagingScreen({
   } | null>(null);
   const [moodBlockModalOpen, setMoodBlockModalOpen] = useState(false);
   const [moodBlockModalVisible, setMoodBlockModalVisible] = useState(false);
+  const [selectedMoodBlock, setSelectedMoodBlock] = useState<"angry" | "crying" | "irritated" | "depressed">("angry");
+  const [moodBlockMinutes, setMoodBlockMinutes] = useState<5 | 10 | 15>(5);
   const [currentMoodBlock, setCurrentMoodBlock] = useState<{
     mood: "angry" | "crying" | "irritated" | "depressed";
     initiatedBy: string;
@@ -3723,7 +3788,7 @@ export default function MessagingScreen({
       return;
     }
     const now = Date.now();
-    const endTime = now + 10 * 60 * 1000;
+    const endTime = now + moodBlockMinutes * 60 * 1000;
     const moodBlock = {
       mood,
       initiatedBy: user.id,
@@ -4368,6 +4433,20 @@ export default function MessagingScreen({
     [],
   );
 
+  useEffect(() => {
+    const messageId = window.sessionStorage.getItem("highlightChatMessageId");
+    if (!messageId || timeline.length === 0) return;
+    const timer = window.setTimeout(() => {
+      const target = scrollRef.current?.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(messageId)}"]`,
+      );
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.sessionStorage.removeItem("highlightChatMessageId");
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [timeline.length]);
+
   const getChatPhotos = (): ChatPhoto[] =>
     timeline.flatMap((item) =>
       item.kind === "msg"
@@ -4852,6 +4931,22 @@ export default function MessagingScreen({
 
   const menuActions: [string, string, () => void, boolean][] = [
     [
+      "Switch chat",
+      "",
+      () => {
+        setMenuOpen(false);
+        clearRealtimeTypingSignals();
+        onBack?.();
+      },
+      false,
+    ],
+    ...(onOpenUserProfile && currentConversation?.other_user?.user_id
+      ? ([["View profile", "", () => {
+          setMenuOpen(false);
+          onOpenUserProfile(currentConversation.other_user.user_id);
+        }, false]] as [string, string, () => void, boolean][])
+      : []),
+    [
       "Games",
       "",
       () => {
@@ -4924,13 +5019,10 @@ export default function MessagingScreen({
     ],
   ];
 
-  const moodEmoji = (mood: string) => {
-    if (mood === "angry") return "ðŸ˜ ";
-    if (mood === "crying") return "ðŸ˜¢";
-    if (mood === "irritated") return "ðŸ˜¤";
-    if (mood === "depressed") return "ðŸ˜”";
-    return "ðŸ˜¶";
-  };
+  const moodFigureKind = (mood: string): MoodFigureKind =>
+    mood === "crying" ? "Sad" : mood === "depressed" ? "Drained" : mood === "irritated" ? "Irritated" : "Angry";
+  const moodBlockFriendName = currentConversation?.other_user?.display_name || currentConversation?.other_user?.username || "your friend";
+  const moodBlockFriendAvatar = currentConversation?.other_user?.avatar_url || "";
 
   // â”€â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
@@ -5069,7 +5161,7 @@ export default function MessagingScreen({
                 <Avatar
                   src={friendInfo.avatar}
                   alt={friendInfo.name}
-                  size={40}
+                  size={48}
                   userId={currentConversation?.other_user?.user_id}
                   username={currentConversation?.other_user?.username}
                   showStatus={false}
@@ -5146,32 +5238,29 @@ export default function MessagingScreen({
             <div style={{ position: "relative" }}>
               <button
                 aria-label="Chat options"
+                aria-expanded={menuOpen}
+                aria-controls="direct-chat-options"
                 className="messaging-header-action"
                 onClick={() => setMenuOpen(value => !value)}
                 style={{ width: 44, height: 44, border: 0, background: 'transparent', color: '#e2e8f0', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
               >
-                <MoreHorizontal size={22} />
+                <MoreVertical size={22} />
               </button>
               {menuOpen && (
                 <>
                   <div
-                    style={{
-                      position: "fixed",
-                      top: "calc(68px + var(--safe-area-top))",
-                      right: 12,
-                      zIndex: 10000,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "flex-end",
-                      gap: 8,
-                      pointerEvents: "auto",
-                    }}
+                    id="direct-chat-options"
+                    className="chat-options-menu"
+                    role="menu"
+                    aria-label="Chat options"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {menuActions.map(([label, icon, fn, active], i) => (
+                    {menuActions.map(([label, , fn, active], i) => (
                       <button
                         key={i}
                         type="button"
+                        role="menuitem"
+                        className="chat-options-item"
                         onPointerUp={(e) => {
                           if (e.pointerType === "mouse") return;
                           e.preventDefault();
@@ -5196,40 +5285,8 @@ export default function MessagingScreen({
                           runMenuAction(fn);
                         }}
                         disabled={label === "Frozen by them"}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 7,
-                          padding: "8.5px 14px",
-                          border: active
-                            ? "1px solid rgba(214,221,232,0.5)"
-                            : "1px solid rgba(255,255,255,0.1)",
-                          borderRadius: 50,
-                          background: active
-                            ? "rgba(214,221,232,0.14)"
-                            : "rgba(12,16,12,0.97)",
-                          backdropFilter: "blur(20px)",
-                          color:
-                            label === "Frozen by them"
-                              ? "#444"
-                              : active
-                                ? "#c8d0d8"
-                                : "#fff",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor:
-                            label === "Frozen by them"
-                              ? "not-allowed"
-                              : "pointer",
-                          touchAction: "manipulation",
-                          fontFamily: "inherit",
-                          letterSpacing: "0.01em",
-                          whiteSpace: "nowrap",
-                          boxShadow: "0 8px 32px rgba(0,0,0,0.7)",
-                          animation: `capsuleIn 0.18s ${i * 0.04}s ease both`,
-                        }}
+                        aria-current={active ? "true" : undefined}
                       >
-                        <span style={{ fontSize: 14 }}>{icon}</span>
                         {label}
                       </button>
                     ))}
@@ -5376,7 +5433,7 @@ export default function MessagingScreen({
           overflowY: "auto",
           minHeight: 0,
           paddingTop: 16,
-          paddingBottom: currentMoodBlock ? 172 : 12,
+          paddingBottom: currentMoodBlock ? 172 : 4,
         }}
         onClick={() => setMenuOpen(false)}
       >
@@ -5485,8 +5542,25 @@ export default function MessagingScreen({
                   onOpenPhoto={openPhotoViewer}
                   onReply={setReplyFromMessage}
                   onLongPress={setMessageActionTarget}
+                  otherUserAvatar={friendInfo.avatar}
+                  otherUserName={friendInfo.name}
                   onRetryPhoto={(message) => retryPhotoUpload(message.id)}
                   onCancelPhoto={(message) => cancelPhotoUpload(message.id)}
+                  onAddPhotoToFriendsHighlights={(message) => {
+                    if (!activeCircleId || !currentConversation?.id || !message.photoUrls[0]) return;
+                    addFriendsHighlight({
+                      circleId: activeCircleId,
+                      sourceKind: "circle-chat",
+                      sourceId: message.id,
+                      conversationId: currentConversation.id,
+                      imageUrl: message.photoUrls[0],
+                      caption: message.text.replace(/^photo$/i, "").trim(),
+                      author: {
+                        id: message.senderId,
+                        name: message.senderName || (message.from === "me" ? "You" : "Friend"),
+                      },
+                    });
+                  }}
                   showSenderName={temporaryGroupModeActive}
                   joinedBefore={joinsChatGroup(groupEntry(timeline[index - 1]), groupEntry(item))}
                   joinedAfter={joinsChatGroup(groupEntry(item), groupEntry(timeline[index + 1]))}
@@ -5596,7 +5670,7 @@ export default function MessagingScreen({
         className="pop-message-input-bar"
         style={{
           flexShrink: 0,
-          padding: "8px 12px calc(8px + var(--safe-area-bottom))",
+          padding: "6px 12px calc(8px + var(--safe-area-bottom))",
           background:
             "linear-gradient(180deg, rgba(8,8,8,0.82), rgba(8,8,8,0.98))",
           borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -5944,8 +6018,8 @@ export default function MessagingScreen({
                 aria-label="Close invite friend"
                 onClick={() => setInviteModalOpen(false)}
                 style={{
-                  width: 36,
-                  height: 36,
+                  width: 48,
+                  height: 48,
                   borderRadius: 16,
                   border: "1px solid rgba(255,255,255,0.08)",
                   background: "rgba(255,255,255,0.045)",
@@ -6107,32 +6181,35 @@ export default function MessagingScreen({
       )}
 
       {/* â”€â”€ MOOD BLOCK MODAL â€” sibling of input, not nested inside it â”€â”€â”€â”€â”€â”€â”€ */}
-      {moodBlockModalOpen && (
+      {moodBlockModalOpen && typeof document !== "undefined" && createPortal(
         <>
           <div
             style={{
               position: "fixed",
               inset: 0,
               background: "rgba(0,0,0,0.58)",
-              backdropFilter: "blur(12px)",
-              zIndex: 200,
+              backdropFilter: "blur(5px)",
+              zIndex: 10050,
               opacity: moodBlockModalVisible ? 1 : 0,
               transition: "opacity 0.2s ease-out",
             }}
             onClick={() => setMoodBlockModalOpen(false)}
           />
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mood Block"
+            className="live-mood-sheet"
             style={{
               position: "fixed",
-              left: 10,
-              right: 10,
-              bottom: "calc(10px + var(--safe-area-bottom))",
-              background:
-                "linear-gradient(180deg, rgba(22,22,22,0.98), rgba(5,5,5,0.99))",
-              borderRadius: 28,
-              padding: "10px 12px 12px",
-              zIndex: 201,
-              maxHeight: "min(78vh, 620px)",
+              left: "50%",
+              width: "min(100%, 460px)",
+              bottom: 0,
+              background: "#1c1e21",
+              borderRadius: "30px 30px 0 0",
+              padding: "14px 20px calc(18px + var(--safe-area-bottom))",
+              zIndex: 10051,
+              maxHeight: "min(88dvh, 790px)",
               overflowY: "auto",
               boxShadow:
                 "0 -24px 80px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.08)",
@@ -6140,8 +6217,8 @@ export default function MessagingScreen({
               transformOrigin: "bottom center",
               opacity: moodBlockModalVisible ? 1 : 0,
               transform: moodBlockModalVisible
-                ? "translateY(0) scale(1)"
-                : "translateY(34px) scale(0.98)",
+                ? "translate(-50%, 0)"
+                : "translate(-50%, 34px)",
               transition:
                 "opacity 0.2s ease-out, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
@@ -6209,107 +6286,74 @@ export default function MessagingScreen({
               </button>
             </div>
 
+            <div className="sample-mood-stage" style={{ "--mood-accent": getMoodTheme(selectedMoodBlock).accent } as React.CSSProperties}>
+              <MoodStickFigure mood={moodFigureKind(selectedMoodBlock)} avatar={moodBlockFriendAvatar} name={moodBlockFriendName} hero />
+              <strong>{selectedMoodBlock === "angry" ? "Let it cool." : selectedMoodBlock === "crying" ? "Take your time." : selectedMoodBlock === "irritated" ? "Reset the vibe." : "Recharge first."}</strong>
+              <p>{selectedMoodBlock === "angry" ? "A little space before the sparks fly." : selectedMoodBlock === "crying" ? "A little quiet feels good right now." : selectedMoodBlock === "irritated" ? "Taking five before the eye roll wins." : "Running on one percent. Back soon."}</p>
+            </div>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 10,
-                marginBottom: 10,
+                gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                gap: 4,
+                marginBottom: 16,
               }}
             >
               {(
                 [
                   {
                     mood: "angry" as const,
-                    color: "255,59,48",
+                    color: "255,107,105",
                     label: "Angry",
                   },
                   {
                     mood: "crying" as const,
-                    color: "0,122,255",
-                    label: "Crying",
+                    color: "168,199,245",
+                    label: "Sad",
                   },
                   {
                     mood: "irritated" as const,
-                    color: "255,149,0",
+                    color: "237,194,125",
                     label: "Irritated",
                   },
                   {
                     mood: "depressed" as const,
-                    color: "142,142,147",
-                    label: "Depressed",
+                    color: "183,177,207",
+                    label: "Drained",
                   },
                 ] as const
-              ).map(({ mood, color, label }) => {
-                const theme = getMoodTheme(mood);
-                return (
+              ).map(({ mood, color, label }) => (
                   <button
                     key={mood}
-                    onClick={() => {
-                      handleMoodBlock(mood);
-                      setMoodBlockModalOpen(false);
-                    }}
+                    type="button"
+                    aria-pressed={selectedMoodBlock === mood}
+                    onClick={() => setSelectedMoodBlock(mood)}
                     style={{
                       position: "relative",
                       overflow: "hidden",
-                      background: `linear-gradient(145deg, rgba(${color},0.12), rgba(255,255,255,0.035))`,
-                      border: `1px solid rgba(${color},0.28)`,
-                      borderRadius: 20,
-                      padding: "14px 13px",
+                      background: selectedMoodBlock === mood ? `rgba(${color},0.13)` : "transparent",
+                      border: `1px solid ${selectedMoodBlock === mood ? `rgba(${color},0.7)` : "transparent"}`,
+                      borderRadius: 17,
+                      padding: "3px 2px 10px",
                       cursor: "pointer",
                       transition:
                         "transform 0.18s ease, background 0.18s ease, border-color 0.18s ease",
                       display: "flex",
                       alignItems: "center",
-                      gap: 12,
-                      minHeight: 82,
-                      textAlign: "left",
+                      flexDirection: "column",
+                      justifyContent: "flex-end",
+                      gap: 2,
+                      minHeight: 110,
+                      textAlign: "center",
                       WebkitTapHighlightColor: "transparent",
-                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 28px rgba(${color},0.08)`,
-                    }}
-                    onTouchStart={(e) => {
-                      e.currentTarget.style.background = `linear-gradient(145deg, rgba(${color},0.18), rgba(255,255,255,0.055))`;
-                      e.currentTarget.style.transform = "scale(0.975)";
-                    }}
-                    onTouchEnd={(e) => {
-                      e.currentTarget.style.background = `linear-gradient(145deg, rgba(${color},0.12), rgba(255,255,255,0.035))`;
-                      e.currentTarget.style.transform = "scale(1)";
+                      boxShadow: "none",
                     }}
                   >
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: "-22px -18px auto auto",
-                        width: 72,
-                        height: 72,
-                        borderRadius: "50%",
-                        background: `radial-gradient(circle, ${theme.accentGlow}, transparent 68%)`,
-                        filter: "blur(5px)",
-                        opacity: 0.55,
-                        pointerEvents: "none",
-                      }}
-                    />
-                    <div
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 16,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 30,
-                        lineHeight: 1,
-                        background: `rgba(${color},0.16)`,
-                        border: `1px solid rgba(${color},0.22)`,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {moodEmoji(mood)}
-                    </div>
+                    <span className="live-mood-pick-figure"><MoodStickFigure mood={moodFigureKind(mood)} avatar={moodBlockFriendAvatar} name={moodBlockFriendName} /></span>
                     <div style={{ minWidth: 0 }}>
                       <div
                         style={{
-                          fontSize: 15,
+                          fontSize: 12,
                           color: "#fff",
                           fontWeight: 850,
                           letterSpacing: 0,
@@ -6320,57 +6364,45 @@ export default function MessagingScreen({
                       >
                         {label}
                       </div>
-                      <div
-                        style={{
-                          marginTop: 5,
-                          color: `rgb(${color})`,
-                          fontSize: 10,
-                          fontWeight: 900,
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                        }}
-                      >
-                        {theme.label}
-                      </div>
                     </div>
                   </button>
-                );
-              })}
+              ))}
             </div>
 
+            <div className="sample-mood-duration" style={{ "--mood-accent": getMoodTheme(selectedMoodBlock).accent } as React.CSSProperties}>
+              <strong>How long?</strong>
+              <div role="group" aria-label="Mood Block duration">
+                {([5, 10, 15] as const).map((minutes) => <button type="button" key={minutes} aria-pressed={moodBlockMinutes === minutes} onClick={() => setMoodBlockMinutes(minutes)}>{minutes} min</button>)}
+              </div>
+            </div>
+            <p className="live-mood-footnote">Messaging pauses while the timer runs. You can cancel anytime.</p>
             <button
-              onClick={() => setMoodBlockModalOpen(false)}
+              type="button"
+              className="live-mood-start"
+              onClick={() => {
+                void handleMoodBlock(selectedMoodBlock);
+                setMoodBlockModalOpen(false);
+              }}
               style={{
                 width: "100%",
-                background: "rgba(255,255,255,0.055)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: 18,
-                padding: "15px",
-                color: "rgba(255,255,255,0.78)",
+                background: getMoodTheme(selectedMoodBlock).accent,
+                border: 0,
+                borderRadius: 15,
+                padding: "14px",
+                color: "#111315",
                 fontSize: 15,
-                fontWeight: 800,
+                fontWeight: 850,
                 cursor: "pointer",
-                transition: "all 0.15s ease",
-                minHeight: 50,
+                transition: "transform 0.18s ease",
+                minHeight: 54,
                 WebkitTapHighlightColor: "transparent",
                 letterSpacing: 0,
               }}
-              onTouchStart={(e) => {
-                e.currentTarget.style.background = "rgba(255,255,255,0.085)";
-                e.currentTarget.style.transform = "scale(0.98)";
-              }}
-              onTouchEnd={(e) => {
-                e.currentTarget.style.background = "rgba(255,255,255,0.055)";
-                e.currentTarget.style.transform = "scale(1)";
-              }}
             >
-              Cancel
+              Start Mood Block →
             </button>
           </div>
-        </>
+        </>, document.body
       )}
 
       {/* â”€â”€ MOOD BLOCK ACTIVE CARD â€” fixed to bottom, always visible â”€â”€â”€â”€â”€â”€â”€â”€ */}
@@ -6379,9 +6411,9 @@ export default function MessagingScreen({
           <div
             style={{
               position: "absolute",
-              bottom: 18,
-              left: 12,
-              right: 12,
+              bottom: "calc(12px + var(--safe-area-bottom))",
+              left: 16,
+              right: 16,
               zIndex: 40,
               opacity: currentMoodBlockVisible ? 1 : 0,
               transform: currentMoodBlockVisible
@@ -6409,8 +6441,8 @@ export default function MessagingScreen({
                 overflow: "hidden",
                 background: activeMoodTheme.panel,
                 border: `1px solid ${activeMoodTheme.accentSoft}`,
-                borderRadius: 28,
-                padding: "18px 18px 16px",
+                borderRadius: 22,
+                padding: "14px",
                 backdropFilter: "blur(22px)",
                 boxShadow: `0 24px 60px rgba(0,0,0,0.46), 0 0 0 1px ${activeMoodTheme.accentSoft}, inset 0 1px 0 rgba(255,255,255,0.08)`,
               }}
@@ -6419,28 +6451,12 @@ export default function MessagingScreen({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 14,
-                  marginBottom: 14,
+                  flexWrap: "wrap",
+                  gap: 10,
+                  marginBottom: 12,
                 }}
               >
-                <div
-                  style={{
-                    fontSize: 36,
-                    width: 68,
-                    height: 68,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.24), ${activeMoodTheme.accentSoft} 45%, rgba(0,0,0,0.14) 100%)`,
-                    borderRadius: 22,
-                    flexShrink: 0,
-                    color: "#fff",
-                    boxShadow: `0 10px 30px ${activeMoodTheme.accentGlow}, inset 0 1px 0 rgba(255,255,255,0.18)`,
-                    animation: "moodOrbPulse 2.8s ease-in-out infinite",
-                  }}
-                >
-                  {moodEmoji(currentMoodBlock.mood)}
-                </div>
+                <span className="live-mood-active-figure"><MoodStickFigure mood={moodFigureKind(currentMoodBlock.mood)} avatar={moodBlockFriendAvatar} name={moodBlockFriendName} /></span>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
@@ -6473,7 +6489,7 @@ export default function MessagingScreen({
                   </div>
                   <div
                     style={{
-                      fontSize: 19,
+                      fontSize: 17,
                       fontWeight: 800,
                       color: "#fff",
                       marginBottom: 6,
@@ -6483,7 +6499,7 @@ export default function MessagingScreen({
                     }}
                   >
                     {currentMoodBlock.initiatedByName} is{" "}
-                    {currentMoodBlock.mood}
+                    {moodFigureKind(currentMoodBlock.mood).toLowerCase()}
                   </div>
                   <div
                     style={{
@@ -6494,8 +6510,7 @@ export default function MessagingScreen({
                       gap: 8,
                     }}
                   >
-                    <span>â³ Please wait...</span>
-                    <span style={{ color: "#666" }}>Â·</span>
+                    <span>Please wait</span>
                     <MoodBlockTimer endTime={currentMoodBlock.endTime} />
                   </div>
                 </div>
@@ -6508,10 +6523,11 @@ export default function MessagingScreen({
                     setCurrentMoodBlock(null);
                   }}
                   style={{
-                    alignSelf: "flex-start",
+                    width: "100%",
+                    minHeight: 48,
                     background: "rgba(255,255,255,0.05)",
                     border: `1px solid ${activeMoodTheme.accentSoft}`,
-                    borderRadius: 999,
+                    borderRadius: 12,
                     padding: "10px 15px",
                     color: activeMoodTheme.accent,
                     fontSize: 12,
@@ -6531,7 +6547,7 @@ export default function MessagingScreen({
                     e.currentTarget.style.transform = "scale(1)";
                   }}
                 >
-                  Skip
+                  Cancel Mood Block
                 </button>
               </div>
 

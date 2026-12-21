@@ -41,6 +41,28 @@ describe("LikeTapBadge", () => {
     expect(onMediaClick).not.toHaveBeenCalled();
   });
 
+  it("keeps the like count and +1 animation while hiding the leader portrait during a tap", () => {
+    const leader = { ...props, actorAvatar: "/images/feed-avatars/maya.webp", viewerLikeCount: 0 };
+    const { rerender } = render(<LikeTapBadge {...leader} />);
+    const badge = screen.getByRole("button", { name: "Sam liked 49 times. Open likes" });
+    expect(badge.querySelector("img")).toHaveAttribute("src", leader.actorAvatar);
+    expect(badge.querySelector("svg")).toBeNull();
+    expect(badge).toHaveTextContent("49×");
+
+    rerender(<LikeTapBadge {...props} actorId="viewer" actorName="You" count={1} viewerLikeCount={1} isLiking />);
+    const activeBadge = screen.getByRole("button", { name: "You liked 1 time. Open likes" });
+    expect(activeBadge.querySelector("img")).toBeNull();
+    expect(activeBadge).toHaveTextContent("1×");
+    expect(activeBadge.querySelector("svg")).toBeInTheDocument();
+    expect(screen.getByText("+1")).toBeInTheDocument();
+    expect(animate).toHaveBeenCalledTimes(3);
+
+    rerender(<LikeTapBadge {...leader} viewerLikeCount={1} />);
+    expect(badge.querySelector("img")).toHaveAttribute("src", leader.actorAvatar);
+    expect(badge).toHaveTextContent("49×");
+    expect(animate).toHaveBeenCalledTimes(3);
+  });
+
   it("does not celebrate another leading liker or a rollback", () => {
     const { rerender } = render(<LikeTapBadge {...props} />);
     rerender(<LikeTapBadge {...props} actorId="two" count={80} />);

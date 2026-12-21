@@ -10,6 +10,8 @@ import { SimpleUser } from "@/middleware/services/simple-auth.service";
 
 // UI Interfaces (from MainScreen.tsx)
 export interface TruthPost {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   id: string;
   challengerId?: string;
   receiverId?: string;
@@ -28,6 +30,10 @@ export interface TruthPost {
   createdAt: string;
   expiresAt?: string;
   answer?: string;
+  answeredAt?: string;
+  votingDurationSeconds?: number;
+  votingClosesAt?: string;
+  votingClosedAt?: string;
   poll?: {
     question: string;
     options: string[];
@@ -51,7 +57,7 @@ export interface DarePost {
     verified?: boolean;
   };
   description: string;
-  proof?: { type: "image" | "video"; url: string; thumbnail?: string };
+  proof?: { type: "image" | "video" | "audio"; url: string; thumbnail?: string };
   state:
     | "SENT"
     | "ACCEPTED"
@@ -147,9 +153,10 @@ export class DataAdapter {
   // Map backend proof media type to UI type
   private static mapProofMediaType(
     type: "TEXT" | "PHOTO" | "VIDEO" | null,
-  ): "image" | "video" {
+  ): "image" | "video" | "audio" {
     if (type === "PHOTO") return "image";
     if (type === "VIDEO") return "video";
+    if (type === "TEXT") return "audio";
     return "image"; // Default fallback
   }
 

@@ -1,0 +1,108 @@
+DARE FEATURE AGGREGATION IMPLEMENTATION PLAN
+=============================================
+
+Product decisions locked for this release
+-----------------------------------------
+- Icon-only bottom navigation: Feed, Play, Create, Chats, Circle.
+- Play has Play/Dares capsules. Text cards use Upcoming, Needs result and
+  Completed. Type selection lives in an All types sheet.
+- Dares use Friends (completed valid proofs only) and Community (Browse first,
+  with a Joined shortcut). Personal unfinished Dares remain in Activity.
+- Activity has Social/Play and current-Circle content. Friendship requests and
+  temporary chat invitations are explicit account-level Social exceptions.
+- Media Verdicts become two-choice Polls inside Stories and Circle chat. They
+  are not Feed content and have no standalone bottom destination.
+- Existing standalone/Topics Verdicts are a controlled deletion project, never
+  an unbounded migration or bucket wipe.
+- Dare proof submission completes the Dare; there is no review phase.
+
+Current implementation slices
+-----------------------------
+1. Navigation
+   - BottomNavigation provides Feed, Play, Create, Chats and Circle only.
+   - The centre long-press Home chooser is retired.
+   - AuthenticatedApp mounts one controlled MainScreen for Play/Dares.
+   - Old truth/dares/verdicts history names normalize to Play, Activity or Feed.
+   - Activity replaces the old visible Alerts and Dares Received surfaces.
+
+2. Play/Dares
+   - MainScreen owns Play/Dares switching, card lifecycle tabs and Dare audience
+     selection.
+   - PredictionFeedScreen accepts the six type families, includes Deals as a
+     distinct type and preserves Deal progress in Needs result.
+   - Upcoming sorts newest first, Needs result oldest deadline first, Completed
+     newest completion first.
+   - A visible card updates its status but does not disappear until leaving it.
+
+3. Activity
+   - ActivityScreen is presentation-first: Social/Play, Received/Sent and an
+     All types selector.
+   - Play task rows accept canonical summaries so the next backend step replaces
+     legacy alert-derived staging without changing interaction UI.
+   - Read state and task state must remain separate. A read action never closes
+     a Dare, Truth, Deal, Promise or Prediction request.
+   - Story replies group by recipient, Circle, Story and private conversation.
+     Reading the matching private chat clears the group; reading Activity does
+     not mark the DM read.
+
+4. Hosted Poll foundation
+   - `verdicts` remains the canonical two-choice vote store internally.
+   - New host_kind, Story/chat host references, close timestamp, archive state,
+     idempotency and revision fields distinguish hosted Polls from old Verdicts.
+   - Poll projection hides totals/named voters from open, unvoted noncreators.
+   - Poll route requires declared Circle scope. Raw Verdict reads are retired by
+     a separate migration so the privacy rule cannot be bypassed.
+   - Story expiry archives question/results for the creator only. Manual Story
+     deletion deletes its Poll/votes. Expired Story media is not retained solely
+     for results.
+   - Circle-chat realtime may emit only a Poll revision/invalidation; it may not
+     broadcast raw totals to unvoted members.
+
+5. Lifecycle migrations
+   - Truths gain answer/voting close metadata; existing answered Truths receive
+     one fresh 7-day voting window.
+   - Custom cards gain close metadata; existing open Custom cards receive one
+     fresh 7-day window.
+   - New Truth durations are 1 hour to 30 days, default 7 days. The creator may
+     close early; no extension/reopen after voting begins.
+   - Custom cards default to 7 days, allow 1 hour to 30 days or Open until
+     closed, and follow the same no-extension/no-reopen rule.
+   - Closure announcements go to Social for creator/voters. Close time is exact
+     server time; batched result alerts should use a bounded 15-minute job.
+   - Valid old submitted/review-state Dare proofs become Completed without
+     replaying rewards or completion events. Missing proof remains unfinished.
+
+Required follow-up implementation before production rollout
+-----------------------------------------------------------
+1. Apply and verify migrations against a disposable Supabase project first.
+   Record effective RLS, grants and query plans before production application.
+2. Replace ActivityScreen staging with bounded current-Circle summary/page/count
+   RPCs, targeted invalidation and atomic group-read operations.
+3. Add Story composer/viewer Poll controls, Circle-chat Poll composer/message
+   controls, named-voter pages, early close and creator My poll results.
+4. Add the closure/outbox job and notification epoch. The one-time old-alert
+   purge must use a captured generation, never a recurring DELETE all alerts.
+5. Add explicit Story opinion-request creation and structured Story reply
+   context to the existing private-message mutation.
+6. Use a maintenance gate for standalone Verdict retirement. Capture exact
+   host_kind=legacy IDs, protect hosted rows/shared media, delete in bounded
+   batches and invalidate all old caches. Do not use TRUNCATE or path-prefix
+   storage deletion.
+7. Remove direct review endpoints/UI once old clients are routed safely.
+8. Measure resource use: selected page only, no N+1 profiles, no full Drama
+   feed for Activity, no full Story/chat reload after a vote and no hidden work.
+
+Release gates
+-------------
+- Missing/wrong Circle, nonmember, removed member and narrow Story-audience
+  requests all fail authorization tests.
+- Unvoted Poll viewers cannot obtain totals through REST, RPC, direct tables,
+  cached host payloads or realtime.
+- Proof completion is atomic/idempotent and produces no Review control.
+- Navigation, legacy history, Back behavior and creation return preserve origin.
+- Old alert cleanup preserves canonical unfinished tasks and does not resurrect
+  pre-cutover alerts from worker retries.
+- 360/390/430 mobile layouts, safe areas, Story gestures, chat keyboard and
+  reduced-motion behavior pass.
+- Build, targeted tests, schema migration rehearsal and resource measurement
+  evidence are recorded before production cutover.

@@ -20,9 +20,12 @@ export interface TruthResponse {
 }
 
 export interface CreateTruthRequest {
+  photoUrl?: string;
   challengerId: string;
   receiverId: string;
   question: string;
+  /** Audience voting window after the answer posts; server clamps 1h–30d. */
+  votingDurationSeconds?: number;
 }
 
 export interface TruthListResponse {
@@ -81,6 +84,8 @@ class TruthService {
   private mapToEntity(truth: any): any {
     return {
       id: truth.id,
+      sourceRef: truth.source_ref,
+      photoUrl: truth.photo_url,
       challengerId: truth.challenger_id,
       receiverId: truth.receiver_id,
       question: truth.question,
@@ -108,6 +113,7 @@ class TruthService {
 
   async createTruth(request: CreateTruthRequest): Promise<TruthResponse> {
     const sourceId = getChatSource()?.id;
+    const cardSource = (await import("@/lib/cardSource")).getCardSource();
     try {
       if (typeof window !== "undefined") {
         try {
@@ -120,6 +126,8 @@ class TruthService {
               body: JSON.stringify({
                 receiverId: request.receiverId,
                 question: request.question,
+                photoUrl: request.photoUrl,
+                votingDurationSeconds: request.votingDurationSeconds,
               }),
             },
           );
@@ -127,7 +135,7 @@ class TruthService {
             return { success: true, truth: TruthEntity.create(response.truth) };
           }
         } catch (apiError) {
-          if (sourceId) throw apiError;
+          if (sourceId || cardSource || request.photoUrl) throw apiError;
           console.warn("[truthService] createTruth API fallback:", apiError);
         }
       }
@@ -148,6 +156,7 @@ class TruthService {
         challenger_id: request.challengerId,
         receiver_id: request.receiverId,
         question: request.question,
+        voting_duration_seconds: request.votingDurationSeconds,
       });
 
       console.log("Raw truth data from repository:", truthData);
@@ -770,6 +779,8 @@ class TruthService {
         const truthEntities = truths.map((truth) =>
           TruthEntity.create({
             id: truth.id,
+            sourceRef: truth.source_ref,
+            photoUrl: truth.photo_url,
             challengerId: truth.challenger_id,
             receiverId: truth.receiver_id,
             question: truth.question,

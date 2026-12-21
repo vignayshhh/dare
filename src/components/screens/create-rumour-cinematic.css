@@ -1,0 +1,42 @@
+/* Scoped cinematic Rumour form. Specificity intentionally overrides legacy flow colours. */
+.rumour-create-screen.rumour-cinematic.rumour-cinematic {
+  background: #070808 !important;
+  color: #f4f4f1;
+  font-family: var(--font-ui);
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color-scheme: dark;
+}
+.rumour-cinematic .rumour-layout { max-width: 520px; margin: 0 auto; padding: calc(16px + var(--safe-area-top, 0px)) 20px calc(112px + var(--safe-area-bottom, 0px)); }
+.rumour-cinematic .rumour-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; margin-bottom: 28px; }
+.rumour-cinematic.rumour-cinematic .rumour-heading > button { width: 44px; height: 44px; background: transparent; border: 1px solid #343638; box-shadow: none; }
+.rumour-cinematic.rumour-cinematic .rumour-heading h1 { margin: 12px 0 0; font-size: clamp(33px, 8.8vw, 38px)!important; font-weight: 720; line-height: 1.07; letter-spacing: -.05em !important; }
+.rumour-cinematic.rumour-cinematic .rumour-heading p:first-child { color: #e79aac !important; font-size: 11px; font-weight: 650; letter-spacing: .2em !important; }
+.rumour-cinematic .rumour-subtitle { color: #a1a5a8; font-size: 15px; line-height: 1.5; margin: 12px 0 0; }
+.rumour-cinematic .rumour-fields { display: flex; flex-direction: column; gap: 24px; }
+.rumour-cinematic.rumour-cinematic.rumour-cinematic section { background: transparent !important; border: 0 !important; padding: 0; border-radius: 0; box-shadow: none !important; }
+.rumour-cinematic.rumour-cinematic section > div:first-child { color: #b6b8bb !important; font-size: 15px; text-transform: none; font-weight: 500; letter-spacing: 0 !important; }
+.rumour-cinematic section > div:first-child > svg { display: none; }
+.rumour-cinematic section:first-child > div:first-child { display: none; }
+.rumour-cinematic.rumour-cinematic.rumour-cinematic input,
+.rumour-cinematic.rumour-cinematic.rumour-cinematic textarea { background: #101213 !important; color: #f4f4f1 !important; border: 1px solid #333638 !important; border-radius: 16px; padding: 16px; font-size: 16px; font-weight: 400; line-height: 1.5; box-shadow: none !important; width: 100%; max-width: 100%; min-width: 0; }
+.rumour-cinematic.rumour-cinematic input { height: 54px; }
+.rumour-cinematic.rumour-cinematic textarea { min-height: 148px; }
+.rumour-cinematic.rumour-cinematic textarea::placeholder,
+.rumour-cinematic.rumour-cinematic input::placeholder { color: #797e84; }
+.rumour-cinematic.rumour-cinematic.rumour-cinematic input:focus,
+.rumour-cinematic.rumour-cinematic.rumour-cinematic textarea:focus { border-color: #93979c !important; box-shadow: none !important; outline: none; }
+.rumour-cinematic.rumour-cinematic button { box-shadow: none; transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease; }
+.rumour-cinematic.rumour-cinematic section button { background: #101213; border: 1px solid #333638; color: #bec1c4; font-weight: 500; min-height: 44px; }
+.rumour-cinematic.rumour-cinematic section button[aria-pressed="true"] { background: #17191a; border-color: #e79aac; color: #f4f4f1; }
+.rumour-cinematic.rumour-cinematic section button svg { color: #e8e9e6; }
+.rumour-cinematic section .grid > button { min-height: 86px; align-items: flex-start; justify-content: center; flex-direction: column; gap: 10px; font-size: 14px; padding: 14px; border-radius: 16px; }
+.rumour-cinematic.rumour-cinematic .rumour-footer { padding: 28px 0 0; background: transparent; }
+.rumour-cinematic.rumour-cinematic .rumour-footer button { background: #f2f2ef !important; color: #101112 !important; min-height: 54px; font-size: 16px; letter-spacing: -.015em; text-transform: none; font-weight: 650; border-radius: 999px; }
+.rumour-cinematic.rumour-cinematic .rumour-footer button:disabled { opacity: .42; }
+.rumour-cinematic.rumour-cinematic button:focus-visible { outline: 2px solid #eee; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .rumour-cinematic.rumour-cinematic button { transition: none; }
+  .rumour-cinematic.rumour-cinematic button:active { transform: none; }
+}

@@ -295,16 +295,13 @@ export function CircleHistory({
                   .filter((m) => new Date(m.createdAt).getFullYear() === year)
                   .map((m) => (
                     <article key={m.id}>
-                      {m.mediaUrl && (
-                        <img
-                          src={m.mediaUrl}
-                          alt="Shared memory"
-                          loading="lazy"
-                        />
-                      )}
+                      {m.mediaUrl && m.mediaType === "video" ? <video src={m.mediaUrl} controls preload="metadata" /> : m.mediaUrl && m.mediaType === "audio" ? <audio src={m.mediaUrl} controls /> : m.mediaUrl ? (
+                        <img src={m.mediaUrl} alt="Shared memory" loading="lazy" />
+                      ) : null}
                       <small>{m.kind}</small>
                       <p>{m.title}</p>
-                      {m.sourceTable && <InteractionReceipt id={m.id} table={m.sourceTable} />}
+                      {m.sourceTable && m.sourceTable !== "event_media" && m.sourceTable !== "posts" && m.sourceTable !== "circle_events" && <InteractionReceipt id={m.id} table={m.sourceTable as "dares" | "truths" | "drama_posts" | "circle_jail_cases"} />}
+                      {m.sourceTable === "circle_events" && m.eventId && <button className="circles-secondary" onClick={() => { const event = events.find((item) => item.id === m.eventId); if (event) { setTab("events"); setSelected(event); setActiveEventId(event.id); } }}>Relive Event</button>}
                       <time>{new Date(m.createdAt).toLocaleDateString()}</time>
                     </article>
                   ))}

@@ -1,0 +1,106 @@
+{
+  "available": {
+    "label": "Around",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 56L23 67 M40 56L55 63L63 49",
+    "prop": "",
+    "cue": "M67 45L70 42 M69 51H73",
+    "motion": "wave"
+  },
+  "sleeping": {
+    "label": "Sleeping",
+    "body": "M40 48L43 79 M43 79L27 87L34 100 M43 79L56 87L53 100",
+    "arms": "M40 57L51 63L58 52 M40 57L29 67L39 72",
+    "prop": "",
+    "cue": "M65 25H70L65 30H70 M68 14H74L68 20H74 M63 3H71L63 10H71",
+    "motion": "sleep"
+  },
+  "watching-tv": {
+    "label": "Watching TV",
+    "body": "M40 48V79 M40 79L25 85L25 99 M40 79L52 85L52 99",
+    "arms": "M40 56L25 66L29 70 M40 56L53 66L57 61",
+    "prop": "M52 60L57 56L62 61L57 65Z M56 59L58 61",
+    "cue": "M3 66H23V81H3Z M9 85H18 M13 81V85",
+    "motion": "watch"
+  },
+  "studying": {
+    "label": "Studying",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 55L22 65L28 70 M40 55L58 65L52 70",
+    "prop": "M26 64Q33 61 40 66Q47 61 54 64V78Q47 75 40 80Q33 75 26 78Z M40 66V80 M30 68L36 70 M44 70L50 68",
+    "cue": "",
+    "motion": "read"
+  },
+  "gaming": {
+    "label": "Gaming",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 55L21 63L28 70 M40 55L59 63L52 70",
+    "prop": "M30 65Q27 65 26 70L24 78Q25 82 29 78L33 75H47L51 78Q55 82 56 78L54 70Q53 65 50 65Z M31 69V74 M28.5 71.5H33.5 M47 69H47.2 M51 73H51.2",
+    "cue": "",
+    "motion": "game"
+  },
+  "working": {
+    "label": "Working",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 55L21 65L29 73 M40 55L59 65L51 73",
+    "prop": "M27 65H53L51 79H29Z M24 82H56 M39 72H41",
+    "cue": "",
+    "motion": "type"
+  },
+  "music": {
+    "label": "Listening",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 56L24 65L18 47 M40 56L56 68",
+    "prop": "M14 29V24A26 23 0 0 1 66 24V29 M13 26H18V38H13Z M62 26H67V38H62Z",
+    "cue": "M71 42V52Q65 50 66 54Q70 57 71 52 M71 42L76 40V48",
+    "motion": "groove"
+  },
+  "eating": {
+    "label": "Eating",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 55L22 67L29 74 M40 55L55 62L59 48",
+    "prop": "M27 72H48Q46 82 38 82Q30 82 27 72Z M59 48V42 M56 40Q59 36 62 40Q62 44 59 44Q56 44 56 40",
+    "cue": "M31 66Q28 63 31 60 M40 66Q37 63 40 60",
+    "motion": "eat"
+  },
+  "gym": {
+    "label": "At the gym",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 56L23 65L21 54 M40 56L57 65L59 54",
+    "prop": "M12 52H29 M14 47V57 M18 45V59 M25 47V57 M51 52H68 M55 47V57 M62 45V59 M66 47V57",
+    "cue": "",
+    "motion": "lift"
+  },
+  "commuting": {
+    "label": "On the move",
+    "body": "M40 48V79 M40 79L26 88L19 98 M40 79L51 88L59 98",
+    "arms": "M40 56L24 67 M40 56L55 65L59 75",
+    "prop": "M54 77H67V91H54Z M58 77V73H63V77 M56 95H57 M64 95H65",
+    "cue": "M7 80H18 M10 86H20",
+    "motion": "walk"
+  },
+  "partying": {
+    "label": "Out out",
+    "body": "M40 48V79 M40 79L25 91L18 90 M40 79L53 100",
+    "arms": "M40 55L23 62L15 48 M40 55L57 48L62 37",
+    "prop": "",
+    "cue": "M5 30L8 33 M72 63L75 60 M6 53L10 52 M71 9L74 12",
+    "motion": "dance"
+  },
+  "chilling": {
+    "label": "Chilling",
+    "body": "M40 48V77 M40 77L54 88L36 98 M40 77L27 88L48 98",
+    "arms": "M40 56L18 51L22 37 M40 56L62 51L58 37",
+    "prop": "M17 79V89H63V79 M23 89V99 M57 89V99",
+    "cue": "",
+    "motion": "breathe"
+  },
+  "coffee": {
+    "label": "Coffee run",
+    "body": "M40 48V80 M40 80L27 100 M40 80L53 100",
+    "arms": "M40 56L24 69 M40 56L55 65L59 57",
+    "prop": "M52 49H64V59Q58 65 52 59Z M64 51H68Q72 56 64 57",
+    "cue": "M55 44Q52 41 55 38 M62 44Q59 41 62 38",
+    "motion": "sip"
+  }
+}

@@ -1,0 +1,79 @@
+/* Keep the original 48/56px (32/38px compact) figure and its parent animation.
+   Every attachment inherits that same animation, including the avatar head. */
+.chat-stickman-motion.activity-stickman { width: var(--stick-body); }
+.activity-stickman .activity-hand-prop {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--stick-limb) * .78);
+  height: calc(var(--stick-limb) * .78);
+  transform: translateY(-50%);
+  overflow: visible;
+  color: rgba(255,255,255,.85);
+  pointer-events: none;
+}
+.activity-stickman .activity-hand-prop--right { left: calc(100% - 3px); }
+.activity-stickman .activity-hand-prop--left { right: calc(100% - 3px); }
+.activity-stickman[data-status="working"] .activity-hand-prop,
+.activity-stickman[data-status="studying"] .activity-hand-prop { width: calc(var(--stick-limb) * .85); height: calc(var(--stick-limb) * .85); }
+.activity-stickman .activity-headphones {
+  position: absolute;
+  width: calc(var(--stick-head) * 1.34);
+  height: calc(var(--stick-head) * 1.34);
+  top: calc(var(--stick-head) * -.17);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #f5f5f5;
+  stroke-width: 2.2;
+  pointer-events: none;
+}
+.activity-stickman .activity-head-cue {
+  position: absolute;
+  left: calc(50% + var(--stick-head) / 2 + 2px);
+  top: 0;
+  width: 14px;
+  height: 25px;
+  overflow: visible;
+  color: rgba(255,255,255,.8);
+  pointer-events: none;
+}
+.activity-stickman.is-compact .activity-head-cue { width: 10px; height: 18px; left: calc(50% + var(--stick-head) / 2 + 1px); }
+/* Place the note below/outside the earcup, away from the avatar's outline. */
+.activity-stickman[data-status="music"] .activity-head-cue {
+  left: calc(50% + var(--stick-head) * .59);
+  top: calc(var(--stick-head) * .8);
+  width: 11px;
+  height: 19px;
+}
+.activity-stickman.is-compact[data-status="music"] .activity-head-cue { width: 8px; height: 14px; }
+/* A lateral raise: both weights stay above the hips throughout the rep. */
+.activity-stickman[data-status="gym"] .chat-presence-arm-left { transform: rotate(0deg); }
+.activity-stickman[data-status="gym"] .chat-presence-arm-right { transform: rotate(0deg); }
+.activity-stickman[data-status="chilling"] .chat-presence-arm-left { transform: rotate(-12deg); }
+.activity-stickman[data-status="chilling"] .chat-presence-arm-right { transform: rotate(12deg); }
+.activity-stickman[data-status="chilling"] .chat-presence-leg-left { transform: rotate(28deg); }
+.activity-stickman[data-status="chilling"] .chat-presence-leg-right { transform: rotate(-28deg); }
+.activity-stickman[data-status="chilling"] .activity-head-cue { top: calc(var(--stick-head) * .55); }
+@media (prefers-reduced-motion: no-preference) {
+  .activity-stickman[data-animated="true"][data-status="gym"] { animation: activity-lift-body 2.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="gym"] .chat-presence-arm-left { animation: activity-raise-left 2.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="gym"] .chat-presence-arm-right { animation: activity-raise-right 2.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="chilling"] { animation: activity-relax 4.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="chilling"] .chat-presence-arm-left { animation: activity-stretch-left 4.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="chilling"] .chat-presence-arm-right { animation: activity-stretch-right 4.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="chilling"] .activity-head-cue { animation: activity-note 4.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="music"] { animation: activity-listen 2.4s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="music"] .chat-presence-arm-right { animation: activity-listen-hand 2.4s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="sleeping"] .activity-head-cue path { animation: activity-sleep-mark 3.8s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="music"] .activity-head-cue { animation: activity-note 2.4s ease-in-out infinite; }
+  .activity-stickman[data-animated="true"][data-status="partying"] .activity-head-cue { animation: activity-note 1.35s ease-in-out infinite; }
+}
+@keyframes activity-sleep-mark { 0%,100% { transform: translateY(1px); opacity: .4; } 50% { transform: translateY(-2px); opacity: 1; } }
+@keyframes activity-note { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes activity-lift-body { 0%,100% { transform: translateY(1px); } 45%,60% { transform: translateY(-1px); } }
+@keyframes activity-raise-left { 0%,100% { transform: rotate(0deg); } 45%,60% { transform: rotate(24deg); } }
+@keyframes activity-raise-right { 0%,100% { transform: rotate(0deg); } 45%,60% { transform: rotate(-24deg); } }
+@keyframes activity-relax { 0%,100% { transform: rotate(-5deg) translateY(1px); } 50% { transform: rotate(-2deg) translateY(-1px); } }
+@keyframes activity-stretch-left { 0%,100% { transform: rotate(-12deg); } 45%,60% { transform: rotate(18deg); } }
+@keyframes activity-stretch-right { 0%,100% { transform: rotate(12deg); } 45%,60% { transform: rotate(-18deg); } }
+@keyframes activity-listen { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(1px); } }
+@keyframes activity-listen-hand { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(12deg); } }

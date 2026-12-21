@@ -1,0 +1,21 @@
+{
+  "generator": "Built-in image_gen tool",
+  "purpose": "Fictional Members showcase assets. Never used as real member photos.",
+  "assets": [
+    {
+      "file": "members-cover.webp",
+      "reference": "../friend-circle-previews/circle-cover.webp",
+      "prompt": "Preserve the fictional friends' identities, warm skin texture, clothes and candid Indian rooftop aesthetic. Six friends laughing together on a rooftop sofa at blue hour, one holding a tiny cardboard trophy, another covering their face. Intimate phone-flash editorial photography, tungsten fairy lights, muted blue city sky, warm brown and burgundy. Vertical 4:5; dark lower fifth for UI overlay. No text, logos or UI."
+    },
+    {
+      "file": "mira-story.webp",
+      "reference": "../friend-circle-previews/mira.webp",
+      "prompt": "Preserve the fictional woman's face, curly hair, small bindi, gold hoops and burgundy top. Laughing at a rooftop gathering, holding a small vintage silver camera at chest height. Direct-flash candid editorial photography with warm fairy-light bokeh and blue-hour city. Vertical 4:5 with dark clothing in the lower fifth. Natural skin; no text or graphic elements."
+    },
+    {
+      "file": "midnight-memory.webp",
+      "reference": "../friend-circle-previews/circle-cover.webp",
+      "prompt": "The same fictional friends in a candid rooftop birthday memory. The curly-haired woman in burgundy leans over a small cake with sparklers; the curly-haired man in a brown shirt wears a crooked paper crown. Friends crowd around laughing. Blue-hour sky, warm fairy lights, close phone-flash photography, warm brown and burgundy with deep teal-blue shadows. Landscape 3:2. No text, logos or UI."
+    }
+  ]
+}

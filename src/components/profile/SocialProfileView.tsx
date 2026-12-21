@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Camera,
-  ChevronRight,
   Heart,
   Menu,
   Play,
@@ -272,14 +271,14 @@ function StatusCharacter({
   );
 }
 
-function Face({ face, fallback }: { face?: FriendFace; fallback: string }) {
+function DramaMark({ kind }: { kind: "eyes" | "star" | "stamp" | "scribble" }) {
   return (
-    <span className={styles.miniAvatar} title={face?.name || fallback}>
-      <ResilientAvatarImage
-        src={face?.avatar}
-        alt={face?.name || fallback || "Friend"}
-      />
-    </span>
+    <svg className={styles.dramaMark} data-kind={kind} viewBox="0 0 100 72" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === "eyes" && <><path d="M14 57C15 19 39 13 40 56M51 56C53 20 77 17 77 56" /><path d="m77 15 6-8m1 19 10-3M87 39l8 3" /><ellipse cx="29" cy="51" rx="4" ry="6" fill="currentColor" /><ellipse cx="66" cy="51" rx="4" ry="6" fill="currentColor" /></>}
+      {kind === "star" && <><path d="m47 9 8 48-33-29 47 4-39 28 17-51Z" /><path d="m74 14 5-8m3 20 10-2" /></>}
+      {kind === "stamp" && <><rect x="7" y="10" width="85" height="53" rx="5" /><path d="M49 20v32m-14 0h29M24 29h50M29 29 18 45h22L29 29Zm40 0L58 45h22L69 29Z" /></>}
+      {kind === "scribble" && <path d="M5 45C30 29 73 24 64 36l-12 15 42-9" />}
+    </svg>
   );
 }
 
@@ -294,14 +293,12 @@ export function SocialProfileView({
   posts,
   truths,
   dares,
-  backedOutCount = 0,
   activeTab,
   onTabChange,
   onOpenPost,
   onOpenTruth,
   onOpenDare,
   onOpenFriends,
-  onOpenRelationships,
   onOpenAura,
   onOpenAvatar,
   onChangeAvatar,
@@ -314,7 +311,6 @@ export function SocialProfileView({
   canSeeContent = true,
   statusLabel = "laying low",
   statusKind = "offline",
-  friendFaces = [],
   actions,
   stickmanCustomization = DEFAULT_STICKMAN_CUSTOMIZATION,
   onOpenStickmanCustomization,
@@ -345,7 +341,6 @@ export function SocialProfileView({
     .map((truth) => truth.question?.trim())
     .filter((question): question is string => Boolean(question));
   const latestDare = dares[0];
-  const socialFaces = friendFaces.slice(0, 3);
   const resolvedStatusKind: LivingStatusKind =
     statusKind !== "offline"
       ? statusKind
@@ -517,13 +512,12 @@ export function SocialProfileView({
             <div>
               <Camera size={31} strokeWidth={1.6} />
               <p className={styles.emptyTitle}>No posts yet</p>
-              <p className={styles.emptyCopy}>{isOwnProfile ? "Your first real moment can start here." : "Their next moment will land here."}</p>
             </div>
           </div>
         )
       ) : (
         <div className={styles.drama} role="tabpanel">
-          <button className={styles.storyBand} type="button" onClick={() => latestReceivedTruth && onOpenTruth(latestReceivedTruth.id)}>
+          <button className={styles.storyBand} type="button" disabled={!latestReceivedTruth} onClick={() => latestReceivedTruth && onOpenTruth(latestReceivedTruth.id)}>
             <div className={styles.sectionHeading}>
               <span className={styles.sectionLabel}>Truths</span>
               <span className={styles.sectionCount}>{receivedTruths.length} received</span>
@@ -539,12 +533,12 @@ export function SocialProfileView({
                         .join(", ") || "A question is waiting."
                     : "No questions received yet."}
                 </h2>
-                <p className={styles.verdictTapPrompt}>questions from your orbit · tap to open</p>
               </div>
+              <DramaMark kind="eyes" />
             </div>
           </button>
 
-          <button className={`${styles.storyBand} ${styles.dareBand}`} type="button" onClick={() => latestDare && onOpenDare(latestDare.id)}>
+          <button className={`${styles.storyBand} ${styles.dareBand}`} type="button" disabled={!latestDare} onClick={() => latestDare && onOpenDare(latestDare.id)}>
             <div className={styles.sectionHeading}>
               <span className={styles.sectionLabel}>Dares</span>
               <span className={styles.sectionCount}>{dares.length} survived</span>
@@ -552,13 +546,13 @@ export function SocialProfileView({
             <div className={styles.dareLayout}>
               <div className={styles.dareCopy}>
                 <h2 className={styles.storyTitle}>{latestDare?.description || "No proof on the wall"}</h2>
-                <span className={styles.dareMeta}>tap into the full dare <ChevronRight size={12} /></span>
+
               </div>
               <div className={styles.dareMedia}>
                 {latestDare?.proof?.url ? (
                   <img src={latestDare.proof.thumbnail || latestDare.proof.url} alt="Dare proof" />
                 ) : (
-                  <span className={styles.textPost}>The next dare could become the story.</span>
+                  <span className={styles.darePlaceholder} aria-hidden="true"><DramaMark kind="star" /></span>
                 )}
               </div>
             </div>
@@ -567,25 +561,20 @@ export function SocialProfileView({
           <div className={styles.storyBand}>
             <div className={styles.sectionHeading}>
               <span className={styles.sectionLabel}>Lore</span>
-              <span className={styles.sectionCount}>friend-group history</span>
+
             </div>
             <div className={styles.loreNotes}>
               {(loreTruths.length ? loreTruths : [{ id: "empty", question: "the lore is still being written" }]).map((truth) => (
-                <button key={truth.id} className={styles.loreNote} type="button" onClick={() => truth.id !== "empty" && onOpenTruth(truth.id)}>
+                <button key={truth.id} className={styles.loreNote} type="button" disabled={truth.id === "empty"} onClick={() => truth.id !== "empty" && onOpenTruth(truth.id)}>
                   <span className={styles.loreNoteTitle}>{truth.question}</span>
-                  <span className={styles.loreNoteCopy}>
-                    {truth.answer
-                      ? `Answer: ${truth.answer}`
-                      : truth.id === "empty"
-                        ? "Questions, answers, and friend-group history will collect here."
-                        : `Waiting on ${truth.receiver?.nickname || "their friend"} to answer.`}
-                  </span>
+                  {truth.answer && <span className={styles.loreNoteCopy}>{truth.answer}</span>}
                 </button>
               ))}
             </div>
+            <DramaMark kind="scribble" />
           </div>
 
-          <button className={styles.storyBand} type="button" onClick={() => latestAuthoredTruth && onOpenTruth(latestAuthoredTruth.id)}>
+          <button className={styles.storyBand} type="button" disabled={!latestAuthoredTruth} onClick={() => latestAuthoredTruth && onOpenTruth(latestAuthoredTruth.id)}>
             <div className={styles.sectionHeading}>
               <span className={styles.sectionLabel}>Verdicts</span>
               <span className={styles.sectionCount}>{authoredTruths.length} posted</span>
@@ -595,36 +584,19 @@ export function SocialProfileView({
                 <h2 className={`${styles.storyTitle} ${styles.verdictHeadings}`}>
                   {verdictHeadings.length ? verdictHeadings.join(", ") : "No verdicts. Yet."}
                 </h2>
-                <p className={styles.verdictTapPrompt}>your calls, at the end of the story</p>
+
               </div>
+              <DramaMark kind="stamp" />
             </div>
           </button>
         </div>
       )}
 
-      <section className={styles.socialSection}>
-        <span className={styles.sectionLabel}>Social DNA</span>
-        <button className={styles.socialRow} type="button" onClick={onOpenRelationships} disabled={!onOpenRelationships}>
-          <span className={styles.socialFaces} aria-hidden="true">
-            {(socialFaces.length ? socialFaces : [{ name: name }, { name: "?" }, { name: "?" }]).map((face, index) => (
-              <Face key={face.id || `${face.name}-${index}`} face={face} fallback="?" />
-            ))}
-          </span>
-          <span className={styles.socialCopy}>
-            <span className={styles.socialTitle}>{friendsCount ? `${formatCount(friendsCount)} people in the orbit` : "No labels yet"}</span>
-            <span className={styles.socialHint}>Besties, rivals, and everything in between</span>
-          </span>
-          <ChevronRight size={18} color="#fb7185" />
-        </button>
-        <p className={styles.historyLine}>{dares.length} dares survived · {authoredTruths.length} verdicts · {backedOutCount} backed out</p>
-        {onLogout && (
-          <div className={styles.utilityRow}>
-            {onLogout && (
-              <button type="button" onClick={onLogout}>Log out</button>
-            )}
-          </div>
-        )}
+      <section className={styles.socialSection} aria-label="Social DNA">
+        <h2 className={styles.socialHeading}>Social DNA</h2>
       </section>
+      {onLogout && <div className={styles.utilityRow}><button type="button" onClick={onLogout}>Log out</button></div>}
+
     </section>
   );
 }

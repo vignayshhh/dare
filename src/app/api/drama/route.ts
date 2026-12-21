@@ -9,6 +9,7 @@ import { withSecurity } from "../_lib/withSecurity";
 import { LIMITS } from "../_lib/rateLimit";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cleanText } from "../_lib/socialMutations";
+import { validateCardPhoto, refreshCardPhoto, attachCardPhoto } from "../_lib/cardPhoto";
 import {
   DRAMA_KINDS,
   type DramaKind,
@@ -32,6 +33,23 @@ export const POST = withSecurity(
     const data = sanitizeDramaPayload(kind, body);
     if (!data) {
       return NextResponse.json({ error: "bad_payload" }, { status: 400 });
+    }
+    const photo = await validateCardPhoto(body.photoUrl, ctx.uid);
+    if (photo === null) return NextResponse.json({ error: "invalid_photo" }, { status: 400 });
+    if (photo) data.photoUrl = photo.url;
+
+    // Custom cards have a server-owned audience window. `null` explicitly
+    // means open until the creator closes it; clients never submit a timestamp.
+    let closesAt: string | null = null;
+    if (kind === "custom" && body.openUntilClosed !== true) {
+      const requestedDuration = Number(body.votingDurationSeconds);
+      const duration = Number.isFinite(requestedDuration)
+        ? Math.trunc(requestedDuration)
+        : 604800;
+      if (duration < 3600 || duration > 2592000) {
+        return NextResponse.json({ error: "bad_voting_duration" }, { status: 400 });
+      }
+      closesAt = new Date(Date.now() + duration * 1000).toISOString();
     }
 
     // A prediction about a person is visible only within the active Circle.
@@ -69,13 +87,14 @@ export const POST = withSecurity(
 
     const { data: row, error } = await (getSupabaseAdminClient() as any)
       .from("drama_posts")
-      .insert({ kind, creator_id: ctx.uid, payload: data })
-      .select("id,kind,creator_id,payload,resolution,resolved_at,subject_reaction,subject_outcome,subject_thought,proof_label,proof_url,created_at,updated_at,confirmations:drama_confirmations(user_id,status)")
+      .insert({ kind, creator_id: ctx.uid, payload: data, closes_at: closesAt, ...(body.sourceRef ? { source_ref: body.sourceRef } : {}) })
+      .select("id,kind,creator_id,source_ref,payload,resolution,resolved_at,subject_reaction,subject_outcome,subject_thought,proof_label,proof_url,closes_at,closed_at,created_at,updated_at,confirmations:drama_confirmations(user_id,status)")
       .single();
     if (error) throw error;
+    if (photo) await attachCardPhoto(photo.assetId, "drama_post", row.id);
     const mapped = toClientDramaPost(row.id, {
       ...row, data: row.payload, creator: await participantForUid(ctx.uid), votes: {}, voters: {}, comments: [],
     } as any);
-    return NextResponse.json({ ok: true, kind, post: mapped?.post ?? null });
+    return NextResponse.json({ ok: true, kind, post: mapped?.post ? await refreshCardPhoto(mapped.post) : null });
   },
 );

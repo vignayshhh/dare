@@ -1,0 +1,156 @@
+.dare-story-viewer .story-comments-backdrop,
+.dare-story-viewer .story-audience-backdrop {
+  background: rgba(0, 0, 0, .76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.dare-story-viewer .story-comments-sheet,
+.dare-story-viewer .story-audience-sheet {
+  width: 100%;
+  max-height: calc(100dvh - 10px);
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-bottom: 0;
+  border-radius: 30px 30px 0 0;
+  background: #0d0f10;
+  box-shadow: 0 -26px 90px rgba(0, 0, 0, .62);
+  animation: story-social-enter 440ms cubic-bezier(.2, 1, .25, 1) both;
+}
+
+.dare-story-viewer .story-comments-sheet { height: min(78dvh, 680px); }
+.dare-story-viewer .story-audience-sheet { height: min(72dvh, 640px); }
+
+.dare-story-viewer .story-social-handle,
+.dare-story-viewer .story-audience-sheet > div:first-child {
+  width: 42px;
+  height: 4px;
+  flex: none;
+  margin: 12px auto 18px;
+  border-radius: 99px;
+  background: #747b7c;
+}
+
+.dare-story-viewer .story-comments-header {
+  flex: none;
+  padding: 0 20px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+
+.dare-story-viewer .story-comments-header h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: #fff;
+  font-size: clamp(26px, 7.4vw, 34px);
+  font-weight: 850;
+  line-height: 1.03;
+  letter-spacing: -.052em;
+}
+
+.dare-story-viewer .story-comments-header h2 span {
+  color: #9da6a6;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dare-story-viewer .story-social-close,
+.dare-story-viewer .story-audience-sheet button[aria-label="Close story activity"] {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .055);
+  color: #eee;
+}
+
+.dare-story-viewer .story-comments-list,
+.dare-story-viewer .story-audience-sheet .app-modal-sheet-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dare-story-viewer .story-comments-list::-webkit-scrollbar,
+.dare-story-viewer .story-audience-sheet .app-modal-sheet-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+}
+
+.dare-story-viewer .story-comments-list { padding: 18px 20px 24px; }
+.dare-story-viewer .story-comment-row {
+  padding: 2px 0 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, .075);
+}
+.dare-story-viewer .story-comment-author { color: #f4f6f2; }
+.dare-story-viewer .story-comment-row p { color: #e8edeb; line-height: 1.45; }
+
+.dare-story-viewer .story-comment-compose {
+  flex: none;
+  padding: 13px 20px calc(var(--safe-area-bottom, 0px) + 16px);
+  border-top: 1px solid rgba(255, 255, 255, .09);
+  background: #0d0f10;
+}
+.dare-story-viewer .story-comment-compose input {
+  min-height: 44px;
+  border: 1px solid #343a3b;
+  background: #1b2021;
+  font-size: 16px;
+}
+.dare-story-viewer .story-comment-compose input:focus-visible {
+  outline: 2px solid #f4f6f2;
+  outline-offset: 2px;
+}
+.dare-story-viewer .story-comment-compose button {
+  background: #f4f6f2;
+  color: #0d0f10;
+}
+
+.dare-story-viewer .story-audience-sheet .app-modal-sheet-content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0 20px calc(var(--safe-area-bottom, 0px) + 16px);
+}
+.dare-story-viewer .story-audience-header h2 {
+  font-size: clamp(26px, 7.4vw, 34px);
+  font-weight: 850;
+  line-height: 1.03;
+  letter-spacing: -.052em;
+}
+.dare-story-viewer .story-audience-sheet .app-modal-sheet-content > div:nth-child(2) {
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 20px;
+  background: #1a1e1f;
+  box-shadow: none;
+}
+.dare-story-viewer .story-audience-sheet .app-modal-sheet-scroll { flex: 1; }
+.dare-story-viewer .story-audience-sheet .app-modal-sheet-scroll > div > div {
+  border-radius: 0;
+  border-right: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .075);
+  border-left: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@keyframes story-social-enter {
+  from { transform: translate3d(0, calc(100% + 16px), 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dare-story-viewer .story-comments-sheet,
+  .dare-story-viewer .story-audience-sheet { animation: none; }
+}

@@ -162,7 +162,12 @@ class OptimizedFeedService {
         "[Optimized] Redis-backed feed API unavailable, falling back to Postgres:",
         error,
       );
-      return null;
+      const posts = await feedService.getFeed(userId, limitCount);
+      return {
+        posts,
+        nextCursor: null,
+        hasMore: false,
+      };
     }
   }
 
@@ -768,7 +773,11 @@ class OptimizedFeedService {
 
     const loadFeed = async (forceRefresh: boolean) => {
       const page = await this.fetchFeedFromApi(userId, initialLimit, forceRefresh);
-      if (!page || !active) return;
+      if (!active) return;
+      if (!page) {
+        onUpdate([]);
+        return;
+      }
       this.feedApiCursors.set(userId, page.hasMore ? page.nextCursor : null);
       const posts = await this.rehydrateCachedFeedLikes(page.posts, userId);
       if (active) onUpdate(posts);

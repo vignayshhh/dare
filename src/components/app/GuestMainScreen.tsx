@@ -484,7 +484,6 @@ function GuestDareCard({
   dare,
   reelMode,
   isActive,
-  onVoteClick,
   onOpenComments,
   onOpenShare,
   onNavigateToProfile,
@@ -497,62 +496,9 @@ function GuestDareCard({
   onOpenShare?: (dare: DarePost) => void;
   onNavigateToProfile?: (userId: string) => void;
 }) {
-  const storageKey = `guest_main_dare_vote:${dare.id}`;
-  const priorVote = getStoredVote(storageKey) as "real" | "fake" | null;
-  const [vote, setVote] = useState<"real" | "fake" | null>(priorVote);
-  const [phase, setPhase] = useState<"idle" | "confirming" | "voted">(
-    priorVote ? "voted" : "idle",
-  );
-  const [buttonsVisible, setButtonsVisible] = useState(priorVote ? true : false);
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [timerKey, setTimerKey] = useState(0);
-  const [exiting, setExiting] = useState(false);
-  const btnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipVoteUntilRef = useRef<number>(0);
   const realViewCount = dare.votes?.total ?? 0;
   const realCommentCount = 0;
 
-  useEffect(() => {
-    if (btnTimerRef.current) clearTimeout(btnTimerRef.current);
-    if (priorVote) {
-      setButtonsVisible(true);
-      setTimerRunning(false);
-      return;
-    }
-    if (isActive) {
-      setButtonsVisible(false);
-      setTimerRunning(false);
-      setTimerKey((key) => key + 1);
-      const tStart = setTimeout(() => setTimerRunning(true), 50);
-      btnTimerRef.current = setTimeout(() => {
-        setButtonsVisible(true);
-        setTimerRunning(false);
-      }, 10000);
-      return () => clearTimeout(tStart);
-    }
-    setButtonsVisible(false);
-    setTimerRunning(false);
-  }, [isActive, priorVote]);
-
-  const handleVote = (choice: "real" | "fake") => {
-    if (phase !== "idle" || exiting || Date.now() < skipVoteUntilRef.current)
-      return;
-    setExiting(true);
-    setTimeout(() => {
-      setVote(choice);
-      setExiting(false);
-      setPhase("confirming");
-    }, 260);
-  };
-
-  const handleConfirm = () => {
-    if (!vote) return;
-    setStoredVote(storageKey, vote);
-    setPhase("voted");
-    onVoteClick(dare);
-  };
-
-  const hasVoted = phase === "voted" && vote !== null;
   if (!reelMode) return null;
 
   return (
@@ -626,7 +572,7 @@ function GuestDareCard({
         style={{
           position: "absolute",
           right: 14,
-          bottom: "calc(200px + var(--safe-area-bottom))",
+          bottom: "calc(120px + var(--safe-area-bottom))",
           zIndex: 10,
           display: "flex",
           flexDirection: "column",
@@ -711,199 +657,6 @@ function GuestDareCard({
         </div>
       </div>
 
-      {!hasVoted && !buttonsVisible && phase === "idle" && (
-        <div
-          onClick={(e) => {
-            skipVoteUntilRef.current = Date.now() + 400;
-            const container = e.currentTarget as HTMLElement;
-            const rect = container.getBoundingClientRect();
-            const pct = (e.clientX - rect.left) / rect.width;
-            const remaining = Math.round((1 - pct) * 10);
-
-            if (btnTimerRef.current) clearTimeout(btnTimerRef.current);
-            if (remaining <= 0) {
-              setButtonsVisible(true);
-              setTimerRunning(false);
-              return;
-            }
-
-            setTimerRunning(false);
-            requestAnimationFrame(() => {
-              const bar = container.querySelector("[data-progress-bar]") as HTMLElement | null;
-              if (bar) {
-                bar.style.transition = "none";
-                bar.style.width = `${pct * 100}%`;
-                bar.getBoundingClientRect();
-                bar.style.transition = `width ${remaining}s linear`;
-                bar.style.width = "100%";
-              }
-              setTimerRunning(true);
-              btnTimerRef.current = setTimeout(() => {
-                setButtonsVisible(true);
-                setTimerRunning(false);
-              }, remaining * 1000);
-            });
-          }}
-          style={{
-            position: "absolute",
-            top: "calc(100% - 100px - var(--safe-area-bottom))",
-            left: "14px",
-            right: "14px",
-            zIndex: 2,
-            height: "5px",
-            borderRadius: "99px",
-            background: "rgba(255,255,255,0.10)",
-            overflow: "hidden",
-            cursor: "pointer",
-            touchAction: "manipulation",
-          }}
-        >
-          <div
-            data-progress-bar
-            key={timerKey}
-            style={{
-              height: "100%",
-              borderRadius: "99px",
-              background: "linear-gradient(90deg, rgba(74,222,128,0.5), #4ade80)",
-              width: timerRunning ? "100%" : "0%",
-              transition: timerRunning ? "width 10s linear" : "none",
-            }}
-          />
-        </div>
-      )}
-
-      <div
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 1,
-          padding: "0 14px calc(95px + var(--safe-area-bottom))",
-        }}
-      >
-        <div
-          style={{
-            opacity: buttonsVisible || hasVoted || phase === "confirming" ? 1 : 0,
-            transform:
-              buttonsVisible || hasVoted || phase === "confirming"
-                ? "translateY(0)"
-                : "translateY(16px)",
-            transition: "opacity 0.5s ease, transform 0.5s ease",
-            pointerEvents:
-              buttonsVisible || hasVoted || phase === "confirming"
-                ? "auto"
-                : "none",
-          }}
-        >
-          {hasVoted ? (
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <button
-                onClick={() => onVoteClick(dare)}
-                style={{
-                  width: "80%",
-                  padding: "16px",
-                  borderRadius: "16px",
-                  border: vote === "fake" ? "1px solid rgba(255,255,255,0.2)" : "none",
-                  background: vote === "real" ? "#4ade80" : "rgba(255,255,255,0.1)",
-                  color: vote === "real" ? "#000" : "rgba(255,255,255,0.9)",
-                  fontWeight: 800,
-                  fontSize: "18px",
-                  cursor: "pointer",
-                  textAlign: "center",
-                  backdropFilter: "blur(8px)",
-                }}
-              >
-                {vote === "real" ? "You think this is Real" : "You think this is Fake"}
-              </button>
-            </div>
-          ) : phase === "idle" ? (
-            <div
-              style={{
-                display: "flex",
-                gap: "12px",
-                opacity: exiting ? 0 : 1,
-                transform: exiting ? "scale(0.93) translateY(5px)" : "scale(1) translateY(0)",
-                transition: "opacity 0.22s ease, transform 0.22s ease",
-              }}
-            >
-              <button
-                className="dare-real-btn"
-                onClick={() => handleVote("real")}
-                style={{
-                  flex: 1,
-                  padding: "16px",
-                  borderRadius: "16px",
-                  border: "none",
-                  background: "#4ade80",
-                  color: "#000",
-                  fontWeight: 800,
-                  fontSize: "18px",
-                  cursor: "pointer",
-                  touchAction: "manipulation",
-                  WebkitTapHighlightColor: "transparent",
-                  animation: "btnPulseReal 6s ease-in-out infinite",
-                }}
-              >
-                Real
-              </button>
-              <button
-                className="dare-fake-btn"
-                onClick={() => handleVote("fake")}
-                style={{
-                  flex: 1,
-                  padding: "16px",
-                  borderRadius: "16px",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  background: "rgba(255,255,255,0.1)",
-                  color: "rgba(255,255,255,0.9)",
-                  fontWeight: 800,
-                  fontSize: "18px",
-                  cursor: "pointer",
-                  backdropFilter: "blur(8px)",
-                  touchAction: "manipulation",
-                  WebkitTapHighlightColor: "transparent",
-                  animation: "btnPulseFake 6s ease-in-out infinite",
-                }}
-              >
-                Fake
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <button
-                onClick={handleConfirm}
-                style={{
-                  width: "80%",
-                  padding: "16px",
-                  borderRadius: "16px",
-                  border: vote === "fake" ? "1px solid rgba(255,255,255,0.2)" : "none",
-                  background: vote === "real" ? "#4ade80" : "rgba(255,255,255,0.1)",
-                  color: vote === "real" ? "#000" : "rgba(255,255,255,0.9)",
-                  fontWeight: 800,
-                  fontSize: "18px",
-                  cursor: "pointer",
-                  textAlign: "center",
-                  backdropFilter: "blur(8px)",
-                  animation: "expandBtn 0.8s cubic-bezier(0.34,1.56,0.64,1) forwards",
-                }}
-              >
-                {vote === "real" ? "You think this is Real" : "You think this is Fake"}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes expandBtn { from { width: 50%; opacity: 0.5; transform: scale(0.93); } to { width: 80%; opacity: 1; transform: scale(1); } }
-        .dare-real-btn { transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
-        .dare-real-btn:active { transform: scale(0.88); transition: transform 0.06s ease; }
-        .dare-fake-btn { transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
-        .dare-fake-btn:active { transform: scale(0.88); transition: transform 0.06s ease; }
-        @keyframes btnPulseReal { 0%{box-shadow:0 0 0px 0px rgba(74,222,128,0);opacity:0.72} 15%{box-shadow:0 0 22px 6px rgba(74,222,128,0.4);opacity:1} 35%{box-shadow:0 0 0px 0px rgba(74,222,128,0);opacity:0.72} 100%{box-shadow:0 0 0px 0px rgba(74,222,128,0);opacity:0.72} }
-        @keyframes btnPulseFake { 0%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} 55%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} 70%{box-shadow:0 0 22px 6px rgba(255,255,255,0.18);opacity:1} 88%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} 100%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} }
-      `}</style>
     </div>
   );
 }

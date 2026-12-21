@@ -14,6 +14,7 @@ import { userService, UserProfile } from "./user.service";
 import { storyReactionService } from "./story-reaction.service";
 import { getDefaultAvatarUrl } from "@/utils/placeholderImages";
 import { uploadOptimizedMedia } from "@/utils/mediaUpload";
+import type { PollSummary } from "@/types/poll";
 const pendingStoryAssets = new Map<string, string>();
 
 export type StoryType = "personal" | "dedication";
@@ -47,6 +48,9 @@ export interface StoryDTO {
   expiresAt: string;
   viewCount: number;
   hasViewed: boolean;
+  /** Loaded from the protected Poll API rather than raw Verdict rows. */
+  pollId?: string | null;
+  poll?: PollSummary | null;
 }
 
 export interface CreateStoryDTO {
@@ -206,6 +210,7 @@ class StoryService {
           expiresAt: story.expiresAt,
           viewCount: story.viewCount,
           hasViewed: story.hasViewed,
+          pollId: story.pollId ?? null,
         }));
       }
 
@@ -294,6 +299,7 @@ class StoryService {
             expiresAt: story.expiresAt,
             viewCount: story.viewCount,
             hasViewed: story.hasViewed,
+            pollId: story.pollId ?? null,
           };
         }
 
@@ -307,6 +313,14 @@ class StoryService {
       console.error("Error fetching friends stories:", error);
       return [];
     }
+  }
+
+  async getSourceStory(storyId: string): Promise<StoryDTO | null> {
+    const story = await this.storyRepository.getStoryById(storyId, false);
+    if (!story || Date.parse(story.expiresAt) <= Date.now()) return null;
+    const author = await userService.getProfile(story.userId);
+    if (!author) return null;
+    return this.convertToStoryDTO(story, author, null);
   }
 
   async getUserStories(userId: string): Promise<StoryDTO[]> {
@@ -689,6 +703,7 @@ class StoryService {
       expiresAt: baseStory.expiresAt,
       viewCount: baseStory.viewCount,
       hasViewed: storyWithViewer.hasViewed || false,
+      pollId: baseStory.pollId ?? null,
     };
   }
 

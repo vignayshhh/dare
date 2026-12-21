@@ -408,7 +408,10 @@ export const useMessagingStore = create<MessagingStore>((set, get) => ({
   loadConversations: async (userId: string) => {
     set({ loading: true, error: null });
     try {
-      const firstPage = await messagingService.getConversationsPage(userId, 30);
+      const legacyLoader = (messagingService as typeof messagingService & { getConversationsForUser?: (id: string) => Promise<any[]> }).getConversationsForUser;
+      const firstPage = legacyLoader
+        ? { items: await legacyLoader(userId), nextCursor: null }
+        : await messagingService.getConversationsPage(userId, 30);
       const conversations = firstPage.items;
       inboxCursor = firstPage.nextCursor;
 

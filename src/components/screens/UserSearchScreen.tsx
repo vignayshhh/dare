@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
-  Flame,
   Search,
-  Sparkles,
   User,
   Users,
   X,
@@ -18,6 +16,7 @@ import {
   userService,
   type UserProfile,
 } from "../../middleware/services/user.service";
+import "./user-search-cinematic.css";
 
 interface UserSearchScreenProps {
   onBack: () => void;
@@ -187,18 +186,6 @@ export function UserSearchScreen({
     return () => window.clearTimeout(timeoutId);
   }, [searchQuery, searchUsers, clearSearch]);
 
-  const recentSearches = useMemo(
-    () =>
-      [...history]
-        .sort(
-          (a, b) =>
-            new Date(b.lastSearchedAt).getTime() -
-            new Date(a.lastSearchedAt).getTime(),
-        )
-        .slice(0, 6),
-    [history],
-  );
-
   const frequentSearches = useMemo(
     () =>
       [...history]
@@ -310,41 +297,76 @@ export function UserSearchScreen({
     subtitle?: string;
     badge?: string;
   }) => (
-    <div className="daily-panel group relative overflow-hidden rounded-[26px] border border-white/8 bg-[linear-gradient(180deg,rgba(16,20,17,0.96),rgba(7,9,8,0.98))] px-4 py-4 text-left shadow-[0_18px_44px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 hover:border-[#4ade80]/25">
-      <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.45),rgba(74,222,128,0))]" />
+    <div className="user-search-person group">
       <button
         onClick={() => handleUserClick(user)}
-        className="relative z-10 flex w-full items-center gap-3 text-left"
+        className="user-search-person-button"
       >
-        <Avatar
-          src={user.avatarUrl}
-          alt={user.displayName}
-          size="lg"
-          userId={user.id}
-          username={user.username}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-[16px] font-black text-white group-hover:text-[#dfffe9]">
+        <span className="user-search-avatar">
+          <Avatar
+            src={user.avatarUrl}
+            alt={user.displayName}
+            size={56}
+            userId={user.id}
+            username={user.username}
+          />
+        </span>
+        <span className="user-search-person-copy">
+          <span className="user-search-person-heading">
+            <span className="user-search-person-name">
               {user.displayName}
-            </p>
+            </span>
             {badge ? (
-              <span className="rounded-full border border-[#4ade80]/20 bg-[#4ade80]/10 px-2 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#86efac]">
+              <span className="user-search-badge">
                 {badge}
               </span>
             ) : null}
-          </div>
-          <p className="truncate text-sm font-semibold text-[#6ee7b7]">
+          </span>
+          <span className="user-search-handle">
             @{user.username.replace(/^@/, "")}
-          </p>
+          </span>
           {subtitle ? (
-            <p className="mt-1 truncate text-[12px] font-semibold text-[#64748b]">
+            <span className="user-search-subtitle">
               {subtitle}
-            </p>
+            </span>
           ) : null}
-        </div>
+        </span>
+        <span className="user-search-open" aria-hidden="true">Open</span>
       </button>
     </div>
+  );
+
+  const NewcomerCard = ({
+    user,
+  }: {
+    user: {
+      id: string;
+      displayName: string;
+      username: string;
+      avatarUrl: string;
+    };
+  }) => (
+    <button
+      type="button"
+      className="user-search-newcomer"
+      onClick={() => handleUserClick(user)}
+      aria-label={`Open ${user.displayName}'s profile`}
+    >
+      <span className="user-search-newcomer-photo">
+        <Avatar
+          src={user.avatarUrl}
+          alt={user.displayName}
+          size={112}
+          userId={user.id}
+          username={user.username}
+        />
+      </span>
+      <span className="user-search-newcomer-copy">
+        <strong>{user.displayName}</strong>
+        <small>@{user.username.replace(/^@/, "")}</small>
+      </span>
+      <span className="user-search-newcomer-action" aria-hidden="true">View</span>
+    </button>
   );
 
   const SectionHeader = ({
@@ -354,13 +376,13 @@ export function UserSearchScreen({
     icon: React.ReactNode;
     title: string;
   }) => (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-[16px] border border-white/8 bg-white/[0.04] text-[#86efac] shadow-[0_12px_28px_rgba(0,0,0,0.24)]">
+    <div className="user-search-section-heading">
+      <div className="user-search-section-title">
+        <div className="user-search-section-icon">
           {icon}
         </div>
         <div>
-          <h2 className="text-[12px] font-black uppercase tracking-[0.18em] text-[#94a3b8]">
+          <h2>
             {title}
           </h2>
         </div>
@@ -370,34 +392,8 @@ export function UserSearchScreen({
 
   return (
     <div className="screen-container user-search-screen">
-      <style>{`
-        .user-search-screen {
-          background:
-            radial-gradient(circle at 50% -12%, rgba(74,222,128,0.18), transparent 34%),
-            radial-gradient(circle at 12% 18%, rgba(14,165,233,0.12), transparent 28%),
-            linear-gradient(180deg, #060806 0%, #0a0f0a 48%, #030403 100%);
-          font-family: var(--font-ui);
-        }
-        @keyframes dailySweep {
-          0% { transform: translateX(-120%); }
-          42% { transform: translateX(120%); }
-          100% { transform: translateX(120%); }
-        }
-        @keyframes dailyFloatIn {
-          from { opacity: 0; transform: translateY(16px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .daily-shine::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.13), transparent);
-          animation: dailySweep 6.6s ease-in-out infinite;
-        }
-      `}</style>
-
       <div
-        className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-4"
+        className="user-search-scroll custom-scrollbar"
         style={{
           paddingTop: "calc(var(--safe-area-top) + 12px)",
           paddingBottom: "calc(var(--bottom-nav-total-height) + 24px)",
@@ -405,40 +401,38 @@ export function UserSearchScreen({
           overscrollBehaviorY: "contain",
         }}
       >
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="user-search-header">
+          <div className="user-search-header-row">
             <button
               onClick={onBack}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[20px] border border-white/8 bg-white/[0.04] text-[#94a3b8] shadow-[0_18px_44px_rgba(0,0,0,0.32)] transition-colors hover:border-[#4ade80]/30 hover:text-white"
+              className="user-search-back"
               aria-label="Back"
             >
               <ArrowLeft size={21} />
             </button>
-            <div className="min-w-0">
-              <h1 className="text-[32px] font-black leading-none tracking-tight text-white">
-                Search Users
-              </h1>
-            </div>
+            <span className="user-search-kicker">YOUR PEOPLE</span>
           </div>
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[22px] border border-white/8 bg-white/[0.04] text-[#4ade80] shadow-[0_18px_44px_rgba(0,0,0,0.32)]">
-            <Search size={24} />
+          <div className="user-search-title-row">
+            <h1>Find your people.</h1>
+            <Users size={25} aria-hidden="true" />
           </div>
-        </div>
+          <p>Search DARE by name or @username.</p>
+        </header>
 
-        <div className="daily-panel daily-shine relative mb-5 overflow-hidden rounded-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(21,27,21,0.92),rgba(10,14,10,0.96))] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,255,255,0.05)]">
-          <div className="relative z-10 flex min-h-[56px] items-center gap-3 rounded-full border border-white/8 bg-[#070907] px-4">
-            <Search size={18} className="shrink-0 text-[#86efac]" />
+        <div className="user-search-field-shell">
+          <div className="user-search-field">
+            <Search size={19} />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by username or display name"
-              className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-white outline-none placeholder:text-[#3d463f]"
+              aria-label="Search people"
             />
             {searchQuery ? (
               <button
                 onClick={() => setSearchQuery("")}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/8 bg-white/[0.04] text-[#94a3b8] transition-colors hover:text-white"
+                className="user-search-clear"
                 aria-label="Clear search"
               >
                 <X size={14} />
@@ -473,10 +467,9 @@ export function UserSearchScreen({
         ) : searchQuery.trim() ? (
           searchResults.length > 0 ? (
             <div className="space-y-5">
-              <div className="rounded-[24px] border border-[#4ade80]/20 bg-[#4ade80]/10 px-4 py-3 text-sm font-semibold text-[#d1fae5]">
-                Found {searchResults.length}{" "}
-                {searchResults.length === 1 ? "person" : "people"} for "
-                {searchQuery}"
+              <div className="user-search-result-count" role="status">
+                {searchResults.length}{" "}
+                {searchResults.length === 1 ? "person" : "people"} for “{searchQuery}”
               </div>
 
               <div className="space-y-3">
@@ -495,66 +488,44 @@ export function UserSearchScreen({
               </div>
             </div>
           ) : (
-            <div className="daily-panel relative overflow-hidden rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(16,20,17,0.96),rgba(7,9,8,0.98))] px-6 py-10 text-center shadow-[0_30px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.04)]">
-              <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.82),rgba(74,222,128,0))]" />
-              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[28px] border border-white/8 bg-white/[0.04] text-[#64748b]">
+            <div className="user-search-empty">
+              <div className="user-search-empty-icon">
                 <User size={28} />
               </div>
-              <p className="text-xl font-black text-white">
-                No users found for "{searchQuery}"
+              <p>
+                No users found for “{searchQuery}”
               </p>
-              <p className="mt-2 text-sm font-semibold text-[#64748b]">
+              <span>
                 Try another name or username.
-              </p>
+              </span>
             </div>
           )
         ) : (
           <div className="space-y-6">
-            <div className="daily-panel relative overflow-hidden rounded-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(16,20,17,0.96),rgba(7,9,8,0.98))] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.04)]">
-              <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.82),rgba(74,222,128,0))]" />
-              <div className="pointer-events-none absolute right-8 top-8 h-32 w-32 rounded-full bg-[#4ade80]/10 blur-3xl" />
-              <div className="relative z-10 flex items-start justify-between gap-4">
-                <div>
-                  <div className="mb-3 inline-flex rounded-full border border-[#4ade80]/20 bg-[#4ade80]/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#86efac]">
-                    Discovery
-                  </div>
-                  <h2 className="text-[24px] font-black leading-tight text-white">
-                    Find the newest people joining Dare
-                  </h2>
-                  <p className="mt-2 max-w-md text-sm font-semibold leading-6 text-[#6ee7b7]">
-                    Find new people worth following fast.
-                  </p>
-                </div>
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[24px] border border-[#4ade80]/20 bg-[#4ade80]/10 text-[#86efac] shadow-[0_18px_48px_rgba(74,222,128,0.12)]">
-                  <Sparkles size={24} />
-                </div>
-              </div>
-            </div>
-
             <div>
               <SectionHeader
                 icon={<Users size={15} />}
-                title="New on Dare"
+                title="New on DARE"
               />
-              <div className="space-y-3">
+              <p className="user-search-section-copy">Fresh faces in the wider DARE orbit.</p>
+              <div className="user-search-newcomer-rail">
                 {newcomerSuggestions.length > 0 ? (
                   newcomerSuggestions.map((user) => {
                     const cached = searchProfiles[user.id];
                     const resolvedUser = normalizeUser(user, cached);
 
                     return (
-                      <UserRow
+                      <NewcomerCard
                         key={resolvedUser.id}
                         user={resolvedUser}
-                        subtitle="Recently joined Dare"
-                        badge="New"
                       />
                     );
                   })
                 ) : (
-                  <div className="rounded-[24px] border border-white/8 bg-white/[0.035] px-4 py-5 text-sm font-semibold text-[#64748b]">
-                    New user suggestions will appear here as people join the
-                    app.
+                  <div className="user-search-section-empty">
+                    {isLoadingSuggestions
+                      ? "Looking for new faces…"
+                      : "New people will appear here as they join DARE."}
                   </div>
                 )}
               </div>
@@ -562,9 +533,10 @@ export function UserSearchScreen({
 
             <div>
               <SectionHeader
-                icon={<Flame size={15} />}
-                title="Frequent searches"
+                icon={<Search size={16} />}
+                title="Your regulars"
               />
+              <p className="user-search-section-copy">Profiles you return to most.</p>
               <div className="space-y-3">
                 {frequentSearchProfiles.length > 0 ? (
                   frequentSearchProfiles.map((entry) => (
@@ -581,7 +553,7 @@ export function UserSearchScreen({
                     />
                   ))
                 ) : (
-                  <div className="rounded-[24px] border border-white/8 bg-white/[0.035] px-4 py-5 text-sm font-semibold text-[#64748b]">
+                  <div className="user-search-section-empty">
                     Profiles you open most will surface here after a little usage.
                   </div>
                 )}

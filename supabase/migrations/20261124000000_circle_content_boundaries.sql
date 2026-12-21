@@ -71,7 +71,7 @@ do $$ declare t text; child record; policy_name text; expression text; begin
    execute format('create policy circle_boundary on public.%I as restrictive for all to authenticated using(public.has_circle_access(circle_id)) with check(public.has_circle_access(circle_id))',t);
    execute format('create trigger circle_content_guard before insert or update or delete on public.%I for each row execute function public.guard_circle_content()',t);
  end loop;
- foreach t in array array['posts','stories','dares','truths','drama_posts','verdicts','conversations'] loop
+ foreach t in array array['posts','stories','dares','truths','predictions','drama_posts','verdicts','conversations'] loop
    execute format('alter table public.%I add column if not exists event_id uuid references public.circle_events(id)',t);
  end loop;
  -- Apply the boundary to every direct child table, including reactions/proofs/messages.

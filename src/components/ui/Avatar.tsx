@@ -70,6 +70,7 @@ interface AvatarProps {
   className?: string;
   style?: React.CSSProperties;
   fallbackText?: string;
+  fallbackArtwork?: "profile" | "simple-face";
   onClick?: () => void;
   clickable?: boolean;
   showStatus?: boolean;
@@ -93,6 +94,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   showStatus = false,
   status = "offline",
   fallbackText,
+  fallbackArtwork = "profile",
   clickable = false,
 }) => {
   const AVATAR_SCALE = 0.94;
@@ -229,8 +231,12 @@ export const Avatar: React.FC<AvatarProps> = ({
     >
       {/* Fallback: visible when no src, error, or still loading */}
       {showFallback && (
-        <div className={`${resolvedSizeClasses} absolute inset-0 overflow-hidden rounded-full border-2 border-[#4ade80] text-white`}>
-          <DefaultAvatarArtwork label={`${alt || "User"} default avatar`} />
+        <div className={`${resolvedSizeClasses} absolute inset-0 overflow-hidden rounded-full ${fallbackArtwork === "simple-face" ? "border-0" : "border-2 border-[#4ade80]"} text-white`}>
+          {fallbackArtwork === "simple-face" ? (
+            <DefaultStickmanHeadArtwork label={`${alt || "User"} smiling face`} />
+          ) : (
+            <DefaultAvatarArtwork label={`${alt || "User"} default avatar`} />
+          )}
           <span className="sr-only select-none">{getFallbackText()}</span>
         </div>
       )}

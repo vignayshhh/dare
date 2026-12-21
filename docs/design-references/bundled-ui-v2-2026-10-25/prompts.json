@@ -1,0 +1,130 @@
+{
+  "generatedOn": "2026-10-25",
+  "tool": "built-in image_gen.imagegen",
+  "sharedPrompt": "Create a high-fidelity mobile app UI concept for DARE, a private close-friend social app. Output ONE standalone portrait screen, a single front-facing graphite iPhone, same subtle thin premium frame and Dynamic Island, warm gray outside backdrop with narrow even margins. Render at roughly 853x1844 aspect ratio. Phone fully visible, flat front, no perspective, no extra callout text outside device. Cross-platform app with iOS safe area. Readable rounded grotesk text; 393x852 logical screen, body16sp, smalllabels14sp, headings24-28sp,20pxsideinsets. Colors: almost-black deep green #101410, surfaces #1C211C, offwhite #F5F0E5, muted #ACB3A7, mint #A5E6C5 main actions, peach #F6B28F selective warmth. Quiet grain, subtle borders, no neon gradients/glass, no dashboard clutter.\nThe existing character system is ESSENTIAL: each stickman has a large circular photographic human avatar HEAD in a thin colored outline ring and a much smaller simple off-white straight rounded-bar body: one spine, two stick arms and two stick legs. The photo circle IS the head, NOT a separate portrait with a little doodle next to it. No drawn smiley heads, no cartoon human faces, no 3D characters. Preserve green, blue, pink, yellow, lavender identity rings. Compact characters have approximately 38px photo head and 30px body. Candid diverse adult friends ages20-25. Character appearances: You = long dark-haired Indian woman; Maya = smiling East Asian woman black bangs; Leo = young man curly dark hair; Zoe = woman brown curly hair; Amir = South Asian man short black hair light stubble; Nia = Black woman curly hair.\nFor primary tab screens, bottom nav EXACTLY FIVE items: Feed (stacked-post icon), Chats (bubble), Create (large mint +), Plans (calendar), Circle (two people). No Inbox tab. Consistent icons and labels. Active tab mint; others muted.\nFeed header when specified: far-left always-present Jail icon (small rounded square with a tiny stickman behind vertical bars), then Play icon (target), centered lowercase dare wordmark with tiny green dot, then Activity icon (outline heart with small dot), then round Your avatar. No trophy substitution.\nImages are future UI proposals, not screenshots of working code. Render realistic usable app screen with exact specified text. Avoid adding invented controls or duplicating content.",
+  "screens": [
+    {
+      "id": "01-feed",
+      "title": "Feed: Jail, stickmen and Multi-like",
+      "output": "01-feed.png",
+      "prompt": "Image1 provides device framing and palette ONLY. Replace its navigation, plain avatar rail and doodles. Image2 shows the correct single connected big-head/small-bar-body geometry, but replace initials inside heads with actual photographic portraits. Design the main Feed.\nAt top exact Feed header with permanent Jail then target Play on left, centered dare, Activity heart and Your avatar on right. Jail has tiny peach dot. Below compact \"The usuals⌄\" with small lock, sublabel \"6 friends • Private circle\". Character rail four fully visible original photo-headed stickmen: You with small +, Maya waving, Leo leaning, Amir arms down. Each photo circle is their HEAD attached directly to narrow gray stick limbs below it, labels beneath. No little doodles beside photo avatars.\nBelow rail small filters \"All\" selected / \"Moments\" / \"Play\".\nMain post authored Maya • 12 min ago with her avatar, overflow. Beautiful candid photo of Maya and Zoe smiling at instant noodle packets in a convenience store, occupying middle ~290 logicalpx. On bottom-left INSIDE photo a 65px round slightly counterclockwise tilted Multi-like sticker: dark plum face, visible offset rose backing, rose heart, large \"24×\" in white and tiny glint. This is essential, clearly visible over media. Below photo caption \"Pre-dinner essentials.\" Reaction row rose filled heart, small \"You ×12\", and \"4 friends liked this\" link, comment icon \"3\". No false total24likes. Beneath post a compact single-line live case row with jail icon and \"Amir's case • 3 of 4 Send votes\" chevron. Only the top of next Play card may peek. Bottomnav Feed active. Keep main media dominant, header/storyrail compact and very readable. Image3 is the REAL existing Multi-like component: faithfully preserve its circular heart-over-number medallion shape, size and offset backing; use24× rose stage on the photo.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\design-references\\bundled-ui-2026-10-25\\01-circle-home.png",
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\docs\\mockups\\prediction-exact-chatlist.png",
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\.tmp\\like-sticker-mobile.png"
+      ]
+    },
+    {
+      "id": "02-multilike-sheet",
+      "title": "Multi-like: individual counts",
+      "output": "02-multilike-sheet.png",
+      "prompt": "Edit the reference Feed into the state AFTER tapping its circular24× badge. Preserve the original phone, top header, original photographic characters and noodle photo behind a dark translucent scrim. Native bottom sheet rising from bottom about55% screenheight, roundedtopcorners and grabber, body same deepgreencharcoal. Title \"Likes\" and X. Subtitle \"4 friends liked this\". Smallcaption \"A little love. Or a lot.\"\nFOUR distinct flat rows, comfortably spaced, with circular photograph, name, clear secondary action text and right count. Rows: Zoe / \"Liked 24 times\" / \"24×\" rose count; You / \"Liked 12 times\" / \"12×\" pale pink; Leo / \"Liked 8 times\" / \"8×\"; Amir / \"Liked 3 times\" / \"3×\". Zoe curly brown hair, You dark-hairedIndianwoman, Leo curlydarkman, Amir shortblackhairIndianman. Do NOT list Maya as liker because she authored this post. Eachcount is personal, title counts unique people. At bottom a small demo of EXISTING round medallion rose heart over24× with tinyglint beside helper text \"Tap the heart again to send more love.\" No leaderboard, no number1ranks, no total47likes, no trophies, no tipmoney. Keep main media visible above sheet and headerJail still visible butdimmed. Sheet covers nav; homeindicator visible.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png"
+      ]
+    },
+    {
+      "id": "03-multilike-celebration",
+      "title": "Multi-like: the 50-tap character moment",
+      "output": "03-multilike-celebration.png",
+      "prompt": "Generate another state of EXACT SAME reference Feed screen, pixel-consistent phone, headerJailPlaydareActivityavatar, groupselector, photostickmanrail,photoMayaZoeinnoodlestore,bottomnavFeedChatsCreatePlansCircle. This is freeze-frame at 50-tap Multi-like milestone. Change media badge from rose24× to cyan-blue circular50× with sameheart-over-number,offsetbacking,tinyglint. Change reaction row to \"You ×50\" while retain \"4 friends liked this\" and comments3. On the PHOTO overlay around rightthird, show AUTHOR MAYA's original avatar-headed stickman dancing: big circular photo head using SAME Maya portrait and blue ring, attachedto thinroundedwhite torso, 2raisedarms,2bentlegs, about90logicalpxtall. A very subtle dotted curved motiontrail runs from Maya's small authoravatar in postheader to dancingcharacter, conveys avatar came alive. At authoravatar location show faint ring placeholder instead of duplicate body. Few tiny white+mint musicalnotes/hearts near movingcharacter, not confetti explosion. Small transient toast justabovephoto caption \"50 taps. Maya's feeling it.\" Do NOT turn her into cartoon,emoji,mascot,realhumanbody. Exact original photohead/barbody. No huge new overlaycard, no sheet, no points,rewards,streaks. This frame shows existing playful motion while preserving photo readability.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png"
+      ]
+    },
+    {
+      "id": "04-create-play",
+      "title": "Create: clear feature choices",
+      "output": "04-create-play.png",
+      "prompt": "Precisely refine reference image. Keep phone shell, all headings, text, palette, seven rows, segmented Share/Play/Plan, privacyfooter and single lounging photohead stickman in footer. REMOVE EVERY photographic stickman from the LEFT of the SEVEN FEATURE ROWS only. They falsely look like recipients. Keep ONLY each feature's existing colored thin line icon as the leftmost item, followed by feature name and explanatory subtitle and chevron. Move those rows left into the recovered space. No row photographs. One small original avatar-headed stickman may remain at bottom privacyfooter. Keep EXACT seven rows Prediction, Dare, Verdict, Truth, Deal, Promise, Rumour with their existing descriptions. This is a functional menu, not a list of people. Preserve all other content and generous touch targets.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-7ee416b1-4ba2-488a-bd99-475413a057a7.png"
+      ]
+    },
+    {
+      "id": "05-play",
+      "title": "Play: one collection, distinct mechanics",
+      "output": "05-play.png",
+      "prompt": "Use reference as exact phone, typography, palette and character identity master. Show dedicated Play collection reached from target icon in Feed header. Back chevron left; target icon + title \"Play\"; pluscircle right. Small scope \"The usuals\". Top three state tabs \"Open\" selectedmint / \"Needs an update\" / \"Finished\". Below simple dropdown \"All types⌄\", rightquiettext \"5 open\".\nFirst large but compact surface card with mintleftaccent: category \"PREDICTION • Ends at 7 PM\"; bold \"Leo gets there before 7.\" Author \"Maya\". Original photohead stickmen of You and Maya stand above small Happens side of divided votingline, Amir stands above Won't side. Eachrealphotocircle attachedto originalthinwhitebody, no cartoons. Two button segments \"Happens\" and \"Won't happen\", selected Happensemble. Under simple divider an attached DEAL row with handshakeicon, \"Leo buys dessert if he's late\", smalltext \"Maya + Leo agreed\", chevron. Deal retains itsname and mutualassent, not a genericstake or moneybet.\nSecond surface card smallpeachaccent: \"DARE • For Zoe\" / \"Order using your best movie voice.\" / secondary \"Waiting for Zoe\", small \"View dare →\".\nThird simpler compact row blueaccent: \"RUMOUR\" / \"Amir has a secret karaoke account.\" / \"Amir replied • See what he said →\".\nBottom quiet linkedrow \"Start a new Play\" with plusicon, lots of breathing room. No bottomtabs on this pushed screen. Do not cram all7types into cards; typesare inCreate and Alltypesdropdown. No leaderboard,xp,coin,publicfeed. Clearcaptions, use mediumlargecontent, no duplicate avatars justdecoration.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png"
+      ]
+    },
+    {
+      "id": "06-chats",
+      "title": "Chats: people first, group context close by",
+      "output": "06-chats.png",
+      "prompt": "Use reference device and visualidentity. Main Chats tab. Header large \"Chats\", search icon, compose icon; no feedheader here. Scope small \"The usuals⌄\". Section smalllabel \"Who's around\" and FOUR same original photohead/barbody characters: Maya waving with tiny \"Online\", Leo sitting \"Away\", Zoe waving \"Online\", Amir behind a MINI setofbars \"In Jail\". Their photo circles ARE HEADS; no separate doodles. One subtledivider.\nConversation list flat and wellspaced. First pinned Circle chat row larger than DMs: cluster of3realphotoavatars, bold \"The usuals\", greenunreadbadge3,time\"Now\"; preview \"Zoe: five emotional minutes 😭\". Below within samegroupentry a thin compact contextstrip, notseparatecard: target \"2 open Plays\" • calendar \"Friday noodles\" chevron. Another smaller contextline jailicon \"Amir • 42 min left\" linksJail.\nBelow label \"Direct messages\". Four flat rows with large roundavatars, names,time,preview: Maya / \"2m\" / \"send me that noodle photo\"; Leo / \"12m\" / \"I am actually going to be early\"; Zoe / \"1h\" / \"that deserves at least 50 likes\"; Nia / \"3h\" / \"birthday plans are up 🎂\". OneunreaddotnextMayaonly. A quietbottomhint with + \"Start a chat\". Bottomnav exact Feed Chats Create Plans Circle with Chatsactive. No search/discoverstrangers, no publicchannels or crowdcounts. Do not add a messagecomposer onconversationlist. Balanced open white space, readablecasualcopy, samefriendidentitiesasreference.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png"
+      ]
+    },
+    {
+      "id": "07-plans",
+      "title": "Plans: focused on the next hangout",
+      "output": "07-plans.png",
+      "prompt": "Edit this exact Plans screen, preserving phoneframe, palette, bottomnav, Fridaynoodlesphoto, cards and text. Remove the entire duplicated Feed chrome row at top (Jail Play dare heart avatar) AND remove the entire six-person stickmanrail. On Plans these consume too much usefulspace; Jailremains always in FEED header, notneededhere. Top starts with statusbar then \"Plans\" title and smallplusright, followedby \"The usuals⌄\", then Upcoming/Now/Past segmentedcontrol. Shift mainFridaynoodlescard upward. Preserve photo, Friday30Oct7PM, title, venue, 4going2haven'treplied, Going andOpenplanbuttons. KeepNia photostickman on birthdaycard only, Birthdayboard link andPartyopensSaturday. Use recoveredroom for readable sectionspacing; no giantemptygap. Below birthday add calm minimal row calendaricon \"Nothing else planned yet.\" then small \"Start a quick plan\" minttext. Keep Create plusbottomnav, Plansactive. No additionalstoryrail orphotographs outside existingcards. Typography nowcomfortable andlesscrowded.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-d96e585f-6477-4644-8a34-e277c6eaac9b.png"
+      ]
+    },
+    {
+      "id": "08-circle",
+      "title": "Circle: the group and its memories",
+      "output": "08-circle.png",
+      "prompt": "Design Circle main tab using exact reference phone frame/colors/photographiccharacteridentities. Header \"The usuals⌄\", settings gear right, small \"6 friends • Private circle\". Below a comfortable open playful cast area roughly150logicalpx with SIX original avatar-head stickmen spaced naturally on a subtle baseline: You mint, Maya blue, Leo rose, Zoe lavender, Amir yellow, Nia mint. Each realistic photo circle is actual HEAD attachedto offwhite roundedbar spine2arms2legs, smallnamesbelow. Somelean/wave/sit, no drawingfaces. All6 clearlydistinct, not a decorativebackground. Below two modest buttons \"Invite a friend\" and \"Members\".\nThen section \"Our memories\" right \"See all →\". Three equal photos like actual sharedcontactsheet showing noodle dinner, kitchenparty, sunsetwalk. Tiny captions \"Friday noodles\", \"Maya's birthday\", \"Last weekend\". Below these a horizontal small row \"This week • 18 moments\" with miniphoto andchevron.\nLower part flatsettingsstyle rows, eachthinicon,boldname,subtitle,chevron: \"Play\" / \"Predictions, dares and your finished stories\"; \"Past plans\" / \"The places you actually went\"; \"Jail history\" / \"Cases the group still talks about\"; \"Circle settings\" / \"Privacy, members and notifications\". Avoid giant nestedcards; keepflatrows. Bottom EXACTFeedChatsCreatePlansCircle with Circleactive. This is thegroup's homeandarchive, don't recreatefeed or showfollowercounts/engagementscores.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png"
+      ]
+    },
+    {
+      "id": "09-activity",
+      "title": "Activity: one place for your turn",
+      "output": "09-activity.png",
+      "prompt": "Create dedicated Activity screen opened fromheartdoticoninFeedheader. Samephone,colors,typography. Backchevronleft,title\"Activity\",three-dotright. Scope \"The usuals\". Three smallstate tabs \"Your turn\" selectedmint, \"Reactions\", \"Circle updates\". Subheading \"A few things need you\". Clearly actionable flatrows withsubtledividers, not dashboard.\n1 targeticon mint, \"How did it go?\" bold, \"Leo before 7 • Prediction\", \"Add the result →\" asmintinlineaction. SmallLeoportrait.\n2 speechbubbleicon peach, \"Maya asked you a Truth\", copy \"What's your most useless talent?\", two smalltextbuttons \"Answer\" / \"Pass\". SmallMayaavatar.\n3 handshakeicon lavender, \"Zoe sent you a Deal\", copy \"Winner picks the next dinner spot.\", action \"Review terms →\". SmallZoeavatar.\n4 originalJailbarsicon smallpeachdot, \"Amir's case needs your vote\", copy \"3 Send votes • 4 needed\", action \"Open case →\".\n5 smallheartoutlineicon muted, \"Check in on your Promise\", copy \"Send the photos by tonight.\", action \"Post an update →\".\nAt bottom onequietline \"You're all caught up after these.\" Do notshowreactionsbelowactions onthisselectedtab. NoXP,badgescores, redurgency orloststreakwarnings. No bottomtabbar because thisisapushedheaderscreen; homeindicatorvisible. Keep large comfortable rows andtext,nooverflow.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png"
+      ]
+    },
+    {
+      "id": "10-jail-case",
+      "title": "Jail: the group decides",
+      "output": "10-jail-case.png",
+      "prompt": "Image1 is the design and character identity master. Image2 is the EXISTING app jail reference, preserve its straight dark bars and original avatar-head stickman language but add the polished voting flow. Show a dedicated CASE DETAIL screen, pushed from the Feed Jail header icon. No bottom tabs, back chevron top-left, centered title \"Circle Jail\", \"Rules\" right. Small scope \"The usuals • Case #12\". Large title \"The five-minute offence\".\nCentered in upper middle: Amir, same South Asian short black hair light stubble photographic circular head with yellow ring attached directly to original offwhite little rounded-stick torso,2arms,2legs; standing freely before faint open jail doorway, NOT locked up yet. Small name \"Amir\" below. Character scene about130logicalpx, not fullscreen. Charge in strong readable text: \"Said ‘five minutes’ 30 minutes ago.\" Small attribution \"Opened by Maya\".\nReceipt block: \"Amir • 6:30 PM\" then message \"five mins, leaving now\" and tiny link \"View original message →\". Reply block: \"Amir's defence\" and \"I meant five emotional minutes.\"\nVoting area clearly separates current Send count from threshold: \"3 Send votes\" bold and \"4 needed to pass • 6 members\" below. Four indicator dots, first3mint lastempty. Tiny copy \"If passed: 1 hour in Jail\".\nSticky bottom two equal large actions: \"Forgive\" darkoutlined / \"Send\" peachfilled. Quiet text above actions \"Everyone in the circle gets a vote.\" Readable and playful, neither public shaming nor police realism. Keep generous space, no gifts here, no countdown before sentence. No invented percentages or vote counts.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png",
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\.tmp\\circle-jail-mobile-390-room.png"
+      ]
+    },
+    {
+      "id": "11-jail-cell",
+      "title": "Jail: visit the cell",
+      "output": "11-jail-cell.png",
+      "prompt": "Image1 sets EXACT phone frame, palette and avatar-headed stickman identities. Image2 is actual existing Jail, preserve its recognizable tall vertical bars, understated moody room, little visitor table, photo head attached to thin straight white stickbody. Create dedicated occupied Jail screen for Amir after group vote passes. No bottomnav. Back top-left; centered \"Circle Jail\"; top-right history clock.\nCompact status below \"Amir is doing time\" and pill \"42:18 left\", small subtitle \"The five-minute offence\".\nUppermiddle ~310logicalpx scene: big dark charcoal rounded cell with subtle bricklines and moonlit tiny window, five slim metallic vertical bars. Inside at lowercenter stands Amir, same yellowring circular real photo HEAD, small offwhite rounded-bar limbs in a bored leaning pose; name \"Amir\" smallpill under. One red rose on simple wood-colored side shelf, one folded note on cellfloor. Keep character photo large enough to see, playful graphic room NOT photoreal prison. Small \"Maya and Zoe are visiting\" above tiny visitor mini avatars. Bottom of cell bars label/button \"Tap the bars\".\nBelowscene label \"Leave something\"; four clear evenly spaced buttons with lineicons and exact labels \"Note\" \"Rose\" \"Hug\" \"Paper ball\". Below them flat \"Notes on the wall\" with \"Zoe: five emotional minutes 😭\" one-line reply.\nFinal flat row \"Amir's diary\" chevron, secondarytext \"1 new entry\". Bottom primary mint button \"Leave a note\". Secondaryquiet link \"Past cases\". Do NOT put actor-only controls like Make my appeal on visitor screen. Preserve useful reading size. This is visitor state, welcoming playful group interaction, no currency/store/rewards. Keep jail as the visual centerpiece.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png",
+        "C:\\Users\\Admin\\final dare app\\dare-final-version-main\\.tmp\\circle-jail-mobile-390-room.png"
+      ]
+    },
+    {
+      "id": "12-jail-release",
+      "title": "Jail: the welcome-back moment",
+      "output": "12-jail-release.png",
+      "prompt": "Image1 is overallappvisualsystem, Image2 previous occupiedJailstate. Nowgenerate SAME case after automatic sentenceexpires, dedicated release screen. Same phoneframe/palette, no bottomnav. Backleft, centered \"Circle Jail\", historyiconright. Heading \"Amir is free.\" largeoffwhite, small \"Time served. Group chat restored.\"\nMiddleillustrationaround250logicalpx uses SAME cellroom asImage2 with open metalbar door. Amir originalyellowring photohead attachedtosmallwhite roundedstickbody steppingOUT waving; Maya blueheadring and Zoe lavenderheadring originalstickmen nearbywelcominghim. Three characters clearactualphotocircleheads, no cartoonfaces. One or two smallmintstars max; notconfettiparty. Allthree notbehindclosedbars.\nBelow quote in open text treatment \"“I learned absolutely nothing.”\" and smallattribution \"Amir • Message from the cell\".\nBelowsection \"While you were in...\" compactrowicons \"3 notes\" and \"2 roses\"; onevisible warmreply \"Maya: welcome back, time traveller\". Linkrow notebookicon \"Read Amir's diary →\".\nBottom fullwidthmintbutton \"Back to circle chat\"; secondary outlinedbutton \"Save case to memories\"; quietlink \"Past cases\". Do not charge toleave, do notclaimonevisitorreleasedhim, no prisonrealism or cops. Show naturalclosureandsharedmemory, sameoriginalphotoheadbarbody identity.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-389cfe8e-ab6b-4f6c-86df-e8870c3af112.png"
+      ]
+    },
+    {
+      "id": "13-plan-detail",
+      "title": "Inside a plan: before, during and after",
+      "output": "13-plan-detail.png",
+      "prompt": "Create dedicated eventdetail for Fridaynoodles using references samephonecolors and originalphotohead characters. This is reached through Plans→Fridaynoodles. No Feedheader, no bottomnav. Backchevronleft, smalltitle \"Friday noodles\" centered, overflowright. Widecroppedphoto of same warmcasualnoodlebar fromreference around145logicalpxtall. Below bold \"Friday noodles\", date \"Fri 30 Oct • 7:00 PM\", locationpin \"Little Noodle\", small \"The usuals • Private plan\".\nNative threephase tabstrip \"Before\" selectedmint / \"During\" / \"After\". Below a single flat RSVPline originalphotoavatarsYouMayaLeoZoe + \"4 going • 2 pending\", button \"Going ✓\" smallmint onright.\nSection \"Before we go\". One readable linkedPredictionrow minttarget \"Leo gets there before 7.\" / \"3 calls • Make yours →\". Below linkedDare peachlightning \"Zoe's movie-voice order\" / \"Accepted • View dare →\". This is relevantPlaycontent attachedtoevent, no duplicatewholecards.\nSection \"The plan\" simpletwo-line text \"Meet outside at 7. Walk in together.\" and \"Maya booked for six.\" Small inlineactions mapicon \"Directions\" and chatbubble \"Circle chat\".\nBottom anchoredlargepeachbutton \"+ Add to this plan\", below tinyquietcopy \"Photos, a Play, or a quick update\". ByphaseDuringbecomeslivesharedmomentsandAftermemories but currentonlyBeforevisible; don't printUXexplanations inUI. Cleanmediumdensity no dashboards, no list ofunrelatedfeatures. Everylabelreadable.",
+      "referenced_image_paths": [
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-013acd9f-f1e2-4bfd-a6ad-3f77f58312d2.png",
+        "C:\\Users\\Admin\\.codex\\generated_images\\01a16fe6-1087-7d31-94d8-13e0122718df\\exec-d96e585f-6477-4644-8a34-e277c6eaac9b.png"
+      ]
+    }
+  ]
+}

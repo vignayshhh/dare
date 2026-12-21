@@ -8,6 +8,7 @@ import { withSecurity } from "../../_lib/withSecurity";
 import { LIMITS } from "../../_lib/rateLimit";
 import { hydrateDramaRows, toClientDramaPost } from "../../_lib/drama";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { refreshCardPhoto } from "../../_lib/cardPhoto";
 
 export const GET = withSecurity(
   { rateLimit: LIMITS.DRAMA_FEED_FETCH, skipCsrf: true },
@@ -29,7 +30,7 @@ export const GET = withSecurity(
 
     const client = getSupabaseAdminClient() as any;
     let query = client.from("drama_posts")
-      .select("id,kind,creator_id,payload,resolution,resolved_at,subject_reaction,subject_outcome,subject_thought,proof_label,proof_url,created_at,updated_at")
+      .select("id,kind,creator_id,source_ref,payload,resolution,resolved_at,subject_reaction,subject_outcome,subject_thought,proof_label,proof_url,closes_at,closed_at,created_at,updated_at")
       .order("created_at", { ascending: false })
       .limit(limitCount);
     // Circle RLS supplies the audience, including members beyond a friend list.
@@ -58,6 +59,10 @@ export const GET = withSecurity(
       else if (mapped.kind === "promise") posts.promises.push(mapped.post);
       else posts.customs.push(mapped.post);
     }
+
+    await Promise.all(Object.values(posts).flatMap((group) => group.map(async (post, index) => {
+      group[index] = await refreshCardPhoto(post as Record<string, unknown>);
+    })));
 
     return NextResponse.json({ ok: true, ...posts });
   },

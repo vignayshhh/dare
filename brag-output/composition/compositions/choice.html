@@ -1,0 +1,35 @@
+<template><style>
+#root{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:#0a0f0a;color:#fff;font-family:Inter,'Segoe UI',sans-serif}
+#choice-kicker{position:absolute;top:134px;left:74px;color:#4ade80;font-size:32px;letter-spacing:.13em;font-weight:900}
+#choice-title{position:absolute;top:229px;left:74px;right:74px;font-size:82px;line-height:1.08;font-weight:900;letter-spacing:-.05em}
+#choice-card{position:absolute;top:610px;left:55px;width:970px;height:1060px;border-radius:54px;background:#1b1d1b;border:2px solid #384139;padding:70px 60px;box-shadow:0 35px 90px #0008}
+#choice-type{color:#4ade80;font-size:30px;letter-spacing:.12em;font-weight:900}
+#choice-prompt{margin-top:45px;font-size:65px;line-height:1.1;font-weight:800;letter-spacing:-.035em}
+#choice-tug{position:relative;margin-top:110px;height:192px}
+#choice-rope{position:absolute;top:85px;left:80px;right:80px;height:12px;background:#dbdfd9;border-radius:10px}
+#choice-rope:after{content:'';position:absolute;left:49%;top:-19px;width:48px;height:48px;border-radius:50%;background:#fff}
+#choice-person-left,#choice-person-right{position:absolute;top:38px;width:118px;height:118px;border:10px solid #e9eee9;border-radius:50%;background:#343b35}
+#choice-person-left{left:15px}#choice-person-right{right:15px}
+#choice-person-left:after,#choice-person-right:after{content:'';position:absolute;left:49px;top:105px;width:10px;height:65px;background:#e9eee9}
+#choice-buttons{margin-top:60px;display:flex;gap:24px}
+.choice-btn{width:50%;height:132px;border-radius:29px;border:2px solid #59645a;background:#292e2a;display:grid;place-items:center;font-size:34px;font-weight:900;letter-spacing:.06em}
+#choice-note{margin-top:50px;font-size:29px;color:#b8c4ba;line-height:1.35}
+#choice-footer{position:absolute;bottom:110px;left:74px;right:74px;font-size:31px;color:#b9c2bb}
+</style><div id="root" data-composition-id="choice" data-width="1080" data-height="1920">
+<div id="choice-kicker" class="clip" data-start=".15" data-duration="5.7">THE QUESTION</div>
+<div id="choice-title" class="clip" data-start=".35" data-duration="5.4">Now the group has a side to pick.</div>
+<div id="choice-card" class="clip" data-start="1.15" data-duration="4.7">
+<div id="choice-type">PREDICTION</div><div id="choice-prompt">Will Arjun pay for everyone's chaat tonight?</div>
+<div id="choice-tug" aria-hidden="true"><div id="choice-rope"></div><div id="choice-person-left"></div><div id="choice-person-right"></div></div>
+<div id="choice-buttons"><div id="choice-btn-yes" class="choice-btn">WILL HAPPEN</div><div id="choice-btn-no" class="choice-btn">WON'T HAPPEN</div></div>
+<div id="choice-note">A sample choice · no votes or result shown</div></div>
+<div id="choice-footer">A friend’s joke becomes a shared prediction.</div>
+</div><script>
+const tl=gsap.timeline({paused:true});
+tl.fromTo('#choice-kicker',{opacity:0},{opacity:1,duration:.28},.15);
+tl.fromTo('#choice-title',{opacity:0,y:70},{opacity:1,y:0,duration:.75,ease:'expo.out'},.35);
+tl.fromTo('#choice-card',{opacity:0,y:175},{opacity:1,y:0,duration:.72,ease:'expo.out'},1.15);
+tl.fromTo('#choice-btn-yes',{backgroundColor:'#292e2a',color:'#ffffff',borderColor:'#59645a'},{backgroundColor:'#4ade80',color:'#08120b',borderColor:'#4ade80',duration:.36,ease:'power2.out'},3.4);
+tl.fromTo('#choice-rope',{x:0},{x:-20,duration:.5,ease:'power2.out'},3.4);
+window.__timelines['choice']=tl;
+</script></template>

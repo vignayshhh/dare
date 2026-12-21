@@ -1,0 +1,36 @@
+FRIENDSHIP COURT — DESIGN PROPOSAL — 1 NOVEMBER 2026
+
+Concept: You said it. Defend it.
+Message -> accepted case -> sides and judge -> hearing -> sealed vote -> verdict -> jail or acquittal -> chat memory.
+
+Grounding
+Read the feature inventory, cinematic playful chat playbook, product strategy, current court/jail/chat-list source and shared stickman components. Viewed saved feed, chats and jail design references. Existing FriendshipCourtScreen is explicitly a client-side visual prototype; these concepts do not establish production readiness. Earlier strategy recommendations to defer Court are not followed: this proposal follows the user's current request for a substantial Court-to-Jail feature.
+
+Flow and rules proposed for v1
+1. Long-press a group message, choose Take to court. Also expose the action in message overflow. Preserve source author, timestamp and quote. Creator adds a short charge; accused sees and accepts the charge and proposed five-minute jail sentence. Decline closes the invitation quietly. Timer begins on acceptance.
+2. Maximum 15 minutes total: 2 minutes to assemble, 10 minutes hearing, 3 minutes sealed voting. Nominate an unaligned member as judge; only that member can accept. Accuser and accused cannot judge. If no judge or fewer than two eligible jurors join by setup deadline, dismiss without jail. This full format needs at least five participants. Smaller groups need a separate lightweight mechanic later.
+3. Friends back prosecution, defense or watch. Sides are expressive stances, not ballot commitments. Judge remains neutral. Jury eligibility freezes after setup: participating members other than accuser, accused and judge. Watchers may explicitly join the jury before setup closes. One person, one ballot. Late arrivals watch. No vote weighting by side, reactions or activity.
+4. Hearing uses original quote plus voluntarily shared receipts and short replies. No automatic location collection. One objection animation per person per phase; no timer extension. Users can leave and return from the same chat card. Arguments cannot erase source provenance.
+5. Voting opens automatically. Choices and totals remain hidden until closure; own choice may change before deadline. At least two valid ballots required. Strict majority of votes cast decides; tie or insufficient ballots dismisses. Removed members become ineligible and their votes are excluded. Recheck quorum at closure.
+6. Judge delivers the result but cannot override it. Server resolves at deadline even if judge disconnects. Ceremony is skippable; reduced-motion mode uses a simple result reveal. An acquittal receives equal visual care.
+7. Guilty hands off to existing Jail world with agreed five-minute maximum sentence, visits, notes, roses and hugs. Propose preserving ordinary chat access, voluntary early exit and Free early for prisoner/judge; this differs from older documented read-only jail behavior and must be explicitly reconciled during implementation. No paid release or increasing sentence through reactions.
+8. One linked case artifact updates through live, verdict and released states; do not spam chat with phase messages. Source quote remains visible. Optional group-memory save needs involved members' agreement. Private to source group. One active case per group, initial 24-hour same-target cooldown; validate cadence in testing.
+
+Visual and interaction direction
+Near-black canvas, graphite surfaces, offwhite established app sans. Rose prosecution, sky defense, gold judge, mint primary action. Use original CourtStickman and StickmanBody for exact geometry; generated raster illustrations are approximations. Keep avatars stable, use ring color for current role within court only. Scene takes roughly upper third of hearing; keyboard collapses scene to a compact role strip. At small phone heights scroll content while preserving composer/primary action. Bench movement, single objection, gavel reveal and door opening are brief event-triggered motion, not perpetual attention effects.
+
+Retention hypothesis and validation
+Shared authorship, personal avatars, anticipation of a finite reveal, generous visits and reusable group lore may support voluntary return. This is a design hypothesis, not a measured retention lift. Track eligible group -> accepted case -> two jurors -> completed result -> voluntary repeat group participation within 7 days. Also measure dismissals, exits, repeat targeting, muted notifications and a simple post-case fun/not-fun response. Limit notifications to opt-in case opening and actionable voting, respecting existing quiet settings. Avoid daily streak loss or guilt-based reactivation.
+
+Build order after design approval
+First connect long-press invitation and linked case card, then durable shared case/roles/arguments, deadline-enforced sealed ballots, idempotent verdict and jail handoff, finally visits/release and optional memories. Reuse existing visual components; replace mock participants/local tallies with membership-authorized shared state. Test simultaneous votes, reload/reconnect, judge absence, tie/no quorum, member removal, deleted source, early release and duplicate resolution.
+
+Concept screen index
+01-take-to-court.png: long-press message action.
+02-pick-a-side.png: team benches and judge nomination. Mockup combines role views for illustration; actual UI shows Accept only to Nia and Waiting to everyone else.
+03-live-hearing.png: miniature courtroom, arguments and voluntarily shared receipts.
+04-sealed-vote.png: corrected anonymous ballot participation, no jury avatar eligibility errors.
+05-verdict-jail.png: familiar jail with visits and visible early release.
+06-case-receipt.png: verdict/release artifact returned to conversation. Production card should be shorter than this enlarged presentation and timestamps must follow the actual case timeline.
+
+Generated with built-in image_gen using local chats and jail images as visual references. Six final PNGs preserved here. No app code changed. Prompts are saved alongside this document.

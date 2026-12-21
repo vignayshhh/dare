@@ -1,0 +1,138 @@
+import { mkdir } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { signIn, completeOnboardingIfShown } from "./helpers";
+
+test("preview backs, source views and voter comments share a local conversation", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await signIn(page, "A");
+  await completeOnboardingIfShown(page);
+  await page.locator('nav[aria-label="Primary navigation"]:visible').getByRole("button", { name: "Play", exact: true }).click();
+  const main = page.locator(".pop-main-screen:visible");
+  await expect(main.getByRole("group", { name: "Play card status" })).toHaveCount(0);
+  await main.getByRole("button", { name: /^Filter cards:/ }).click();
+  const status = main.getByRole("group", { name: "Play card status" });
+  await expect(status.getByRole("button")).toHaveCount(3);
+  await status.getByRole("button", { name: "Completed", exact: true }).click();
+  await main.getByRole("button", { name: /^Filter cards:/ }).click();
+  await expect(status.getByRole("button", { name: "Completed", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await status.getByRole("button", { name: "Upcoming", exact: true }).click();
+  const cards = main.locator("[data-preview-card-id]");
+  await expect(cards).toHaveCount(9);
+  await expect(main.locator(".preview-text-card-flip-open")).toHaveCount(0);
+  await mkdir(".tmp/preview-card-backs", { recursive: true });
+  const card = main.locator('[data-preview-card-id="local-promise-tug-preview"]');
+  await card.scrollIntoViewIfNeeded();
+  await card.locator(".text-card-subtitle").click();
+  await expect(card).toHaveAttribute("data-side", "back");
+  await expect(card.getByRole("tab", { name: "Original post" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("dialog", { name: /Based on a post/i })).toHaveCount(0);
+  await card.locator(".preview-back-context").click();
+  await expect(card).toHaveAttribute("data-side", "text");
+  await card.getByRole("button", { name: "Flip promise card" }).click();
+  await expect(card).toHaveAttribute("data-side", "back");
+  await expect.poll(() => card.locator(".preview-text-card-flip-inner").evaluate((node) => Math.round(new DOMMatrix(getComputedStyle(node).transform).m11))).toBe(-1);
+  await card.getByRole("tab", { name: /Comments/ }).click();
+  await expect(card.getByRole("tab").first()).toHaveText(/Comments/);
+  await expect(card.getByRole("tab").first()).toHaveAttribute("aria-selected", "true");
+  await expect(card.locator(".preview-back-context")).toHaveCount(0);
+  await card.getByRole("tab", { name: "Original post" }).click();
+  await expect(card.locator(".preview-back-context")).toBeVisible();
+  await card.locator(".preview-source-link").click();
+  await expect(page.getByRole("dialog")).toContainText("Original post · preview");
+  await expect(page.getByRole("dialog")).toContainText("Same crew. Goa next.");
+  await page.getByRole("button", { name: "Close preview panel" }).click();
+  await page.screenshot({ path: `.tmp/preview-card-backs/${info.project.name}-source.png` });
+  await card.getByRole("tab", { name: /Comments/ }).click();
+  await expect(card.locator(".preview-comment")).toHaveCount(3);
+  await card.getByRole("button", { name: "Make a comment", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".preview-prompt-grid button")).toHaveCount(4);
+  await dialog.getByRole("button", { name: /Count me in/ }).click();
+  await dialog.getByRole("textbox").fill("I'll organise the airport ride.");
+  await page.screenshot({ path: `.tmp/preview-card-backs/${info.project.name}-compose.png` });
+  await dialog.getByRole("button", { name: "Post comment", exact: true }).click();
+  await expect(card.locator(".preview-comment")).toHaveCount(4);
+  await expect(card.locator(".preview-comment").first()).toContainText("I'll organise the airport ride.");
+  await page.screenshot({ path: `.tmp/preview-card-backs/${info.project.name}-comments.png` });
+  await expect(card.getByRole("button", { name: "Back to card", exact: true })).toHaveCount(0);
+  await expect(card.locator(".preview-comment footer").first()).toHaveText("");
+  const touch = await page.context().newCDPSession(page);
+  const commentBounds = await card.locator(".preview-discussion-scroll").boundingBox();
+  expect(commentBounds).not.toBeNull();
+  const startX = commentBounds!.x + 40;
+  const startY = commentBounds!.y + 65;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y: startY + 140 }] });
+  for (let step = 1; step <= 10; step++) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: startX + 1, y: startY + 140 - step * 12 }] });
+    await page.waitForTimeout(16);
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => card.locator(".preview-discussion-scroll").evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  await expect(card).toHaveAttribute("data-side", "back");
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y: startY }] });
+  for (let step = 1; step <= 12; step++) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: startX + step * 18, y: startY + step / 2 }] });
+    await page.waitForTimeout(16);
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.detach();
+  await expect(card).toHaveAttribute("data-side", "text");
+  await expect.poll(() => card.locator(".preview-text-card-flip-inner").evaluate((node) => Math.round(new DOMMatrix(getComputedStyle(node).transform).m11))).toBe(1);
+  await card.locator(".text-card-votes__choices button").first().click();
+  await card.locator('.text-card-vote-selected[data-current="true"]').click();
+  await expect(dialog.getByRole("tab")).toHaveCount(3);
+  await dialog.getByRole("tab", { name: /Comments/ }).click();
+  await expect(dialog).toContainText("I'll organise the airport ride.");
+  await expect(dialog.getByRole("button", { name: /^Reply to / })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Make a comment", exact: true }).click();
+  await dialog.getByRole("textbox").fill("I'll bring the snacks too.");
+  await dialog.getByRole("button", { name: "Post comment", exact: true }).click();
+  await expect(dialog).toContainText("I'll bring the snacks too.");
+  const modalComments = dialog.locator(".preview-discussion-scroll");
+  await expect.poll(() => modalComments.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  const modalBounds = await modalComments.boundingBox();
+  expect(modalBounds).not.toBeNull();
+  const modalTouch = await page.context().newCDPSession(page);
+  const modalX = modalBounds!.x + 40;
+  const modalY = modalBounds!.y + Math.min(modalBounds!.height - 30, 220);
+  await modalTouch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: modalX, y: modalY }] });
+  for (let step = 1; step <= 10; step++) {
+    await modalTouch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: modalX + 1, y: modalY - step * 12 }] });
+    await page.waitForTimeout(16);
+  }
+  await modalTouch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => modalComments.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  await modalTouch.detach();
+  await page.screenshot({ path: `.tmp/preview-card-backs/${info.project.name}-modal.png` });
+  await page.keyboard.press("Escape");
+  const empty = main.locator('[data-preview-card-id="local-custom-empty-preview"]');
+  await empty.scrollIntoViewIfNeeded();
+  await empty.getByRole("button", { name: "Flip custom card" }).click();
+  await expect(empty.getByRole("tab")).toHaveCount(1);
+  await expect(empty).toContainText("Start the next chapter.");
+  await expect.poll(() => empty.locator(".preview-text-card-flip-inner").evaluate((node) => Math.round(new DOMMatrix(getComputedStyle(node).transform).m11))).toBe(-1);
+  await page.screenshot({ path: `.tmp/preview-card-backs/${info.project.name}-empty.png` });
+  for (const id of ["local-prediction-card-preview", "local-rumour-card-preview", "local-deal-source-preview", "local-rumour-unsourced-preview", "local-truth-card-preview"]) {
+    const preview = main.locator(`[data-preview-card-id="${id}"]`);
+    await preview.scrollIntoViewIfNeeded();
+    await preview.getByRole("button", { name: /^Flip .* card$/ }).click();
+    await expect(preview).toHaveAttribute("data-side", "back");
+    await expect.poll(() => preview.locator(".preview-text-card-flip-inner").evaluate((node) => Math.round(new DOMMatrix(getComputedStyle(node).transform).m11))).toBe(-1);
+    const hasSource = !id.includes("unsourced") && !id.includes("truth");
+    await expect(preview.getByRole("tab")).toHaveCount(hasSource ? 2 : 1);
+    await expect(preview.getByRole("tab", { name: /Comments/ })).toHaveAttribute("aria-selected", "true");
+    if (hasSource) await preview.getByRole("tab", { name: "Original post" }).click();
+    await page.screenshot({ path: `.tmp/preview-card-backs/${info.project.name}-${id}.png` });
+  }
+  const box = await empty.boundingBox();
+  await empty.scrollIntoViewIfNeeded();
+  await expect.poll(() => empty.evaluate((node) => node.closest(".prediction-feed-page")?.classList.contains("prediction-feed-page--active"))).toBe(true);
+  if (box) {
+    const bounds = await empty.boundingBox();
+    await page.mouse.move(bounds!.x + 60, bounds!.y + 170);
+    await page.mouse.down();
+    await page.mouse.move(bounds!.x + bounds!.width - 50, bounds!.y + 170, { steps: 12 });
+    await page.mouse.up();
+    await expect(empty).toHaveAttribute("data-side", "text");
+  }
+});

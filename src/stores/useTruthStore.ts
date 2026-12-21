@@ -14,6 +14,7 @@ import { getDefaultAvatarUrl } from "@/utils/placeholderImages";
 // Helper to convert TruthEntity to TruthWithUsers
 const mapTruthEntityToWithUsers = (truth: TruthEntity): TruthWithUsers => ({
   id: truth.id,
+  sourceRef: truth.sourceRef,
   challengerId: truth.challengerId,
   receiverId: truth.receiverId,
   question: truth.question,
@@ -48,6 +49,7 @@ const mapTruthEntityToWithUsers = (truth: TruthEntity): TruthWithUsers => ({
 });
 
 interface TruthWithUsers {
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   id: string;
   challengerId: string;
   receiverId: string;

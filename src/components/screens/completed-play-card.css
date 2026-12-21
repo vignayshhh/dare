@@ -1,0 +1,184 @@
+.completed-play-card{--completed-accent:#d1a6ff;--completed-wash:rgba(182,104,232,.28);position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--completed-accent) 20%,transparent);border-radius:30px;padding:clamp(16px,4.5vw,24px);color:white;background:radial-gradient(ellipse at 50% 63%,var(--completed-wash),transparent 49%),radial-gradient(ellipse at 25% 24%,rgba(47,64,100,.52),transparent 58%),linear-gradient(150deg,#121722,#1d1517 75%,#161719);box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.08)}
+.completed-play-card__header{display:flex;align-items:flex-start;gap:11px;flex:none}.completed-play-card__byline{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.completed-play-card__byline strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}.completed-play-card__byline span{font-size:14px;font-weight:650;color:#d5d4dd}.completed-play-card__byline b{color:var(--completed-accent)}.completed-play-card__flip{display:grid;place-items:center;width:38px;height:38px;border:0;background:none;color:var(--completed-accent)}
+.completed-play-card__byline small{color:var(--completed-accent);font-size:13px;font-weight:700}
+.completed-play-card__byline strong{font-size:21px;line-height:1.2;font-weight:700}
+.completed-play-card__byline span{font-size:16px;line-height:1.35;font-weight:500}
+.completed-play-card__byline small{font-size:16px;line-height:1.35;font-weight:500}
+.completed-play-card__byline .completed-play-card__action{display:block;white-space:nowrap;font-size:clamp(12px,3.7vw,16px);letter-spacing:-.02em}
+.completed-play-card__byline .completed-play-card__action small{font-size:inherit;line-height:inherit;font-weight:inherit}
+.completed-play-card__statement{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;margin:auto 0 4px;font-size:clamp(27px,7.3vw,43px);font-weight:900;line-height:1.04;letter-spacing:-.055em;overflow-wrap:anywhere}.completed-play-card__result{position:relative;display:flex;flex:none;flex-direction:column;align-items:center;justify-content:flex-end;min-height:190px;padding-top:72px;text-align:center}.completed-play-card__figure{position:absolute;z-index:1;top:5px;left:50%;width:82px;height:82px;transform:translateX(-50%);filter:drop-shadow(0 0 20px var(--completed-accent))}.completed-play-card__face{position:absolute;z-index:2;top:0;left:11px;overflow:hidden;width:60px;height:60px;border:2px solid var(--completed-accent);border-radius:50%}.completed-play-card__body{position:absolute;top:59px;left:39px;width:4px;height:31px;border-radius:4px;background:white}.completed-play-card__arm{position:absolute;top:60px;width:37px;height:29px;border-top:4px solid white}.completed-play-card__arm:after{position:absolute;bottom:-2px;width:11px;height:11px;border-radius:50%;background:white;content:""}.completed-play-card__arm--left{left:1px;border-left:4px solid white;border-radius:30px 0 0 0}.completed-play-card__arm--left:after{left:-7px}.completed-play-card__arm--right{right:1px;border-right:4px solid white;border-radius:0 30px 0 0}.completed-play-card__arm--right:after{right:-7px}.completed-play-card__light{position:absolute;top:91px;left:8%;width:84%;height:2px;background:linear-gradient(90deg,transparent,var(--completed-accent),white,var(--completed-accent),transparent);box-shadow:0 0 16px 3px var(--completed-accent)}.completed-play-card__result h2{position:relative;margin:25px 0 0;font-size:clamp(29px,8vw,47px);font-weight:950;line-height:1;letter-spacing:-.045em;text-shadow:0 3px 26px rgba(0,0,0,.45)}.completed-play-card__result p{margin:8px 0 0;color:var(--completed-accent);font-size:14px;font-weight:700}
+.completed-play-card__opposition{display:flex;align-items:center;gap:10px;min-height:96px;margin-top:auto;padding-top:15px}.completed-play-card__avatars{display:flex;flex:none;align-items:center;padding-left:5px}.completed-play-card__avatars>span{display:block;overflow:hidden;margin-left:-5px;width:42px;height:42px;border:2px solid var(--completed-accent);border-radius:50%;background:#25232a}.completed-play-card__avatars em{display:grid;place-items:center;width:33px;height:33px;margin-left:-8px;border-radius:50%;background:var(--completed-accent);color:#17121c;font-size:12px;font-style:normal;font-weight:900}.completed-play-card__opposition-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.completed-play-card__opposition-copy>span{color:var(--completed-accent);font-size:9px;font-weight:850;letter-spacing:.09em}.completed-play-card__opposition-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,4vw,19px);line-height:1.1}.completed-play-card__opposition-copy i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.completed-play-card__see{display:flex;flex:none;align-items:center;gap:1px;min-height:44px;border:0;background:none;color:var(--completed-accent);font-size:12px;font-weight:850}
+.completed-play-card__sheet-backdrop{position:fixed;z-index:200;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.68)}.completed-play-card__sheet{width:100%;max-width:560px;max-height:65dvh;overflow:auto;border:1px solid rgba(255,255,255,.15);border-radius:24px 24px 0 0;padding:20px;background:#18151e;box-shadow:0 -20px 70px rgba(0,0,0,.5)}.completed-play-card__sheet-head{display:flex;justify-content:space-between;align-items:center}.completed-play-card__sheet-head strong{font-size:18px}.completed-play-card__sheet-head button{border:0;background:none;color:white}.completed-play-card__sheet>p{color:var(--completed-accent);font-size:13px}.completed-play-card__voter{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+@media(max-height:700px){.completed-play-card__statement{font-size:clamp(25px,6.8vw,36px)}.completed-play-card__result{min-height:165px;padding-top:65px}.completed-play-card__opposition{min-height:82px}}
+
+/* Resolved promises retain the typography and violet closing phrase of the live card. */
+.completed-play-card[data-text-card-kind="promise"]{font-family:"Cinematic Outfit",Arial,sans-serif}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__statement{font-size:clamp(42px,11.4vw,58px);font-weight:750;line-height:1.06;letter-spacing:-.01em;color:#f5f4f0;text-wrap:balance;-webkit-line-clamp:4}
+.completed-play-card__statement-accent{color:var(--completed-accent)}
+.completed-play-card__crown{position:absolute;z-index:3;top:-25px;left:23px;color:#ffe7a6;transform:rotate(-10deg);filter:drop-shadow(0 2px 8px rgba(249,193,90,.48))}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{min-height:215px;justify-content:flex-start;padding-top:126px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{top:30px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__light{top:116px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result h2{margin-top:8px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition{gap:9px;min-height:116px;padding-top:18px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__avatars>span{width:48px;height:48px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__avatars em{width:35px;height:35px;font-size:13px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy>span{font-size:10px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy strong{font-size:clamp(17px,4.8vw,23px)}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy i{font-size:12px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__see{font-size:12px}
+@keyframes completedFigureBreathe{0%,100%{transform:translateX(-50%) translateY(0) rotate(-2deg)}50%{transform:translateX(-50%) translateY(-5px) rotate(2deg)}}
+@keyframes completedCrownTilt{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(3deg) translateY(-2px)}}
+@keyframes completedArmCheerLeft{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@keyframes completedArmCheerRight{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{animation:completedFigureBreathe 2.7s ease-in-out infinite}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__crown{animation:completedCrownTilt 2.7s ease-in-out infinite}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__arm--left{transform-origin:right top;animation:completedArmCheerLeft 2.7s ease-in-out infinite}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__arm--right{transform-origin:left top;animation:completedArmCheerRight 2.7s ease-in-out infinite}
+@media(max-width:360px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition{gap:6px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__avatars>span{width:46px;height:46px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy strong{font-size:16px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__see{font-size:11px}}
+@media(max-height:700px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__statement{font-size:clamp(36px,10vw,46px)}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{min-height:188px;padding-top:116px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{top:25px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__light{top:110px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition{min-height:86px}}
+@media(prefers-reduced-motion:reduce){.completed-play-card[data-text-card-kind="promise"] :is(.completed-play-card__figure,.completed-play-card__crown,.completed-play-card__arm){animation:none}}
+
+/* Match the photo-backed upcoming Play cards. */
+.completed-play-card{isolation:isolate}
+.completed-play-card::before{content:"";position:absolute;z-index:0;inset:-12px;border-radius:inherit;background:linear-gradient(145deg,rgba(8,10,10,.55),rgba(5,7,8,.78)),url("/images/friend-circle-previews/circle-cover.webp") center 45%/cover no-repeat;filter:blur(16px) saturate(115%);opacity:.72;pointer-events:none}
+.completed-play-card>*{position:relative;z-index:1}
+
+/* Use the same body primitives as the upcoming tug figures, without the tug. */
+.completed-play-card__figure{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--completed-accent) 40%,transparent))}
+.completed-play-card__figure .chat-stickman-motion{--stick-head:60px;--stick-body:56px;--stick-line:3px;--stick-spine:32px;--stick-limb:23px;--stick-arm-x:5px;--stick-arm-y:11px;width:82px;align-items:center}
+.completed-play-card__figure .chat-stickman-head{margin-inline:auto;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.completed-play-card__figure .chat-stickman-head img{object-position:center 30%}
+.completed-play-card__figure .chat-stickman-body{height:35px}
+.completed-play-card__figure .chat-presence-leg{display:none}
+.completed-play-card__figure .chat-presence-arm{background-color:rgba(255,255,255,.85)}
+.completed-play-card__crown{filter:drop-shadow(0 1px 4px rgba(249,193,90,.28))}
+.completed-play-card__light{box-shadow:0 0 8px 1px color-mix(in srgb,var(--completed-accent) 40%,transparent)}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{min-height:227px;padding-top:138px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{top:42px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__light{top:128px}
+@media(max-height:700px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{min-height:195px;padding-top:123px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{top:32px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__light{top:117px}}
+
+/* The shared figure's compact class must not shrink the resolved-card hero. */
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{top:27px;width:110px;height:136px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure .chat-stickman-motion.is-compact{--stick-head:80px;--stick-body:76px;--stick-line:4px;--stick-spine:42px;--stick-limb:30px;--stick-arm-x:6px;--stick-arm-y:16px;width:110px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure .chat-stickman-body{height:51px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__crown{top:-24px;left:39px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__light{top:145px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{min-height:235px;padding-top:154px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:12px}
+@media(max-height:700px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure{top:23px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure .chat-stickman-motion.is-compact{--stick-head:70px;--stick-body:68px;--stick-spine:38px;--stick-limb:27px;width:100px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__figure .chat-stickman-body{height:45px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__crown{left:35px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__light{top:129px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{min-height:215px;padding-top:138px;margin-top:7px}}
+
+/* The result lands just below the statement; the social reveal carries the final beat. */
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:20px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition{position:relative;isolation:isolate;min-height:130px;gap:9px;padding-top:16px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition::before{content:"";position:absolute;z-index:-1;inset:0 -10px -3px;background:radial-gradient(ellipse at 36% 58%,color-mix(in srgb,var(--completed-accent) 11%,transparent),transparent 68%);opacity:.75;pointer-events:none}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__avatars>span{width:54px;height:54px;border-width:2px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__avatars em{width:38px;height:38px;font-size:14px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy{gap:4px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy>span{font-size:11px;letter-spacing:.1em}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy strong{font-size:clamp(18px,5.2vw,24px);line-height:1.08;text-shadow:0 0 10px color-mix(in srgb,var(--completed-accent) 18%,transparent)}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy i{font-size:14px;line-height:1.25}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__see{font-size:13px}
+@keyframes completedSocialGlow{0%,100%{opacity:.42}50%{opacity:.8}}
+@keyframes completedPhotoDrift{0%,100%{transform:scale(1) translate3d(0,0,0)}50%{transform:scale(1.025) translate3d(-2px,1px,0)}}
+.completed-play-card[data-text-card-kind="promise"]::before{animation:completedPhotoDrift 13s ease-in-out infinite}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition::before{animation:completedSocialGlow 5s ease-in-out infinite}
+@media(max-width:360px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__avatars>span{width:50px;height:50px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy strong{font-size:17px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition-copy i{font-size:12px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__see{font-size:11px}}
+@media(max-height:760px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:8px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition{min-height:108px}}
+@media(prefers-reduced-motion:reduce){.completed-play-card[data-text-card-kind="promise"]::before,.completed-play-card[data-text-card-kind="promise"] .completed-play-card__opposition::before{animation:none}}
+
+/* Completed cards inherit the authored-copy scale and category color of their live fronts. */
+.completed-play-card{font-family:"Cinematic Outfit",Arial,sans-serif}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__statement{font-size:clamp(38px,10.7vw,54px);font-weight:750;line-height:1.06;letter-spacing:-.01em;color:#f5f4f0;text-wrap:balance;-webkit-line-clamp:4}
+.completed-play-card .completed-play-card__statement[data-truncated="true"]{cursor:pointer}
+.completed-play-card .completed-play-card__statement[data-truncated="true"]:focus-visible{outline:2px solid var(--completed-accent);outline-offset:4px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__figure .chat-stickman-motion.is-compact{--stick-head:60px;--stick-body:56px;--stick-spine:32px;--stick-limb:23px;width:82px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__result{min-height:200px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__statement{font-size:clamp(35px,9.3vw,46px);-webkit-line-clamp:3}
+.completed-play-card__stakes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 8px}
+.completed-play-card__stakes>div{min-width:0;padding:9px 10px;border:1px solid color-mix(in srgb,var(--completed-accent) 25%,transparent);border-radius:13px;background:color-mix(in srgb,var(--completed-accent) 8%,rgba(0,0,0,.35))}
+.completed-play-card__stakes b{display:block;margin-bottom:3px;color:var(--completed-accent);font-size:11px;letter-spacing:.06em}
+.completed-play-card__stakes span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;font-weight:650;line-height:1.25}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result{min-height:178px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result h2{font-size:clamp(30px,8vw,44px)}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:26px}
+.completed-play-card__byline .completed-play-card__action{overflow:hidden;text-overflow:ellipsis}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__action{font-size:clamp(11px,3.2vw,14px)}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__opposition{min-height:110px;gap:8px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__avatars>span{width:48px;height:48px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__opposition-copy>span{font-size:10px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__opposition-copy strong{font-size:clamp(16px,4.4vw,21px)}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__opposition-copy i{font-size:13px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__see{font-size:12px}
+@media(max-height:760px){.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:12px}.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__statement{font-size:clamp(34px,9.4vw,46px)}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__statement{font-size:clamp(31px,8.4vw,41px)}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result{min-height:164px}.completed-play-card__stakes>div{padding:7px 8px}}
+
+/* Keep a clear pocket between the authored statement and every crowned figure. */
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__result{justify-content:flex-start;min-height:210px;margin-top:24px;padding-top:120px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__figure{top:27px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__light{top:113px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__result h2{margin-top:8px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__crown{top:-25px;left:24px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result{min-height:190px;margin-top:16px}
+.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:32px}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__figure{animation:completedFigureBreathe 3.4s ease-in-out infinite}
+.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__crown{animation:completedCrownTilt 3.4s ease-in-out infinite}
+
+@media(max-height:760px){.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__result{min-height:190px;margin-top:12px;padding-top:112px}.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__figure{top:21px}.completed-play-card:not([data-text-card-kind="promise"]) .completed-play-card__light{top:106px}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result{min-height:172px;margin-top:9px}.completed-play-card[data-text-card-kind="promise"] .completed-play-card__result{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.completed-play-card:not([data-text-card-kind="promise"]) :is(.completed-play-card__figure,.completed-play-card__crown){animation:none}}
+
+/* An actual flex item reserves space below copy, including when the card is tight. */
+.completed-play-card .completed-play-card__statement{flex:0 0 auto;min-height:0;margin:auto 0 0;-webkit-line-clamp:3}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__statement{-webkit-line-clamp:2}
+.completed-play-card__statement-gap{flex:0 0 44px;height:44px}
+.completed-play-card .completed-play-card__result{flex:none;margin-top:0!important}
+.completed-play-card .completed-play-card__opposition{flex:none;margin-top:auto}
+@media(max-height:760px){.completed-play-card__statement-gap{flex-basis:28px;height:28px}.completed-play-card .completed-play-card__statement{-webkit-line-clamp:2}}
+
+/* Completed cards share one figure scale and a header with the live card's weight. */
+.completed-play-card .completed-play-card__header{min-height:68px;gap:12px}
+.completed-play-card .completed-play-card__byline strong{font-size:24px;line-height:1.18;font-weight:750}
+.completed-play-card .completed-play-card__byline .completed-play-card__action{font-size:clamp(12px,4.05vw,16px);line-height:1.35;font-weight:600;letter-spacing:-.025em}
+.completed-play-card .completed-play-card__flip{width:40px;height:40px}
+.completed-play-card[data-text-card-kind] .completed-play-card__figure{top:27px;width:110px;height:136px}
+.completed-play-card[data-text-card-kind] .completed-play-card__figure .chat-stickman-motion.is-compact{--stick-head:80px;--stick-body:76px;--stick-line:4px;--stick-spine:42px;--stick-limb:30px;--stick-arm-x:6px;--stick-arm-y:16px;width:110px}
+.completed-play-card[data-text-card-kind] .completed-play-card__figure .chat-stickman-body{height:51px}
+.completed-play-card[data-text-card-kind] .completed-play-card__crown{top:-24px;left:39px}
+.completed-play-card[data-text-card-kind] .completed-play-card__light{top:145px}
+.completed-play-card[data-text-card-kind] .completed-play-card__result{min-height:235px;padding-top:154px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__statement-gap{flex-basis:32px;height:32px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result{min-height:224px;padding-top:151px}
+@media(max-width:360px){.completed-play-card .completed-play-card__header{gap:8px}.completed-play-card .completed-play-card__byline strong{font-size:22px}.completed-play-card .completed-play-card__byline .completed-play-card__action{font-size:12px}.completed-play-card .completed-play-card__flip{width:34px}}
+@media(max-height:760px){.completed-play-card[data-text-card-kind] .completed-play-card__figure{top:23px}.completed-play-card[data-text-card-kind] .completed-play-card__figure .chat-stickman-motion.is-compact{--stick-head:70px;--stick-body:68px;--stick-spine:38px;--stick-limb:27px;width:100px}.completed-play-card[data-text-card-kind] .completed-play-card__figure .chat-stickman-body{height:45px}.completed-play-card[data-text-card-kind] .completed-play-card__crown{left:35px}.completed-play-card[data-text-card-kind] .completed-play-card__light{top:129px}.completed-play-card[data-text-card-kind] .completed-play-card__result{min-height:215px;padding-top:138px}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__result{min-height:204px;padding-top:136px}}
+
+/* A completed Deal uses the live card's full-width, stacked stakes. */
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stakes{display:flex;flex:none;flex-direction:column;gap:0;margin:10px 0 0}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-height:44px;padding:7px 0;border:0;border-radius:0;background:transparent;color:#f5f4f0;text-align:left;cursor:pointer}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row--lose{border-top:1px solid rgba(255,255,255,.16);padding-top:10px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row b{margin:2px 0 0;color:#7dd3fc;font-size:clamp(13px,3.7vw,15px);font-weight:800;line-height:1.15;letter-spacing:.03em}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row--lose b{color:#b8bad0}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:clamp(17px,4.5vw,20px);font-weight:750;line-height:1.14;letter-spacing:-.015em;overflow-wrap:anywhere}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+@media(max-width:360px){.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row{grid-template-columns:73px minmax(0,1fr);gap:8px}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row span{font-size:16px}}
+@media(max-height:760px){.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stakes{margin-top:6px}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row{min-height:38px;padding-block:5px}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row--lose{padding-top:7px}.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stake-row span{font-size:16px}}
+
+/* The original timestamp belongs to the declaration, above the authored words. */
+.completed-play-card__declaration{flex:none;min-width:0;margin:auto 0 0}
+.completed-play-card__header .completed-play-card__original-date{display:block;margin-top:3px;color:rgba(255,255,255,.78);font-size:13px;font-weight:650;line-height:1.25;letter-spacing:.005em;white-space:nowrap}
+.completed-play-card__header .completed-play-card__original-date b{color:var(--completed-accent);font-weight:850}
+.completed-play-card .completed-play-card__declaration .completed-play-card__statement{margin:0;-webkit-line-clamp:3}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__declaration .completed-play-card__statement{-webkit-line-clamp:2}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stakes{margin-top:18px}
+.completed-play-card[data-text-card-kind="deal"] .completed-play-card__statement-gap{flex-basis:24px;height:24px}
+
+/* Deal and the other completed categories share the same social reveal scale. */
+.completed-play-card[data-text-card-kind] .completed-play-card__opposition{min-height:130px;gap:9px;padding-top:16px}
+.completed-play-card[data-text-card-kind] .completed-play-card__avatars>span{width:54px;height:54px}
+.completed-play-card[data-text-card-kind] .completed-play-card__avatars em{width:38px;height:38px;font-size:14px}
+.completed-play-card[data-text-card-kind] .completed-play-card__opposition-copy{gap:4px}
+.completed-play-card[data-text-card-kind] .completed-play-card__opposition-copy>span{font-size:11px;letter-spacing:.1em}
+.completed-play-card[data-text-card-kind] .completed-play-card__opposition-copy strong{font-size:clamp(18px,5.2vw,24px);line-height:1.08}
+.completed-play-card[data-text-card-kind] .completed-play-card__opposition-copy i{font-size:14px;line-height:1.25}
+.completed-play-card[data-text-card-kind] .completed-play-card__see{font-size:13px}
+@media(max-width:360px){.completed-play-card[data-text-card-kind] .completed-play-card__avatars>span{width:50px;height:50px}.completed-play-card[data-text-card-kind] .completed-play-card__opposition-copy strong{font-size:17px}.completed-play-card[data-text-card-kind] .completed-play-card__opposition-copy i{font-size:12px}.completed-play-card[data-text-card-kind] .completed-play-card__see{font-size:11px}}
+@media(max-height:760px){.completed-play-card[data-text-card-kind="deal"] .completed-play-card__stakes{margin-top:10px}.completed-play-card[data-text-card-kind] .completed-play-card__opposition{min-height:108px;padding-top:8px}}

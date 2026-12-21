@@ -6,7 +6,6 @@ import {
   MessageCircleQuestion,
   Search,
   Send,
-  Shield,
   ShieldCheck,
   Sparkles,
   Users,
@@ -20,6 +19,7 @@ import {
 import { generateLocalDarrenReply } from "@/lib/darrenLocalBrain";
 import { useAuthStore } from "@/stores/useAuthStore-v2";
 import { useMessagingStore } from "@/stores/useMessagingStore";
+import "./darren-chat.css";
 
 function createMessageId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -307,87 +307,72 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col overflow-hidden"
+      className="darren-screen flex h-full min-h-0 flex-col overflow-hidden"
       style={{
         position: "relative",
         top: vpOffsetTop,
         height: `${vpHeight}px`,
-        fontFamily:
-          "var(--font-ui)",
-        background:
-          "radial-gradient(circle at 50% -12%, rgba(74,222,128,0.18), transparent 34%), radial-gradient(circle at 18% 22%, rgba(14,165,233,0.12), transparent 30%), linear-gradient(180deg, #060806 0%, #0a0f0a 50%, #030403 100%)",
       }}
     >
-      <style>{`
-        @keyframes darrenTypingDot {
-          0%, 76%, 100% { transform: translateY(0) scale(0.82); opacity: 0.28; }
-          38% { transform: translateY(-2px) scale(1); opacity: 0.92; }
-        }
-      `}</style>
-      <div
-        className="shrink-0 px-4"
+      <header
+        className="darren-header shrink-0"
         style={{ paddingTop: "calc(var(--safe-area-top) + 12px)" }}
       >
-        <div className="relative overflow-hidden rounded-[30px] border border-white/8 bg-[linear-gradient(180deg,rgba(16,22,17,0.96),rgba(8,12,9,0.98))] p-3 shadow-[0_22px_64px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.05)]">
-          <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.78),rgba(74,222,128,0))]" />
-          <div className="flex items-center gap-3">
+        <div className="darren-header-inner">
             <button
+              type="button"
               onClick={onBack}
               aria-label="Back"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[20px] border border-white/8 bg-white/[0.045] text-[#94a3b8] transition-colors hover:border-[#4ade80]/35 hover:text-white"
+              className="darren-back"
             >
-              <ArrowLeft size={20} />
+              <ArrowLeft size={22} strokeWidth={1.9} />
             </button>
-            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[22px] border border-[#4ade80]/30 bg-[#07100b] text-[#86efac] shadow-[0_0_28px_rgba(74,222,128,0.16)]">
+            <div className="darren-avatar">
               <img
                 src={darrenAvatarSrc}
                 alt="Darren"
                 className="h-full w-full object-cover"
               />
-              <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#4ade80] shadow-[0_0_12px_rgba(74,222,128,0.7)]" />
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-[23px] font-black leading-none text-white">
-                  Darren
-                </h1>
-                <Shield size={15} className="shrink-0 text-[#86efac]" />
-              </div>
-              <p className="mt-1 truncate text-[12px] font-bold uppercase tracking-[0.14em] text-[#64748b]">
-                {contextLine}
-              </p>
+            <div className="darren-header-copy">
+              <h1>Darren<span aria-hidden="true">.</span></h1>
+              <p>{contextLine}</p>
             </div>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px] border border-white/8 bg-white/[0.045] text-[#86efac]">
-              <Sparkles size={18} />
+            <div className="darren-header-mark" aria-hidden="true">
+              <Sparkles size={19} strokeWidth={1.8} />
             </div>
-          </div>
         </div>
-      </div>
+      </header>
 
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4"
+        className="darren-scroll min-h-0 flex-1 overflow-y-auto"
         data-darren-scroll
         style={{ scrollbarWidth: "none" }}
       >
-        <div className="flex min-h-full flex-col justify-end gap-3">
+        <div className="darren-thread">
           {messages.length <= 1 ? (
-            <>
-              <div className="mb-1 grid grid-cols-2 gap-2">
-                {samplePrompts.slice(0, 4).map((prompt) => (
+            <section className="darren-starters" aria-label="Conversation starters">
+              <div className="darren-starters-heading">
+                <span>START SOMETHING</span>
+                <h2>What&apos;s the plot?</h2>
+              </div>
+              <div className="darren-prompt-grid">
+                {samplePrompts.slice(0, 4).map((prompt, index) => (
                   <button
                     key={prompt}
                     type="button"
                     disabled={sending}
                     onClick={() => void sendText(prompt)}
-                    className="min-h-[58px] rounded-[22px] border border-white/8 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.032))] px-3 text-left text-[13px] font-extrabold leading-snug text-[#e5e7eb] shadow-[0_12px_28px_rgba(0,0,0,0.2)] transition-transform active:scale-[0.98] disabled:opacity-45"
+                    className="darren-prompt"
                   >
-                    {prompt}
+                    <span className="darren-prompt-number">0{index + 1}</span>
+                    <span>{prompt}</span>
                   </button>
                 ))}
               </div>
               <div
-                className="mb-1 flex gap-2 overflow-x-auto pb-1"
+                className="darren-actions"
                 style={{ scrollbarWidth: "none" }}
               >
                 {quickActions.map((action) => (
@@ -396,38 +381,26 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
                     type="button"
                     disabled={sending}
                     onClick={() => void sendText(action.prompt)}
-                    className="flex h-10 shrink-0 items-center gap-2 rounded-[18px] border border-white/8 bg-white/[0.055] px-3 text-[13px] font-black text-[#e5e7eb] shadow-[0_10px_24px_rgba(0,0,0,0.18)] transition-colors hover:border-[#4ade80]/30 disabled:opacity-45"
+                    className="darren-action"
                   >
-                    <span className="text-[#86efac]">{action.icon}</span>
+                    <span className="darren-action-icon">{action.icon}</span>
                     {action.label}
                   </button>
                 ))}
               </div>
-            </>
+            </section>
           ) : null}
 
-          {messages.map((message) => {
+          {messages.map((message, index) => {
             const fromDarren = message.from === "darren";
+            const showAvatar = fromDarren && (index === 0 || messages[index - 1].from !== "darren");
             return (
               <div
                 key={message.id}
-                className={`flex ${fromDarren ? "justify-start" : "justify-end"}`}
+                className={`darren-message-row ${fromDarren ? "is-darren" : "is-own"}`}
               >
-                <div
-                  className="max-w-[82%] whitespace-pre-wrap break-words px-4 py-3 text-[15px] font-semibold leading-relaxed shadow-[0_12px_30px_rgba(0,0,0,0.22)]"
-                  style={{
-                    borderRadius: fromDarren
-                      ? "22px 22px 22px 8px"
-                      : "22px 22px 8px 22px",
-                    background: fromDarren
-                      ? "linear-gradient(180deg, rgba(19,25,20,0.98), rgba(10,14,11,0.98))"
-                      : "linear-gradient(135deg, #4ade80, #22c55e)",
-                    border: fromDarren
-                      ? "1px solid rgba(255,255,255,0.08)"
-                      : "1px solid rgba(134,239,172,0.36)",
-                    color: fromDarren ? "#e5e7eb" : "#031006",
-                  }}
-                >
+                {fromDarren && (showAvatar ? <img className="darren-message-avatar" src={darrenAvatarSrc} alt="" /> : <span className="darren-message-avatar-spacer" />)}
+                <div className="darren-bubble">
                   {message.text}
                 </div>
               </div>
@@ -435,14 +408,15 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
           })}
 
           {sending ? (
-            <div className="flex justify-start">
-              <div className="flex items-center gap-1.5 rounded-[16px] rounded-bl-[6px] border border-white/8 bg-white/[0.035] px-3 py-2 text-[11px] font-bold text-[#86efac]">
-                <span className="text-[#64748b]">Darren</span>
-                <span className="flex items-center gap-[3px]">
+            <div className="darren-message-row is-darren">
+              <img className="darren-message-avatar" src={darrenAvatarSrc} alt="" />
+              <div className="darren-typing" aria-label="Darren is typing">
+                <span>Darren</span>
+                <span className="darren-typing-dots" aria-hidden="true">
                   {[0, 1, 2].map((dot) => (
                     <span
                       key={dot}
-                      className="h-1 w-1 rounded-full bg-[#86efac]"
+                      className="darren-typing-dot"
                       style={{
                         animation: `darrenTypingDot 1.35s ${dot * 0.17}s ease-in-out infinite`,
                       }}
@@ -454,7 +428,7 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
           ) : null}
 
           {error ? (
-            <div className="rounded-[18px] border border-red-400/20 bg-red-500/10 px-4 py-3 text-center text-sm font-bold text-red-200">
+            <div className="darren-error" role="alert">
               {error}
             </div>
           ) : null}
@@ -462,11 +436,11 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
       </div>
 
       <div
-        className="relative z-10 shrink-0 border-t border-white/8 bg-[rgba(4,7,5,0.94)] px-4 pt-2 backdrop-blur-xl"
+        className="darren-composer shrink-0"
         style={{ paddingBottom: "calc(var(--safe-area-bottom) + 12px)" }}
       >
         <form
-          className="flex items-end gap-2"
+          className="darren-composer-form"
           onSubmit={(event) => {
             event.preventDefault();
             void sendMessage();
@@ -477,7 +451,7 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
             onChange={(event) => setInput(event.target.value)}
             placeholder="Message Darren..."
             rows={1}
-            className="max-h-28 min-h-[48px] flex-1 resize-none overflow-y-auto rounded-[22px] border border-white/8 bg-white/[0.06] px-4 py-[13px] text-[15px] font-semibold leading-5 text-white outline-none placeholder:text-[#64748b] focus:border-[#4ade80]/35"
+            className="darren-input"
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
@@ -489,7 +463,7 @@ export function DarrenChatScreen({ onBack }: { onBack?: () => void }) {
             type="submit"
             disabled={!input.trim() || sending}
             aria-label="Send"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[20px] bg-[#4ade80] text-black shadow-[0_12px_28px_rgba(74,222,128,0.22)] transition-opacity disabled:opacity-40"
+            className="darren-send"
           >
             <Send size={20} strokeWidth={2.8} />
           </button>

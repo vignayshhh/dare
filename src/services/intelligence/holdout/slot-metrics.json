@@ -1,0 +1,136 @@
+{
+  "schema": "darren-slot-evaluation",
+  "version": 1,
+  "frozenHash": "fde1e1eb7a48e348cc28942a56c250a35a84b38ae60527fc32be91fd10487931",
+  "labels": {
+    "schema": "darren-participant-slot-annotation",
+    "version": "1.0.0",
+    "archivedSha256": "0fd03104b2c560edb3e01a5c6ef39d37c3c8f0f852980c21725e13f97e4bbe3c",
+    "originalTempSha256": "c09bc8cbf1241cf70f3208c8d6177543722510e220d32bd597bcc2527eb2e0e1",
+    "disclaimer": "Agent-authored annotation; not human-reviewed. Derived only from cases.json text, previous context, and expected labels; no engine source, engine execution, or holdout review/metrics/diagnostic/report artifacts were consulted."
+  },
+  "scope": {
+    "positives": 90,
+    "negativesExcluded": 90
+  },
+  "comparisonPolicy": {
+    "denominator": "gold-present rows for field exactMatchPct and coveragePct; all 90 positives for evidence message IDs",
+    "normalization": "Unicode NFKC; lowercase; curly-to-straight apostrophes; punctuation to spaces; collapsed whitespace; no fuzzy or semantic matching",
+    "participantFixtureRoles": {
+      "Arun": "speaker",
+      "Maya": "addressee only when emitted as the fixture reply author"
+    },
+    "evidence": "unordered exact set comparison of stable fixture message IDs"
+  },
+  "output": {
+    "suggestions": 45,
+    "noSuggestion": 45,
+    "categoryExact": 43,
+    "categoryMismatch": 2
+  },
+  "participants": {
+    "unresolved": 27,
+    "resolved": 18,
+    "noSuggestion": 45,
+    "executionErrors": 0
+  },
+  "fields": {
+    "commitmentSubject": {
+      "goldPresent": 83,
+      "outputPresent": 17,
+      "coveredGold": 17,
+      "coveragePct": 20.5,
+      "exact": 15,
+      "exactMatchPct": 18.1,
+      "exactAmongCoveredPct": 88.2,
+      "goldNull": 7,
+      "nullAgreement": 7,
+      "falseFill": 0
+    },
+    "linguisticProposer": {
+      "goldPresent": 90,
+      "outputPresent": 45,
+      "coveredGold": 45,
+      "coveragePct": 50,
+      "exact": 44,
+      "exactMatchPct": 48.9,
+      "exactAmongCoveredPct": 97.8,
+      "goldNull": 0,
+      "nullAgreement": 0,
+      "falseFill": 0
+    },
+    "recipient": {
+      "goldPresent": 64,
+      "outputPresent": 11,
+      "coveredGold": 8,
+      "coveragePct": 12.5,
+      "exact": 8,
+      "exactMatchPct": 12.5,
+      "exactAmongCoveredPct": 100,
+      "goldNull": 26,
+      "nullAgreement": 23,
+      "falseFill": 3
+    },
+    "action": {
+      "goldPresent": 90,
+      "outputPresent": 14,
+      "coveredGold": 14,
+      "coveragePct": 15.6,
+      "exact": 0,
+      "exactMatchPct": 0,
+      "exactAmongCoveredPct": 0,
+      "goldNull": 0,
+      "nullAgreement": 0,
+      "falseFill": 0
+    },
+    "object": {
+      "goldPresent": 77,
+      "outputPresent": 14,
+      "coveredGold": 14,
+      "coveragePct": 18.2,
+      "exact": 0,
+      "exactMatchPct": 0,
+      "exactAmongCoveredPct": 0,
+      "goldNull": 13,
+      "nullAgreement": 13,
+      "falseFill": 0
+    },
+    "condition": {
+      "goldPresent": 22,
+      "outputPresent": 8,
+      "coveredGold": 8,
+      "coveragePct": 36.4,
+      "exact": 3,
+      "exactMatchPct": 13.6,
+      "exactAmongCoveredPct": 37.5,
+      "goldNull": 68,
+      "nullAgreement": 68,
+      "falseFill": 0
+    },
+    "deadlinePhrase": {
+      "goldPresent": 30,
+      "outputPresent": 3,
+      "coveredGold": 3,
+      "coveragePct": 10,
+      "exact": 2,
+      "exactMatchPct": 6.7,
+      "exactAmongCoveredPct": 66.7,
+      "goldNull": 60,
+      "nullAgreement": 60,
+      "falseFill": 0
+    },
+    "evidenceMessageIds": {
+      "goldPresent": 90,
+      "outputPresent": 45,
+      "coveredGold": 45,
+      "coveragePct": 50,
+      "exact": 28,
+      "exactMatchPct": 31.1,
+      "exactAmongCoveredPct": 62.2,
+      "goldNull": 0,
+      "nullAgreement": 0,
+      "falseFill": 0
+    }
+  },
+  "errors": []
+}

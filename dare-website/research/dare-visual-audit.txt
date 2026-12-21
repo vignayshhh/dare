@@ -1,0 +1,242 @@
+﻿DARE VISUAL SOURCE AUDIT
+30 October 2026 — local repository evidence, not a production access audit.
+
+SCOPE AND EVIDENCE
+The website must extend the existing product identity. It must not replace DARE's
+characters with generated mascots or advertise generated reference screens as
+actual screenshots. This audit read the source sections responsible for the
+requested UI, shared character components/styles in full, and the relevant design
+reference README files. Large app screens also contain thousands of lines of
+unrelated API/composer logic; this audit targeted their visual implementation.
+The product research document records wider authored-document coverage.
+
+1. SOURCE OF TRUTH ORDER
+Current source components and their final CSS overrides outrank old screenshots.
+The complete product guide dated 2026-10-29 outranks older feature-tour copy.
+Actual saved screenshots establish captured appearance, not current behavior.
+Generated concept folders are design research only, and are excluded as website
+product imagery under the user's clarification.
+
+2. BRAND SURFACES AND COLOR
+src/app/globals.css declares:
+  --app-bg-base #030403; --app-bg-surface #0a0f0a
+  --background #0a0f0a; --foreground #ffffff
+  --card-bg #1a1a1a; --card-border #2a2a2a
+  --accent #4ade80; --accent-hover #22c55e
+  secondary text #94a3b8; tertiary text #64748b
+  success #4ade80; warning #fbbf24; error #ef4444.
+src/styles/design-system.css has older accent #00ff88 and primary #0a0f0a.
+Do not silently treat that older green as the active Feed/card green.
+The current Circle has its own cinematic surface: #090b0c, white #f7f7f4,
+muted #bdc7c1, mint #a7edce. The final Circle CSS supersedes older sage/green
+panels and collage-style root screenshots.
+
+Pop-social theme exists in globals and design-system: #fff8ef background,
+#17211d text, #23d98e mint, #21c7e8 aqua, #ff5f7e coral, #ffd84d yellow.
+For this website, use the familiar dark product inside actual UI demonstrations.
+Marketing surfaces can be art-directed around it without recoloring the app.
+
+3. TYPOGRAPHY
+globals.css --font-ui and --font-display reference var(--font-geist-sans),
+"Segoe UI", system-ui, sans-serif. --font-code references Geist Mono,
+Cascadia Mono, Consolas, monospace. Current layout.tsx does not initialize a
+Next font loader; no public .woff/.ttf assets were located by the font search.
+Therefore a claim that the current app definitely renders Geist is unsupported.
+Most visual hierarchy comes from very heavy weights, compact line height and
+negative tracking; the actual root screenshot shows a lowercase dare wordmark
+with a small bright green dot at its upper right. UI labels use smaller bold type.
+
+4. FEED — CURRENT, NOT THE OLDER GENERATED SCREEN
+Source: FeedScreen.tsx FeedStickman around line 389; final CSS around 6216–6927.
+The actual Story rail is the distinctive alternating upper/lower figure strip.
+The legacy circular Stories shell still appears in source but is not the active
+visual to replicate. Feed width is constrained and vertically arranged.
+Final CSS removes outer post-card borders, background panels, glow and shadow.
+Post header is flat, author name 16px/800. Media gets a 32px radius; single-media
+frame bleeds 9px beyond its normal width. Caption is 14px/560, line-height 1.48,
+then actions, then the social summary. Action hit area minimum 40px.
+Do not recreate older green glass cards simply because the initial JSX has them.
+The latest overrides explicitly suppress those treatments.
+
+5. EXACT CHARACTER FAMILY
+A. Shared StickmanBody — src/components/circles/StickmanBody.tsx + stickman.css
+  Head 48 x 48; body 56 x 56; spine 3 x 32; limbs 23 x 3 CSS px.
+  Head border 2px in identity/category color; head backing #101611.
+  Photo fills a circular head. Missing photo is two-letter initials normally,
+  or tiny existing dot-eyes/smile in compact mode. White spine at 80% opacity,
+  white limbs at 75%. Left arm x5/y11, right arm right5/y11.
+  Arms rotate -8 and +30 degrees; legs use x16/y35, +55/-55 degrees.
+  Compact: head32/body38/stroke2/spine22/limb15, arm x4/y8, leg x11/y24.
+  Motion origin 50% 72%. Status animations include available wave/float,
+  sleeping, watching-tv, studying, gaming, working, music, eating, gym,
+  commuting, partying, chilling and coffee. Reduced motion is supported.
+
+B. FeedStickman — FeedScreen.tsx
+  Intentionally NOT the same full-body dimensions as chat.
+  Huge head84; tiny body38; stroke2; spine22; arms15. No legs in the rail.
+  Rail height156, gap14, horizontal overflow. Four percentage-sized slots.
+  Top figures start at -12px. Body is ordered BEFORE head, height42, rotated
+  180 degrees; the photo itself stays upright. Bottom figures start y40.
+  Arms wave slightly with four label-hashed timing variants; a slow 5.8-second
+  float alters margin-top by 1px. Missing-avatar dot-eye smile is original UI.
+  Identity ring palette: #4ade80, #38bdf8, #fb7185, #facc15, #c084fc.
+  This is the strongest distinctive visual cue to retain on the website.
+
+C. PromiseTugFigures — same body, scaled .58
+  Overall figure width56 scaled to .58, team slot33 x38; body height32,
+  legs hidden. Right-hand figure body mirrored horizontally.
+  Elbow is the EXISTING SVG path M1 3 Q6 17 24 17, stroke2.5, round cap.
+  Secondary arm at .4 opacity. The original animation uses shared --promise-pull
+  so characters and rope seam cannot drift. Only active in-view app cards run.
+  Before reveal, neutral choice figures represent choices; do not invent voters.
+
+D. CourtStickman / Jail
+  Source src/components/court/CourtStickman.tsx. Avatar head configurable;
+  Jail passes size68 and colored 2px surrounding ring. Body40 x40, spine22 x3,
+  arms16 x3 at y8, legs17 x3. Defeated arms rotate +10/-10 degrees.
+  Normally arms -30/+30. Name is tiny rounded dark caption; role below uppercase.
+  Uses same palette as other character systems. Jail is not a new mascot.
+
+6. TEXT CARDS — PRESENTATION AND CATEGORY IDENTITY
+Source: PredictionFeedScreen.tsx; MainScreen.tsx SwipeableTruthCard;
+TextCardHeading.tsx; TextCardVoteControls.tsx + text-card-vote-controls.css.
+Core anatomy: 48px author avatar; author17px/800; time10px with tabular digits;
+13px subtitle such as "made a Prediction", category word colored.
+Declaration is LEFT ALIGNED with a 64px decorative opening quote occupying
+36px height. Main text is weight900, 1.08 line height, -.035em tracking.
+The exact TextCardDeclaration component colors the final 1–3 words and uses
+ResizeObserver/binary fitting based on remaining card height (minimum 28px).
+Standalone website preview preserves hierarchy but uses bounded responsive type,
+not that app's screen-height fitting algorithm.
+
+Prediction: #4ade80 vs #fda4af; Happens/Won't happen choices.
+  Surface gradient rgba(17,22,22,.98) to rgba(5,7,8,.99), 30px outer radius.
+Truth: heading/question accent #86efac; Truth/Lie choices. Question is compact
+  34–42px, weight700, line-height1.16. An answer must be shown as a distinct part
+  of the exchange. This is not simply a future claim using the wrong label.
+Promise: #c4b5fd heading, #b8a2f4 main lavender, #ddd0ff highlight; opposite rose.
+  Will keep / Will break. Surface #111214 -> #050607.
+Deal: #7dd3fc heading, #38bdf8 bar, pale #e0f2fe opposite. Must show separate
+  If I win / If I lose stakes. Surface #111010 -> #060708.
+Rumour: #fb7185 heading, #ffe4e6 opposite; Believe it / Call cap. #05070a base.
+Custom: #facc15 heading, #fda4af opposite; two authored choice labels. #050607.
+
+Stats area: rounded26, 1px white8% border, black24% fill, padding16. Small upper-
+case "What your friends think" (11px/900, .14em). Rope20 high, rounded full,
+2px internal padding, 4px gap, two halves. Choice labels below.
+Vote buttons: two-column grid gap12, minimum64px tall, radius18, 16px/800.
+Tinted background = currentColor14% mixed with #0b0e0c. Colored border42%.
+Actual app selection transitions to one selected state, supports tap voters and
+700ms hold-to-undo. Website demo need not claim full social/server behavior.
+
+7. MULTILIKE
+Sources: src/utils/feedLikeEffects.ts and FeedScreen.tsx LikeMilestoneStickman.
+Palette: #ff3b6b pink -> #9f3455 wine -> #c084fc lavender -> #38bdf8 blue ->
+#4ade80 green -> #facc15 gold (then wraps). Color interval15 taps; interpolation
+over first5 taps of each stage. Dance interval50. Product guide sets limit50 per
+person per post, so the later full palette loop should not imply unlimited taps.
+The author's OWN avatar becomes the celebratory figure, rather than a new mascot.
+50px overall head (46px avatar + padding), body58, spine33 x4, arms22 x4,
+legs26 x4. Animation measures post media and original author avatar for launch
+and return. Choreography: reveal, anticipation, jump arc, impact, dance, return.
+Repeated likes are distinguishable from unique people. Demo counts should be
+labeled as this visitor's taps, not fabricated community social proof.
+Final Feed CSS can force the action heart red even while effect palette changes.
+
+8. CURRENT CIRCLE HOME
+Sources: FriendCircleScreen.tsx and circle-home-cinematic.css (read fully).
+Current hero is /images/circle/night-friends.webp, cover-position49%, full bleed.
+Top right: switch-circle and profile controls; profile ring green. Dark gradient
+into #090b0c; identity overlaid near bottom: name white33–48px/900, friend count,
+"Tonight". Member row: plus in42px circle and 38px photo avatars with rings.
+Header height clamp350px/94vw/470px. Activity glimpse beneath, then Events,
+Week Highlights, Friends Highlights, and separately labeled Circle inspiration.
+Event card uses photographic /images/circle/rooftop-plans.webp where available,
+20px radius, white pill "Open event", title24–34px. Current UI is a photographic
+social space, not solely colorful game cards. Show this warmth on the website.
+Highlights are mixed-size grid: leading card spans two columns; smaller pairs
+below. Source-specific muted category colors. Sample inspiration is labeled.
+Do not claim every moment is already a synchronized permanent memory archive.
+
+9. JAIL ROOM
+Source: CircleJailScreen.tsx visual render section and CourtStickman.tsx.
+Outer scene max420px, min380px/max560px, radius32, 2px slate35% border.
+Brick effect is two repeating linear gradients: horizontal 34px rows,
+vertical 56px columns; background #1a211c -> #10150f -> #0a0d0a.
+Window80x60 at20/20, dark blue gradient, yellow moon, three window bars.
+Hanging light: 64px cord, 12px yellow bulb with warm bloom. Paper notes can
+scatter on wall in pastel yellow/green/pink/blue/lilac. Prisoner sits bottom52px.
+Foreground seven 5px bars with metallic gradient; crossbar at18% height.
+Bench uses brown wood gradient. Interaction objects include note, rose, paper,
+hug, bars and emoji. Release presents a stamped outcome and restored chat.
+For website, depict an explicitly example cell. Actual rules are majority vote,
+24h voting, 1h sentence; do not confuse theatrical cell with real-world sanctions.
+Some visitor activity is simulated, so do not show it as actual live friends.
+
+10. DARE CENTER / VISUAL GUIDE
+DareCenterScreen.tsx was inspected for its presentation and feature color mapping.
+It provides playful large text, colored accent scenes, short explanatory steps,
+and page-navigation controls. It also contains stale references (such as older
+social-signal claims). Use it for visual vocabulary, not current product promises.
+The product guide is the stronger factual source for the website sequence.
+
+11. SCREENSHOT AND ASSET TRIAGE
+Visually inspected:
+  authenticated-root-signed-in.png — authentic saved desktop Feed, alternating
+    fallback-head rail, lowercase wordmark. Wide partial screen with old nav and
+    dev badge; useful evidence, poor promotional image.
+  authenticated-circle-final.png — authentic saved desktop Circle collage, but
+    superseded by current cinematic cover source. Do not present as current UI.
+  authenticated-events-final.png — authentic saved desktop "Plans worth keeping"
+    header; wide partial view and dev badge. Useful typographic reference.
+  authenticated-before-mobile.png — authentic mobile Event Before screen,
+    actual 390x844 viewport, still contains dev badge. More coherent screenshot
+    than desktop cuts, but fixture "Design review night" is test content.
+  docs/design-references/bundled-ui-v2-2026-10-25/08-circle.png — visually inspected
+    generated concept, explicitly excluded as current-app imagery.
+
+docs/design-references/{bundled-ui,bundled-ui-v2,play-first-ui-v3}-2026-10-25
+README files identify generated concepts. They have superseded navigation and
+occasionally different character proportions. None should replace source UI.
+docs/mockups/prediction-exact-chatlist.png uses an SVG mockup plus copied source
+figure CSS; render-exact-stickman.mjs establishes this. It is a source-informed
+mockup, not a literal current rendered app screenshot.
+output/visualizations/story-rail-{current,refined}.png are comparison mockups.
+Its design notes explicitly say source reconstruction, not authenticated capture.
+output/visualizations/story-rail-assets/*.jpg are existing downloaded pravatar
+sample portraits, not the user's actual contacts. Suitable for marked examples.
+public/images/circle and public/images/events are existing app assets; use them
+only as existing imagery, not newly generated assets. No new image generation.
+
+12. WEBSITE IMPLEMENTATION HANDOFF
+dare-website/stickmen.js and stickmen.css port existing character code into
+standalone markup. Class/keyframe prefixes isolate it from app styles.
+  stickman({label,avatar,color,compact,animate,status})
+  feedStickman({label,avatar,accent,placement,animate})
+  storyRail(people); storyColors
+Functions return escaped HTML strings. Avatar URLs are restricted to ordinary
+relative or HTTP(S) sources. Figures are decorative; controls remain external.
+
+dare-website/product-previews.js and product-previews.css port text-card visual
+anatomy and static Jail scene geometry. textCard({type,interactive,avatar,author})
+returns a marked example; six categories. Controller owns data-vote handlers.
+jailScene({avatar,name}) returns display-only static source-derived cell.
+The text-card copy is fictional and does not imply actual user activity. No new
+icons were invented: the tug elbow is copied directly from the existing app path.
+These source ports intentionally omit app network calls and stateful auth flows.
+
+13. ART DIRECTION RECOMMENDATION
+Lead with the human proposition and recognizable original rail, then show the
+ordinary photo/feed layer before escalating into Prediction/Dare/Truth play.
+Show a single readable example at a time rather than a wall of tiny screens.
+Let Multilike be something the visitor can touch; let a text-card choice reveal
+the group's dynamic locally. Keep Circle warmth and occasional Jail theater.
+Show actual component details large enough to understand. Avoid invented metric
+badges, generic feature-icon grids, fake testimonials, or a new cartoon mascot.
+Motion should reveal cause and effect and preserve reduced-motion behavior.
+
+14. VERIFICATION LIMITS
+JS helpers passed node --check. This audit has not run authenticated multi-person
+journeys or independently verified all app mechanics. Source-derived website
+ports still require browser layout QA by the website owner at desktop/mobile.
+

@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import type { TruthPost } from "../../middleware/adapters/data-adapters";
 import { SwipeableTruthCard } from "./MainScreen";
+import { PreviewTextCardFlip } from "./PreviewTextCardFlip";
 import { useContentStore } from "../../stores/useContentStore";
 import { useTruthInteractionStore } from "../../stores/useTruthInteractionStore";
+import { useAuthStore } from "../../stores/useAuthStore-v2";
 
 interface TruthsListScreenProps {
   userId?: string;
@@ -31,6 +33,9 @@ export function TruthsListScreen({
 }: TruthsListScreenProps) {
   const voteOnTruth = useContentStore((s) => s.voteOnTruth);
   const recordVote = useTruthInteractionStore((s) => s.recordVote);
+  const truthComments = useTruthInteractionStore((s) => s.comments);
+  const truthVotes = useTruthInteractionStore((s) => s.voteData);
+  const { user } = useAuthStore();
   const [currentTruthIndex, setCurrentTruthIndex] = useState(0);
   const isTruthScrollingRef = useRef(false);
 
@@ -292,15 +297,26 @@ export function TruthsListScreen({
                 backfaceVisibility: "hidden",
               }}
             >
-              <SwipeableTruthCard
-                post={truth}
-                onVoteClick={handleVoteClick}
-                onOpenVoteModal={handleOpenVoteModal}
-                cardIndex={0}
-                currentIndex={0}
-                isDragging={false}
-                isCurrentCard={index === currentTruthIndex}
-                lockInternalScroll
+              <PreviewTextCardFlip
+                front={<SwipeableTruthCard
+                  post={truth}
+                  onVoteClick={handleVoteClick}
+                  onOpenVoteModal={handleOpenVoteModal}
+                  cardIndex={0}
+                  currentIndex={0}
+                  isDragging={false}
+                  isCurrentCard={index === currentTruthIndex}
+                  lockInternalScroll
+                />}
+                author={{ id: truth.challengerId || truth.id, name: truth.challenger.nickname, avatar: truth.challenger.avatar }}
+                category="Truth" accent="#86efac" statement={truth.question} cardId={truth.id}
+                photoUrl={truth.photoUrl} sourceRef={truth.sourceRef} createdAt={truth.createdAt}
+                sourceTable="truths"
+                comments={(truthComments[truth.id] || []).map((comment) => ({ id: comment.id, text: comment.text, author: { name: comment.displayName || comment.username, avatar: comment.avatarUrl } }))}
+                voters={[...(truthVotes[truth.id]?.truthVoters || []), ...(truthVotes[truth.id]?.lieVoters || [])].map((voter) => ({ id: voter.ouserId, name: voter.displayName, avatar: voter.avatarUrl }))}
+                votes={Object.fromEntries([...(truthVotes[truth.id]?.truthVoters || []), ...(truthVotes[truth.id]?.lieVoters || [])].map((voter) => [voter.ouserId, voter.vote]))}
+                voteValues={["TRUTH", "LIE"]}
+                onPostComment={async (text) => { if (user) await useTruthInteractionStore.getState().addComment(truth.id, user.id, user.username || "", user.displayName || user.username || "You", user.avatar || "", text); }}
               />
             </div>
           ))}

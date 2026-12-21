@@ -38,6 +38,7 @@ function mapStory(row: StoryRow, views: Array<{ viewer_id: string }> = []): Stor
     viewCount: viewers.length,
     viewers,
     viewerViewCounts: Object.fromEntries(viewers.map((id) => [id, 1])),
+    pollId: typeof extra.pollId === "string" ? extra.pollId : null,
   };
 }
 
@@ -68,10 +69,10 @@ export class StoryRepository implements IStoryRepository {
     return mapStory(data as StoryRow);
   }
 
-  async getStoryById(storyId: string): Promise<Story | null> {
+  async getStoryById(storyId: string, includeViewers = true): Promise<Story | null> {
     const [{ data, error }, views] = await Promise.all([
       this.client.from("stories").select("id,author_id,body,media_path,visibility,expires_at,created_at,legacy_payload").eq("id", storyId).maybeSingle(),
-      this.client.from("story_views").select("viewer_id").eq("story_id", storyId).limit(1000),
+      includeViewers ? this.client.from("story_views").select("viewer_id").eq("story_id", storyId).limit(1000) : Promise.resolve({ data: [] }),
     ]);
     if (error || !data) return null;
     return mapStory(data as StoryRow, views.data ?? []);
@@ -123,6 +124,7 @@ export class StoryRepository implements IStoryRepository {
         viewCount: Number(row.view_count ?? 0),
         viewers: hasViewed ? [userId] : [],
         viewerViewCounts: hasViewed ? { [userId]: 1 } : {},
+        pollId: typeof metadata.pollId === "string" ? metadata.pollId : null,
       };
       const dedicatedTo = row.dedicated_to_id
         ? {

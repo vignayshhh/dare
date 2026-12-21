@@ -191,6 +191,8 @@ async function buildTruthPost(truth: TruthEntity): Promise<TruthPost | null> {
 
     return {
       id: truth.id,
+      sourceRef: truth.sourceRef,
+      photoUrl: truth.photoUrl,
       challengerId: truth.challengerId,
       receiverId: truth.receiverId,
       challenger: {
@@ -253,8 +255,9 @@ async function buildDarePost(dare: any): Promise<DarePost | null> {
       description: dare.description,
       proof: dare.proofMediaUrl
         ? {
-            type: (dare.proofMediaType === "VIDEO" ? "video" : "image") as
+            type: (dare.proofMediaType === "VIDEO" ? "video" : dare.proofMediaType === "TEXT" ? "audio" : "image") as
               | "video"
+              | "audio"
               | "image",
             url: dare.proofMediaUrl,
             thumbnail: dare.proofThumbnailUrl || dare.proofMediaUrl,

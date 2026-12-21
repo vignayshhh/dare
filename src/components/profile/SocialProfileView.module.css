@@ -920,8 +920,9 @@
   min-height: 260px;
   place-items: center;
   padding: 30px;
-  border: 1px dashed rgba(255, 255, 255, 0.17);
-  border-radius: 30px;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
   color: var(--profile-muted);
   text-align: center;
 }
@@ -1636,3 +1637,25 @@
     animation: none;
   }
 }
+
+/* Editorial Drama: the existing open bands, with small hand-drawn accents. */
+.emptyState > div { display: grid; justify-items: center; }
+.storyBand { position: relative; }
+.storyBand:disabled, .loreNote:disabled { cursor: default; }
+.storyBand:disabled:hover, .loreNote:disabled:hover { background: transparent; transform: none; }
+.storyBand:focus-visible, .loreNote:focus-visible { outline: 2px solid var(--profile-accent); outline-offset: 4px; }
+.verdictLayout { grid-template-columns: minmax(0, 1fr) 70px; align-items: center; gap: 10px; }
+.storyTitle, .loreNoteTitle { line-height: 1.08; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.dramaMark { display: block; width: 70px; height: 56px; pointer-events: none; }
+.dramaMark[data-kind="eyes"] { color: #e5f6ff; background: radial-gradient(ellipse, rgba(56,189,248,.13), transparent 72%); }
+.dramaMark[data-kind="stamp"] { color: var(--profile-accent); transform: rotate(-12deg); }
+.dramaMark[data-kind="scribble"] { width: 90px; height: 30px; margin: 0 8px 0 auto; color: var(--profile-yellow); }
+.dareMedia { width: 100%; }
+.darePlaceholder { display: grid; height: 100%; place-items: center; color: var(--profile-accent); background: radial-gradient(ellipse at 60% 35%, rgba(251,113,133,.1), transparent 70%); }
+.loreNote:last-child { border-bottom: 0; padding-bottom: 6px; }
+.socialSection { padding: 26px 2px 20px; }
+.socialHeading { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.045em; color: var(--profile-ink); }
+.emptyState + .socialSection { border-top: 1px solid var(--profile-line); }
+.utilityRow { margin-top: 0; }
+.utilityRow button { min-height: 44px; }
+@media (max-width: 360px) { .verdictLayout { grid-template-columns: minmax(0, 1fr) 52px; } .dramaMark { width: 52px; } }

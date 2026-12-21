@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
 import type { ChangeEvent, CSSProperties } from "react";
 import {
   ArrowLeft,
@@ -1069,7 +1070,7 @@ function ChallengeRoomGroupChat({
                 return (
                   <article
                     key={message.id}
-                    className={`flex w-full gap-2.5 ${isOwn ? "flex-row-reverse" : "flex-row"}`}
+                    className={`flex w-full items-start gap-2.5 ${isOwn ? "flex-row-reverse" : "flex-row"}`}
                   >
                     {!isOwn ? (
                       <Avatar
@@ -1077,18 +1078,19 @@ function ChallengeRoomGroupChat({
                         alt={message.displayName}
                         fallbackText={message.displayName.charAt(0)}
                         size={36}
+                        className="mt-[19px] shrink-0"
                         style={{ border: "1.5px solid rgba(74,222,128,0.18)" }}
                       />
                     ) : null}
                     <div
-                      className={`flex max-w-[78%] flex-col ${isOwn ? "items-end" : "items-start"}`}
+                      className={`flex min-w-0 max-w-[78%] flex-col ${isOwn ? "items-end" : "items-start"}`}
                     >
                       {!isOwn ? (
                         <div className="mb-1 flex max-w-full items-center gap-1.5 px-1">
-                          <span className="truncate text-[12px] font-black text-[#bbf7d0]">
+                          <span className="min-w-0 truncate text-[12px] font-black text-[#bbf7d0]">
                             {message.displayName}
                           </span>
-                          <span className="text-[10px] font-bold text-[#64748b]">
+                          <span className="min-w-0 truncate text-[10px] font-bold text-[#64748b]">
                             @{message.username}
                           </span>
                         </div>
@@ -2172,6 +2174,7 @@ export function ChallengeRoomScreen({
   challenge: JoinedChallengeRun;
   onBack: () => void;
 }) {
+  const showcaseMode = useShowcaseMode();
   const { user } = useAuthStore();
   const [activePanel, setActivePanel] = useState<RoomPanel>(null);
   const [showOptions, setShowOptions] = useState(false);
@@ -2317,8 +2320,8 @@ export function ChallengeRoomScreen({
     submittedToday || localSubmittedDay === effectiveChallenge.day;
 
   const mockProofs = useMemo(
-    () => buildMockProofs(effectiveChallenge),
-    [effectiveChallenge],
+    () => showcaseMode ? buildMockProofs(effectiveChallenge) : [],
+    [effectiveChallenge, showcaseMode],
   );
   const proofs = useMemo(
     () =>

@@ -1,4 +1,4 @@
-# Contextual Circle chat
+7i# Contextual Circle chat
 
 Implementation and research notes, 17 October 2026.
 
@@ -18,17 +18,17 @@ Supabase recommends Broadcast for database changes when scalability matters. Pos
 
 Implemented request budget:
 
-| Action | Client database operations |
-| --- | --- |
-| Chat-list Circle entry | None; reuse loaded Circle registry |
-| Open/reconnect group chat | Topic lookup + latest 40-message page |
-| Send text | One RPC; one durable row; returned canonical message |
-| Receive text | Merge Broadcast payload; no refetch/profile lookup |
-| Retry uncertain send | Same UUID RPC; returns existing row |
-| Earlier history | One indexed page of 40 using `seq < cursor` |
-| Status update in active chat | Compact status patch; no refetch |
-| Read original context from a normal card | One joined query, only after explicit tap |
-| Hidden/background chat | Channel removed; no chat polling |
+| Action                                   | Client database operations                           |
+| ---------------------------------------- | ---------------------------------------------------- |
+| Chat-list Circle entry                   | None; reuse loaded Circle registry                   |
+| Open/reconnect group chat                | Topic lookup + latest 40-message page                |
+| Send text                                | One RPC; one durable row; returned canonical message |
+| Receive text                             | Merge Broadcast payload; no refetch/profile lookup   |
+| Retry uncertain send                     | Same UUID RPC; returns existing row                  |
+| Earlier history                          | One indexed page of 40 using `seq < cursor`          |
+| Status update in active chat             | Compact status patch; no refetch                     |
+| Read original context from a normal card | One joined query, only after explicit tap            |
+| Hidden/background chat                   | Channel removed; no chat polling                     |
 
 This is an architectural request budget, not a measured production throughput claim. Supabase also bills/limits Realtime delivery and egress: one Broadcast delivered to many connected members is not one free message. Database broadcasts add Realtime infrastructure work. See [Realtime pricing](https://supabase.com/docs/guides/realtime/pricing) and [benchmarks](https://supabase.com/docs/guides/realtime/benchmarks). Do not equate fewer client requests with zero server cost.
 

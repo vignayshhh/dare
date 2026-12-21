@@ -367,6 +367,15 @@ class FeedService {
     }
   }
 
+  /** Exact source lookup: reuse stored counters, without reading likes/comments. */
+  async getSourcePost(postId: string): Promise<PostWithAuthor | null> {
+    const post = await this.getPost(postId);
+    if (!post) return null;
+    const author = await this.getPostAuthor(post.author_id);
+    if (!author) return null;
+    return { ...post, author } as PostWithAuthor;
+  }
+
   async getPostWithAuthor(
     postId: string,
     userId?: string,
@@ -497,7 +506,7 @@ class FeedService {
     if (readError) throw readError;
     if (existing) {
       const { error } = await this.client.from("post_reactions").update({
-        taps: Math.min(50, (existing.taps ?? 0) + 1),
+        taps: Math.min(50_000, (existing.taps ?? 0) + 1),
         updated_at: new Date().toISOString(),
       }).eq("post_id", postId).eq("user_id", userId).eq("reaction", "LIKE");
       if (error) throw error;

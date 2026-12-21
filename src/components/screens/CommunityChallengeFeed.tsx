@@ -8,10 +8,12 @@ export function CommunityChallengeFeed({
   challenges,
   joinedChallengeIds = new Set(),
   onPreview,
+  listMode = false,
 }: {
   challenges: CommunityChallenge[];
   joinedChallengeIds?: Set<string>;
   onPreview: (challenge: CommunityChallenge) => void;
+  listMode?: boolean;
 }) {
   const reelRef = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
@@ -57,6 +59,7 @@ export function CommunityChallengeFeed({
   );
 
   useEffect(() => {
+    if (listMode) return;
     const container = reelRef.current;
     if (!container) return;
 
@@ -92,15 +95,15 @@ export function CommunityChallengeFeed({
         wheelUnlockTimer.current = null;
       }
     };
-  }, [challenges.length, handleWheel]);
+  }, [challenges.length, handleWheel, listMode]);
 
   return (
     <div
       ref={reelRef}
       aria-label="Community dares"
-      className="community-challenge-reel min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
+      className={listMode ? "community-challenge-list grid gap-5 px-3" : "community-challenge-reel min-h-0 flex-1 overflow-y-auto overflow-x-hidden"}
       style={{
-        scrollSnapType: "y mandatory",
+        scrollSnapType: listMode ? "none" : "y mandatory",
         scrollBehavior: "smooth",
         WebkitOverflowScrolling: "touch",
         overscrollBehaviorY: "contain",
@@ -117,9 +120,9 @@ export function CommunityChallengeFeed({
         <section
           key={challenge.id}
           data-community-card-active={activeIndex === index ? "true" : undefined}
-          className="flex h-full min-h-full snap-start snap-always items-start justify-center overflow-hidden px-2 pt-[18px]"
+          className={listMode ? "flex items-start justify-center" : "flex h-full min-h-full snap-start snap-always items-start justify-center overflow-hidden px-2 pt-[18px]"}
           style={{
-            paddingBottom: "calc(var(--bottom-nav-total-height, 82px) + 10px)",
+            paddingBottom: listMode ? 0 : "calc(var(--bottom-nav-total-height, 82px) + 10px)",
             contain: "layout paint style",
             transform: "translateZ(0)",
             backfaceVisibility: "hidden",

@@ -1,0 +1,30 @@
+{
+    "created":  "2026-11-01",
+    "counts":  {
+                   "total":  180,
+                   "positive":  90,
+                   "negative":  90,
+                   "multiMessage":  66,
+                   "byLanguage":  {
+                                      "english":  60,
+                                      "tanglish":  60,
+                                      "mixed":  60
+                                  },
+                   "byCategory":  {
+                                      "deal":  15,
+                                      "verdict":  15,
+                                      "promise":  15,
+                                      "rumour":  15,
+                                      "prediction":  15,
+                                      "dare":  15
+                                  }
+               },
+    "sha256":  {
+                   "review-unscored.csv":  "086ffc04e53a860cd5717c80bc9a3bc50ba76b8aa09f2d2a5175a8d0c5833d4e",
+                   "cases.json":  "dfbeb6bc2bb06d6fa3be7289878fd7ec04b839e08e77d8ee7bf1938204b58667",
+                   "evaluate.cjs":  "33314fc3e9be8ed31480e2272da4573b4636b34f770f42bef96abbf59f1574e4"
+               },
+    "engineHashAlgorithm":  "SHA256 over ordered relative source file name, NUL byte, file bytes for index.ts, types.ts, normalize.ts, rules.ts, processMessage.ts",
+    "scoringLockedUntilFrozenHash":  true
+}
+

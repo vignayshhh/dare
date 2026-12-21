@@ -112,6 +112,18 @@ html {
   overflow: hidden;
 }
 
+/* Preview galleries are documents with many cards, unlike the fixed app shell. */
+html:has(.preview-index-page),
+html:has(.play-preview-gallery),
+html:has(.dare-card-preview-page),
+body:has(.preview-index-page),
+body:has(.play-preview-gallery),
+body:has(.dare-card-preview-page) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: auto;
+}
+
 body {
   background: var(--app-bg-base);
   color: var(--foreground);
@@ -320,43 +332,6 @@ body::after {
   100% {
     opacity: 0;
     transform: scale(3.8);
-  }
-}
-
-@keyframes predictionVoteConfirm {
-  0% {
-    opacity: 0;
-    transform: scale(0.78) translateY(10px);
-    box-shadow: 0 0 0 rgba(74, 222, 128, 0);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.04) translateY(-2px);
-    box-shadow: 0 16px 38px rgba(74, 222, 128, 0.2);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
-  }
-}
-
-@keyframes predictionVoteUndo {
-  0% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-  34% {
-    opacity: 0.94;
-    transform: scale(0.98) translateY(-1px);
-  }
-  72% {
-    opacity: 0.42;
-    transform: scale(0.91) translateY(5px);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.78) translateY(12px);
   }
 }
 
@@ -660,6 +635,7 @@ body::after {
     */
     --safe-area-bottom: max(var(--safe-area-bottom-raw), 16px);
     --bottom-nav-inline-inset: 10px;
+    --bottom-nav-content-height: 75px;
     --bottom-nav-bottom-offset: var(--safe-area-bottom);
     --bottom-nav-bottom-padding: 0px;
     --bottom-nav-radius: 30px;
@@ -808,6 +784,14 @@ body::after {
   animation: appScreenEnter var(--motion-slow) var(--motion-ease-out) both;
   will-change: opacity, transform;
   contain: layout paint style;
+}
+
+/* Scrollable overlays must override the base overlay's overflow: hidden. */
+.app-overlay-screen.full-height-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .app-bottom-nav-motion {
@@ -1226,6 +1210,90 @@ body::after {
     box-shadow 180ms ease;
 }
 
+.auth-investor-button {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  border: 0;
+  background: transparent;
+  color: #cbb7ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.auth-investor-button[aria-pressed="true"] {
+  color: #f0e5ff;
+}
+
+.auth-investor-button:focus-visible {
+  outline: 2px solid #cbb7ff;
+  outline-offset: 3px;
+}
+
+.feed-screen-premium .feed-preview-play-link {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  margin-top: 12px;
+  padding: 15px 0 4px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #f7f7f4;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.feed-screen-premium .feed-preview-play-link span {
+  grid-column: 1 / -1;
+  color: #cbb7ff;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+
+.feed-screen-premium .feed-preview-play-link strong {
+  overflow: hidden;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.22;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-screen-premium .feed-preview-play-link b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #cbb7ff;
+  position: relative;
+  padding-bottom: 3px;
+  font-size: 13px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.feed-screen-premium .feed-preview-play-link b::after {
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  content: "";
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(203, 183, 255, 0.95), rgba(203, 183, 255, 0.22));
+}
+
+.feed-screen-premium .feed-preview-play-link:focus-visible {
+  outline: 2px solid #cbb7ff;
+  outline-offset: 4px;
+}
+
 .auth-primary-button {
   border: 0;
   background: #f8fafc;
@@ -1425,6 +1493,15 @@ body::after {
 .auth-screen {
   isolation: isolate;
   background: #090909 !important;
+  /* The auth form can exceed short browser/mobile viewports. Keep the
+     decorative scene in place while allowing the actual sign-in controls
+     to remain reachable with native scrolling. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  height: 100vh;
+  min-height: 100vh;
+  max-height: 100vh;
 }
 
 .auth-atmosphere {
@@ -3015,6 +3092,40 @@ html[data-dare-theme="dark"] .appearance-toggle-thumb {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
 
+/* The bottom navigation is a deliberately dark, action-first surface. Keep
+   the mobile rail stable even when the pop-social theme applies broad button
+   and text overrides elsewhere in the app. */
+.dare-bottom-nav .dare-bottom-nav-surface {
+  background: #0d0f10 !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.dare-bottom-nav .dare-bottom-nav-button {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+}
+
+.dare-bottom-nav .dare-bottom-nav-icon {
+  color: rgba(255, 255, 255, 0.72) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.dare-bottom-nav .dare-bottom-nav-icon[data-active="true"] {
+  color: #ffffff !important;
+}
+
+.dare-bottom-nav .dare-bottom-nav-button:nth-child(3) .dare-bottom-nav-icon {
+  background: #ffffff !important;
+  color: #0b0d0c !important;
+  box-shadow: none !important;
+}
+
 html[data-dare-theme="pop-social"] .story-music-widget,
 html[data-dare-theme="pop-social"] .story-delete-zone {
   background: rgba(255, 255, 255, 0.76) !important;
@@ -3044,7 +3155,7 @@ html[data-dare-theme="pop-social"] svg {
   --interaction-ink: #fff7f8;
   --interaction-muted: rgba(255, 231, 235, 0.52);
   --interaction-line: rgba(255, 255, 255, 0.1);
-  position: relative;
+  position: absolute;
   isolation: isolate;
   background: var(--interaction-canvas) !important;
   color: var(--interaction-ink);
@@ -3270,4 +3381,247 @@ html[data-dare-theme="pop-social"] svg {
 .interaction-flow-screen .create-dare-screen .space-y-3 > button[class*="border-[#4ade80]"] {
   border-color: rgba(251,113,133,.52) !important;
   background: rgba(251,113,133,.1) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Premium social polish
+
+   Shared interaction layer for the dark Event and main-feed surfaces. These
+   rules deliberately stay class-scoped so they can improve existing Tailwind
+   compositions without changing their behavior or data flow.
+---------------------------------------------------------------------------- */
+:root {
+  --dare-ink: #f7f8f7;
+  --dare-muted: #9da5a1;
+  --dare-dim: #707974;
+  --dare-surface: #111512;
+  --dare-surface-raised: #171d19;
+  --dare-surface-soft: rgba(255, 255, 255, 0.045);
+  --dare-line: rgba(255, 255, 255, 0.11);
+  --dare-line-strong: rgba(255, 255, 255, 0.18);
+  --dare-blue: #46b9ff;
+  --dare-blue-soft: rgba(70, 185, 255, 0.14);
+  --dare-pink: #f38dbb;
+  --dare-shadow: 0 22px 60px rgba(0, 0, 0, 0.32);
+  --dare-shadow-deep: 0 28px 80px rgba(0, 0, 0, 0.48);
+  --dare-radius-card: 24px;
+  --dare-radius-control: 16px;
+  --dare-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Keep the black canvas rich without introducing a visible texture on media. */
+body::after {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(70, 185, 255, 0.035), transparent 27%),
+    radial-gradient(circle at 92% 76%, rgba(243, 141, 187, 0.025), transparent 25%),
+    var(--app-bg-base);
+}
+
+/* Keyboard users should get the same clear affordance as touch users. */
+:is(button, a, input, textarea, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--dare-blue);
+  outline-offset: 3px;
+}
+
+.app-pressable,
+.app-modal-sheet button,
+.app-modal-dialog button,
+.interaction-flow-screen button {
+  transition-timing-function: var(--dare-ease);
+}
+
+.app-pressable:hover:not(:disabled),
+.app-modal-sheet button:hover:not(:disabled),
+.app-modal-dialog button:hover:not(:disabled),
+.interaction-flow-screen button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.app-pressable:active:not(:disabled),
+.app-modal-sheet button:active:not(:disabled),
+.app-modal-dialog button:active:not(:disabled),
+.interaction-flow-screen button:active:not(:disabled) {
+  filter: brightness(0.98);
+}
+
+/* The reusable sheets used by feed, Event chapters and creation flows. */
+.app-modal-backdrop {
+  background-color: rgba(1, 3, 2, 0.76);
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+}
+
+.app-modal-sheet,
+.app-modal-dialog {
+  border-color: var(--dare-line-strong);
+  box-shadow:
+    var(--dare-shadow-deep),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.app-modal-sheet::before {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.app-modal-sheet-scroll,
+.full-height-scroll,
+[data-scroll-container="true"] {
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+}
+
+/* Make Event cards read as one continuous story while retaining utility-card
+   spacing in the rest of the app. */
+[data-event-screen="true"] :is(article, section)[class*="rounded-2xl"],
+[data-event-screen="true"] :is(article, section)[class*="rounded-[24px]"],
+[data-event-screen="true"] :is(article, section)[class*="rounded-[26px]"] {
+  border-color: var(--dare-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+[data-event-screen="true"] :is(h1, h2, h3) {
+  letter-spacing: -0.045em;
+}
+
+[data-event-screen="true"] img,
+[data-event-screen="true"] video {
+  background: var(--dare-surface);
+}
+
+/* Safe-area spacing for fixed bottom controls and chapter action bars. */
+.app-bottom-nav,
+[data-fixed-bottom-bar="true"] {
+  padding-bottom: var(--safe-area-bottom);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .app-modal-sheet,
+  .app-modal-dialog {
+    border-radius: 28px 28px 0 0;
+  }
+
+  .app-modal-sheet::before {
+    margin-top: 9px;
+  }
+
+  .app-modal-sheet-scroll,
+  .full-height-scroll,
+  [data-scroll-container="true"] {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    background: var(--app-bg-base);
+  }
+
+  .app-modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Header back arrows stay full-size tap targets without a decorative tile. */
+html body :is(header, [class*="header" i]) button:has(svg.lucide-arrow-left):not([aria-label^="Previous" i]),
+html body :is(header, [class*="header" i]) button:has(svg.lucide-chevron-left):not([aria-label^="Previous" i]) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Feed story creation: the same charcoal, white and soft mint as the feed. */
+.story-composer { background:#0d0f10; }
+.story-composer .story-camera-surface { background:radial-gradient(circle at 50% 35%,#27312c 0%,#171c1a 38%,#0d0f10 85%); }
+.story-composer .story-glass-button { border-color:#ffffff24; background:#1a1e1fd9; box-shadow:0 8px 24px #0008,inset 0 1px #ffffff12; }
+.story-composer .story-glass-button:active { background:#303839; }
+.story-composer .story-right-toolbar { gap:10px; right:max(14px,env(safe-area-inset-right,0px)); }
+.story-composer .story-tool-button { width:46px; height:46px; }
+.story-composer .story-share-panel { left:16px; right:16px; gap:9px; padding:12px; border:1px solid #ffffff20; border-radius:22px; background:#0d0f10e8; box-shadow:0 18px 44px #0009; backdrop-filter:blur(16px); }
+.story-composer .story-share-pill { height:44px; border:1px solid #ffffff24; border-radius:13px; background:#222829; box-shadow:none; color:#dce2df; font-weight:750; }
+.story-composer .story-share-pill.is-active { border-color:#f4f6f2; background:#343b3b; color:#fff; }
+.story-composer .story-post-button { height:50px; border-radius:14px; background:#f4f6f2; color:#111515; box-shadow:none; font-weight:800; }
+.story-composer .story-gallery-sheet { border-color:#ffffff20; background:#141718; backdrop-filter:blur(18px); }
+.story-composer .story-gallery-grid { scrollbar-width:none; }
+.story-composer .story-gallery-grid::-webkit-scrollbar { display:none; }
+.story-composer .story-gallery-tile { border-color:#ffffff1c; background:#222829; }
+.story-composer .story-shutter { border-color:#f4f6f2; background:#ffffff24; }
+.story-composer .story-audience-card { border-color:#ffffff20; border-radius:19px; background:#1a1e1fe8; }
+.story-composer .story-panel { background:#0d0f10f2; }
+.story-composer .story-text-size-badge { border-color:#ffffff24; color:#f4f6f2; }
+.story-composer :is(button,input,textarea):focus-visible { outline:2px solid #fff; outline-offset:2px; }
+@media(prefers-reduced-motion:reduce) { .story-composer { animation:none; } }
+
+/* Viewing keeps the media immersive while the controls echo the feed. */
+.dare-story-viewer > div { background:#0d0f10; }
+.dare-story-viewer button[aria-label="Make a card from this story"] { min-height:42px; border:1px solid #ffffff35; border-radius:13px; background:#1a1e1fe8; font-size:12px; font-weight:750; }
+.dare-story-viewer button[aria-label="Story options"],
+.dare-story-viewer button[aria-label="Mute story"],
+.dare-story-viewer button[aria-label="Unmute story"] { border:1px solid #ffffff25; background:#1a1e1fdb; }
+.dare-story-viewer input[aria-label="Reply to story"] { font-size:16px; }
+.dare-story-viewer input[aria-label="Reply to story"]::placeholder { color:#c2c9c5; }
+.dare-story-viewer div:has(> input[aria-label="Reply to story"]) { border-color:#ffffff35 !important; background:#1a1e1fe0 !important; box-shadow:none !important; }
+.dare-story-viewer .app-modal-sheet { border-color:#ffffff1a; background:#0d0f10; background-image:none; }
+.dare-story-viewer .app-modal-sheet-content { scrollbar-width:none; }
+.dare-story-viewer .app-modal-sheet-content::-webkit-scrollbar { display:none; }
+.dare-story-viewer button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.dare-story-entering {
+  animation: dare-story-enter 300ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.dare-story-entering-prev {
+  animation: dare-story-enter-prev 300ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes dare-story-enter-prev {
+  from { opacity: .62; transform: translate3d(-14px, 0, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.dare-story-overlay-entering {
+  animation: dare-story-overlay-enter 240ms ease-out both;
+}
+
+@keyframes dare-story-overlay-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dare-story-outgoing-next,
+.dare-story-outgoing-prev {
+  animation: dare-story-exit-next 300ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.dare-story-outgoing-prev { animation-name: dare-story-exit-prev; }
+
+@keyframes dare-story-enter {
+  from { opacity: .62; transform: translate3d(14px, 0, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes dare-story-exit-next {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(-20px, 0, 0) scale(.985); }
+}
+
+@keyframes dare-story-exit-prev {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(20px, 0, 0) scale(.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dare-story-entering,
+  .dare-story-entering-prev,
+  .dare-story-overlay-entering,
+  .dare-story-outgoing-next,
+  .dare-story-outgoing-prev { animation: none; }
 }

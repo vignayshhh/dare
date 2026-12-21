@@ -1,0 +1,83 @@
+.truth-conversation-screen {
+  background: #0b0c0d !important;
+  color: #f5f4f0;
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+}
+
+.truth-conversation-toolbar {
+  background: #111214 !important;
+  border-color: #292a2e !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.truth-conversation-toolbar > .pointer-events-none { display: none; }
+.truth-conversation-toolbar .app-pressable {
+  background: #1d1e20 !important;
+  border-color: #37393d !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #f5f4f0 !important;
+}
+.truth-conversation-toolbar h2 { font-size: 16px; font-weight: 750; }
+.truth-conversation-toolbar p { color: #a7aaa9; font-size: 11px; }
+
+.truth-conversation-time-chip > div,
+html[data-dare-theme="pop-social"] .truth-conversation-time-chip > div {
+  background: #17191a !important;
+  border-color: #303236 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #adb3af !important;
+}
+
+.truth-conversation-question-bubble {
+  background: #111214 !important;
+  border-color: #303236 !important;
+  box-shadow: none !important;
+}
+.truth-conversation-answer-bubble {
+  background: #15221a !important;
+  border-color: rgba(134, 239, 172, .34) !important;
+  box-shadow: none !important;
+}
+.truth-conversation-bubble .blur-xl { display: none; }
+.truth-conversation-question-bubble > span:first-child { border-color: #303236; }
+.truth-conversation-answer-bubble > span:first-child { border-color: rgba(134, 239, 172, .34); }
+.truth-conversation-question-bubble .rounded-full {
+  background: transparent;
+  border: 0;
+  padding-inline: 0;
+  color: #86efac;
+}
+.truth-conversation-question-text {
+  font-size: clamp(23px, 6.2vw, 29px) !important;
+  font-weight: 750 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -.012em;
+}
+.truth-conversation-question-text[data-length="long"] {
+  font-size: 18px !important;
+  line-height: 1.35 !important;
+}
+.truth-conversation-question-accent { color: #86efac; }
+.truth-conversation-answer-text {
+  font-size: clamp(21px, 5.8vw, 27px) !important;
+  font-weight: 750 !important;
+  line-height: 1.24 !important;
+  letter-spacing: -.01em;
+}
+.truth-conversation-answer-text[data-length="medium"] { font-size: 21px !important; line-height: 1.35 !important; }
+.truth-conversation-answer-text[data-length="long"] { font-size: 17px !important; line-height: 1.5 !important; }
+.truth-conversation-status { color: #9fa7a1 !important; }
+
+.truth-conversation-action > div {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .truth-conversation-screen,
+  .truth-conversation-bubble,
+  .truth-conversation-time-chip,
+  .truth-conversation-action { animation: none !important; }
+}

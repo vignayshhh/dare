@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
   MouseEvent as ReactMouseEvent,
@@ -18,6 +18,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import "./verdicts-cinematic.css";
 import { Avatar } from "../ui/Avatar";
 import { apiFetch } from "@/lib/apiClient";
 import { useImmersiveOverlayStore } from "@/stores/useImmersiveOverlayStore";
@@ -294,6 +295,22 @@ function MediaBlock({
           }}
         />
       )}
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-center gap-2">
+        <Avatar
+          src={verdict.author.avatar_url}
+          alt={verdict.author.display_name || verdict.author.username}
+          userId={verdict.author.id}
+          username={verdict.author.username}
+          size="sm"
+        />
+        <span className="text-[14px] font-black text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]">
+          {verdict.author.display_name || verdict.author.username}
+        </span>
+        <span className="text-[13px] font-semibold text-white/70">· {timeAgo(verdict.created_at)}</span>
+        <span className="ml-auto text-[11px] font-black uppercase tracking-[0.16em] text-cyan-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]">
+          {verdict.scope === "topics" ? verdict.topic || "TOPIC" : "FRIENDS"}
+        </span>
+      </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/42 to-transparent" />
     </button>
   );
@@ -581,9 +598,11 @@ function VerdictResultsSplit({
 function VerdictVoterRail({
   verdict,
   onOpen,
+  compact = false,
 }: {
   verdict: VerdictDTO;
   onOpen?: () => void;
+  compact?: boolean;
 }) {
   const voters = (verdict.voter_preview || []).slice(0, 5);
   if (voters.length === 0) return null;
@@ -608,9 +627,11 @@ function VerdictVoterRail({
           </span>
         ))}
       </span>
-      <span className="ml-2 text-[12px] font-extrabold leading-none text-white/58">
-        voted
-      </span>
+      {!compact && (
+        <span className="ml-2 text-[12px] font-extrabold leading-none text-white/58">
+          voted
+        </span>
+      )}
     </>
   );
 
@@ -977,9 +998,9 @@ function VerdictVoteActions({
             key={choice}
             type="button"
             onClick={() => commitVote(choice)}
-            className={`verdict-vote-option verdict-vote-option-${choice} relative min-h-[54px] overflow-hidden rounded-[16px] border border-white/9 bg-white/[0.045] px-3 text-center transition-[transform,border-color,background-color] duration-200 hover:border-[#4ade80]/28 hover:bg-white/[0.065] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]`}
+            className={`verdict-vote-option verdict-vote-option-${choice} relative min-h-[68px] overflow-hidden rounded-[18px] border-2 px-3 text-center transition-[transform,border-color,background-color,box-shadow] duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${choice === "one" ? "border-white bg-white text-black shadow-[0_14px_28px_rgba(255,255,255,0.14)]" : "border-white/55 bg-transparent text-white hover:border-white"}`}
           >
-            <span className="relative z-10 block truncate text-[14px] font-black text-white/84">
+            <span className={`relative z-10 block truncate text-[17px] font-black ${choice === "one" ? "text-black" : "text-white"}`}>
               {label}
             </span>
           </button>
@@ -989,75 +1010,120 @@ function VerdictVoteActions({
   );
 }
 
-function VerdictCard({
+export function VerdictCard({
   verdict,
+  hasVoted,
+  pending = false,
   onVote,
   onUndoVote,
   onOpen,
   onOpenVoters,
 }: {
   verdict: VerdictDTO;
+  hasVoted: boolean;
+  pending?: boolean;
   onVote: (choice: VerdictChoice) => void;
   onUndoVote: () => void;
   onOpen: () => void;
   onOpenVoters: () => void;
 }) {
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdOrigin = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+  const [holding, setHolding] = useState<VerdictChoice | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const previousTop = useRef<number | null>(null);
+  const contentAnimation = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const element = contentRef.current;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top;
+    const previous = previousTop.current;
+    contentAnimation.current?.cancel();
+    if (previous !== null && Math.abs(previous - top) > 1 && element.animate &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      contentAnimation.current = element.animate([
+        { transform: `translateY(${previous - top}px)` }, { transform: 'translateY(0)' },
+      ], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+    previousTop.current = top;
+    return () => { previousTop.current = element.getBoundingClientRect().top; };
+  }, [hasVoted]);
+  useEffect(() => () => contentAnimation.current?.cancel(), []);
+  const cancelHold = () => {
+    if (holdTimer.current !== null) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    holdOrigin.current = null;
+    setHolding(null);
+  };
+  useEffect(() => () => {
+    if (holdTimer.current !== null) clearTimeout(holdTimer.current);
+  }, [verdict.id, verdict.my_vote]);
+
   return (
-    <article className="pop-verdict-card flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[24px] border border-white/9 bg-[#0d100d] shadow-[0_20px_54px_rgba(0,0,0,0.3)]">
-      <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-3.5">
-        <Avatar
-          src={verdict.author.avatar_url}
-          alt={verdict.author.display_name || verdict.author.username}
-          userId={verdict.author.id}
-          username={verdict.author.username}
-          size="sm"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-extrabold text-white">
-            {verdict.author.display_name || verdict.author.username}
-          </div>
-          <div className="mt-0.5 truncate text-[12px] font-semibold text-white/34">
-            @{verdict.author.username.replace(/^@/, "")} ·{" "}
-            {timeAgo(verdict.created_at)}
+    <article className="vc-card">
+      <div className="vc-media">
+        {verdict.media_type === "VIDEO" ? (
+          <video src={verdict.media_url} controls playsInline preload="metadata" aria-label={verdict.question} />
+        ) : <img src={verdict.media_url} alt={verdict.question} loading="lazy" />}
+        <div className="vc-author">
+          <Avatar src={verdict.author.avatar_url} alt={verdict.author.display_name || verdict.author.username} size={34} disableRealtime />
+          <div><strong>{verdict.author.display_name || verdict.author.username}</strong><time>{timeAgo(verdict.created_at)}</time>
+            {verdict.scope === "topics" && verdict.topic && <span className="vc-category">{verdict.topic}</span>}
           </div>
         </div>
       </div>
-
-      <div className="shrink-0 px-4 pb-3">
-        <h2 className="m-0 line-clamp-2 text-left text-[23px] font-black leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
-          {verdict.question}
-        </h2>
-        {verdict.description && (
-          <p className="mt-1.5 line-clamp-1 max-w-[30rem] text-left text-[12px] font-medium leading-snug text-white/40">
-            {verdict.description}
-          </p>
-        )}
-      </div>
-
-      <MediaBlock verdict={verdict} onOpen={onOpen} />
-
-      <div className="shrink-0 px-4 pb-4 pt-2.5">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <VerdictVoterRail verdict={verdict} onOpen={onOpenVoters} />
-          </div>
-          <button
-            type="button"
-            onClick={onOpen}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[12px] bg-white/[0.055] px-3 text-[11px] font-black text-white/58 transition-[transform,background-color,color] duration-200 hover:bg-white/[0.085] hover:text-white/82 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4ade80]"
-            aria-label="Open comments"
-          >
-            <MessageCircle size={13} strokeWidth={2.3} />
-            {verdict.comments_count.toLocaleString()} comments
-          </button>
+      <div className="vc-content" ref={contentRef}>
+        <h2>{verdict.question}</h2>
+        <div className="vc-choices">
+          {(["one", "two"] as const).map(choice => (
+            <button key={choice} className="vc-choice" type="button"
+              aria-disabled={pending}
+              data-holding={holding === choice}
+              data-filled={hasVoted ? verdict.my_vote === choice : choice === "one"}
+              aria-pressed={verdict.my_vote === choice}
+              title={verdict.my_vote === choice ? "Hold to undo your vote" : undefined}
+              onPointerDown={(event) => {
+                cancelHold();
+                suppressClick.current = false;
+                if (pending || event.button !== 0 || verdict.my_vote !== choice) return;
+                setHolding(choice);
+                holdOrigin.current = { x: event.clientX, y: event.clientY };
+                holdTimer.current = setTimeout(() => {
+                  holdTimer.current = null;
+                  suppressClick.current = true;
+                  setHolding(null);
+                  onUndoVote();
+                }, 650);
+              }}
+              onPointerMove={(event) => {
+                const origin = holdOrigin.current;
+                if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) cancelHold();
+              }}
+              onPointerUp={cancelHold}
+              onPointerLeave={cancelHold}
+              onPointerCancel={cancelHold}
+              onContextMenu={(event) => { if (verdict.my_vote === choice || suppressClick.current) event.preventDefault(); }}
+              onClick={() => {
+                if (suppressClick.current) { suppressClick.current = false; return; }
+                if (!pending && verdict.my_vote !== choice) onVote(choice);
+              }}>
+              {choice === "one" ? verdict.choice_one_text : verdict.choice_two_text}
+            </button>
+          ))}
         </div>
-        <div className="mt-2.5">
-          <VerdictVoteActions
-            verdict={verdict}
-            onVote={onVote}
-            onUndo={onUndoVote}
-          />
-        </div>
+        {hasVoted && <div className="vc-results" aria-label="Vote results">
+          <div className="vc-bar"><span style={{transform: `scaleX(${percent(verdict.choice_one_votes, verdict.total_votes) / 100})`}} /></div>
+          <div className="vc-counts"><span>{verdict.choice_one_votes} {verdict.choice_one_text}</span><span>{verdict.choice_two_votes} {verdict.choice_two_text}</span></div>
+        </div>}
+        {(hasVoted || verdict.voter_preview?.length > 0) && <div className="vc-footer">
+          <VerdictVoterRail verdict={verdict} compact onOpen={hasVoted ? onOpenVoters : undefined} />
+          {hasVoted && <>
+            <span className="vc-total">{verdict.total_votes} votes</span>
+            <button type="button" onClick={onOpen} aria-label="Open comments"><MessageCircle size={22} />{verdict.comments_count}</button>
+          </>}
+        </div>}
+        {pending ? <span className="vc-undo" role="status">Saving…</span> : hasVoted && <button type="button" className="vc-undo" onClick={onUndoVote}>Undo vote</button>}
       </div>
     </article>
   );
@@ -1609,9 +1675,11 @@ function VerdictThreadScreen({
 export function VerdictsScreen({
   isActive = true,
   initialVerdictId,
+  onCreate,
 }: {
   isActive?: boolean;
   initialVerdictId?: string | null;
+  onCreate?: () => void;
 }) {
   const {
     friends,
@@ -1625,6 +1693,7 @@ export function VerdictsScreen({
     loadVerdicts,
     vote,
     removeVote,
+    votingById,
     loadComments,
     addComment,
   } = useVerdictsStore();
@@ -1648,7 +1717,7 @@ export function VerdictsScreen({
   );
   const activeItems = scope === "friends" ? friends : topics;
   const reelItems = useMemo(
-    () => sortVerdictsForSocialFeed(activeItems, sessionVotedIds),
+    () => [...activeItems],
     [activeItems, sessionVotedIds],
   );
   const [activeReelIndex, setActiveReelIndex] = useState(0);
@@ -2017,11 +2086,11 @@ export function VerdictsScreen({
   };
   const reelTopPadding = "pt-[calc(var(--safe-area-top)+78px)]";
   const reelBottomPadding =
-    "pb-[calc(var(--bottom-nav-total-height,82px)+28px)]";
+    "pb-[calc(var(--bottom-nav-total-height,82px)+12px)]";
   const reelSectionClass = `flex h-full min-h-full snap-start snap-always items-stretch justify-center overflow-hidden ${reelTopPadding} ${reelBottomPadding}`;
 
   return (
-    <div className="screen-container pop-verdicts-screen relative overflow-hidden bg-[#050705] text-white">
+    <div className="screen-container pop-verdicts-screen verdict-cinema relative overflow-hidden bg-[#050705] text-white">
       <style>{`
         @keyframes verdictButtonPulseOne {
           0% {
@@ -2088,96 +2157,14 @@ export function VerdictsScreen({
       `}</style>
       <div className="pop-verdicts-bg pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-14%,rgba(255,255,255,0.075),transparent_34%),radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.035),transparent_28%),linear-gradient(180deg,#070707_0%,#0b0b0b_52%,#030303_100%)]" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-[calc(var(--safe-area-top)+8px)]">
-        <div className="pointer-events-auto mx-auto max-w-2xl">
-          <div className="relative">
-            <div className="flex gap-2">
-              <div className="pop-verdicts-toggle grid min-w-0 flex-1 grid-cols-2 rounded-full border border-white/10 bg-black/46 p-1 shadow-[0_18px_44px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_-1px_0_rgba(255,255,255,0.03)] backdrop-blur-xl">
-                {[
-                  {
-                    id: "friends" as VerdictScope,
-                    label: "Friends",
-                    icon: Users,
-                  },
-                  {
-                    id: "topics" as VerdictScope,
-                    label: "Topics",
-                    icon: Globe2,
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const active = scope === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setScope(item.id);
-                        setTopicMenuOpen(false);
-                      }}
-                      className={`flex min-h-[44px] items-center justify-center gap-2 rounded-full text-[14px] font-black transition-all ${
-                        active
-                          ? "bg-white text-black shadow-[0_14px_30px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.72)]"
-                          : "text-white/48 hover:text-white/72"
-                      }`}
-                    >
-                      <Icon size={16} />
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {scope === "topics" && (
-                <button
-                  type="button"
-                  onClick={() => setTopicMenuOpen((open) => !open)}
-                  className={`pop-verdicts-filter flex h-[52px] min-w-[52px] items-center justify-center rounded-full border text-white/72 shadow-[0_18px_44px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl transition-all ${
-                    topicMenuOpen
-                      ? "border-white/18 bg-white/[0.08]"
-                      : "border-white/10 bg-black/46 hover:text-white"
-                  }`}
-                  aria-label={`Filter topic: ${topic}`}
-                >
-                  <Filter size={18} />
-                </button>
-              )}
-            </div>
-
-            {scope === "topics" && topicMenuOpen && (
-              <div className="pop-verdicts-dropdown absolute right-0 top-[58px] w-full max-w-[420px] rounded-[24px] border border-white/10 bg-[#070707]/94 p-3 shadow-[0_26px_70px_rgba(0,0,0,0.56),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_-1px_0_rgba(255,255,255,0.03)] backdrop-blur-2xl">
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <span className="text-[11px] font-black uppercase tracking-[0.16em] text-white/62">
-                    Topic filter
-                  </span>
-                  <span className="max-w-[150px] truncate text-[12px] font-black text-white/54">
-                    {topic}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {TOPICS.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => {
-                        setTopic(item);
-                        setTopicMenuOpen(false);
-                      }}
-                      className={`min-h-[38px] rounded-full border px-3 text-[12px] font-black transition-all ${
-                        topic === item
-                          ? "border-white/22 bg-white/[0.12] text-white shadow-[0_12px_28px_rgba(255,255,255,0.08)]"
-                          : "border-white/8 bg-white/[0.045] text-white/48 hover:text-white/72"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-[calc(var(--safe-area-top)+12px)]">
+        <div className="pointer-events-auto mx-auto flex max-w-2xl items-center justify-between">
+          <h1 className="m-0 text-[22px] font-black tracking-[-0.04em] text-white">Verdicts</h1>
+          <button type="button" aria-label="Create a verdict" onClick={onCreate} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-[0_14px_30px_rgba(255,255,255,0.14)] transition-transform active:scale-95">
+            <span className="text-[28px] font-light leading-none">+</span>
+          </button>
         </div>
-      </div>
+      </header>
 
       <div
         className="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-area-top)+72px)] z-20 flex justify-center transition-all duration-300"
@@ -2210,7 +2197,7 @@ export function VerdictsScreen({
         onTouchEnd={handleReelTouchEnd}
         onTouchCancel={handleReelTouchEnd}
         onWheel={handleReelWheel}
-        className="verdicts-reel relative z-10 flex-1 overflow-hidden px-2"
+        className="verdicts-reel relative z-10 flex-1 overflow-hidden px-1.5"
         style={{
           touchAction: "pan-y",
           overscrollBehaviorY: "contain",
@@ -2246,6 +2233,8 @@ export function VerdictsScreen({
                 <section key={verdict.id} className={reelSectionClass}>
                   <VerdictCard
                     verdict={verdict}
+                    hasVoted={Boolean(verdict.my_vote)}
+                    pending={Boolean(votingById[verdict.id])}
                     onVote={(choice) => handleVote(verdict, choice)}
                     onUndoVote={() => handleRemoveVote(verdict)}
                     onOpen={() => openDetail(verdict)}

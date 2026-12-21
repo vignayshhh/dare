@@ -5,12 +5,15 @@ import { getChatSource } from "@/lib/chatContext";
 import { ChatSourceQuote } from "../circles/CircleChatScreen";
 
 import { useState } from "react";
+import { OptionalCardPhoto, uploadCardPhoto } from "../ui/OptionalCardPhoto";
+import "./create-promise-cinematic.css";
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarClock,
   Check,
   HeartHandshake,
-  Sparkles,
+  LoaderCircle,
   UserRound,
   Users,
 } from "lucide-react";
@@ -49,6 +52,7 @@ export function CreatePromiseScreen({
   const createPromise = useDramaStore((state) => state.createPromise);
   const [audience, setAudience] = useState<PromiseAudience>("self");
   const [promiseText, setPromiseText] = useState(() => getChatSource()?.body.slice(0, 280) || "");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [targetLabel, setTargetLabel] = useState("");
   const [dueAt, setDueAt] = useState(defaultDueValue);
   const [status, setStatus] = useState<"idle" | "sending" | "posted">("idle");
@@ -65,7 +69,9 @@ export function CreatePromiseScreen({
     setStatus("sending");
     setSubmitError("");
     try {
+    const photoUrl = await uploadCardPhoto(photoFile, user.id);
     await createPromise({
+      photoUrl,
       promise: promiseText,
       audience,
       dueAt: safeDueIso(dueAt),
@@ -89,123 +95,59 @@ export function CreatePromiseScreen({
   };
 
   return (
-    <div className="promise-create-screen h-dvh overflow-y-auto overscroll-contain text-white">
-      <style>{`
-        .promise-create-screen {
-          background:
-            radial-gradient(circle at 50% -14%, rgba(56,189,248,0.2), transparent 34%),
-            radial-gradient(circle at 12% 16%, rgba(74,222,128,0.12), transparent 28%),
-            radial-gradient(circle at 92% 8%, rgba(192,132,252,0.1), transparent 24%),
-            linear-gradient(180deg, #050708 0%, #061014 48%, #030304 100%);
-          font-family: var(--font-ui);
-        }
-      `}</style>
-
-      {submitError && <p role="alert" className="px-4 text-sm text-rose-300">{submitError}</p>}
-      {getChatSource() && <ChatSourceQuote source={getChatSource()!} />}
-      <div className="px-4 pb-[calc(124px+var(--safe-area-bottom))] pt-[calc(16px+var(--safe-area-top))]">
-        <div className="mb-5 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/80 shadow-[0_12px_30px_rgba(0,0,0,0.28)]"
-            aria-label="Back"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <div className="min-w-0">
-            <p className="m-0 text-[11px] font-black uppercase tracking-[0.18em] text-[#7dd3fc]">
-              Promise
-            </p>
-            <h1 className="m-0 text-[28px] font-black leading-none">
-              Put it on record
-            </h1>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(16,24,28,0.94),rgba(6,9,11,0.98))] p-4 shadow-[0_18px_54px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
-            <div className="mb-3 flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.14em] text-white/42">
-              <HeartHandshake size={15} className="text-[#7dd3fc]" />
-              The promise
+    <div className="promise-create-screen">
+      <div className="promise-create-shell">
+        <header className="promise-create-nav">
+          <button type="button" onClick={onBack} className="promise-back" aria-label="Back"><ArrowLeft size={21} /></button>
+          <span className="promise-nav-spacer" aria-hidden="true" />
+        </header>
+        <main className="promise-create-content">
+          <div className="promise-create-heading"><p>Promise</p><h1>Make it count</h1></div>
+          {getChatSource() && <ChatSourceQuote source={getChatSource()!} />}
+          <section className="promise-create-section">
+            <label htmlFor="promise-text" className="sr-only">The promise</label>
+            <div className="promise-text-surface">
+              <textarea id="promise-text" value={promiseText} onChange={e => setPromiseText(e.target.value)} placeholder="I promise to..." maxLength={280} disabled={status !== "idle"} />
+              <span className="promise-character-count">{promiseText.length}/280</span>
             </div>
-            <textarea
-              value={promiseText}
-              onChange={(e) => setPromiseText(e.target.value)}
-              placeholder="I promise to..."
-              maxLength={280}
-              className="min-h-[120px] w-full resize-none rounded-[22px] border border-white/8 bg-black/24 px-4 py-4 text-[20px] font-black leading-[1.16] text-white outline-none placeholder:text-white/24 focus:border-[#38bdf8]/35"
-            />
+            <OptionalCardPhoto file={photoFile} onChange={setPhotoFile} accent="#c4b5fd" disabled={status !== "idle"} />
           </section>
-
-          <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(16,24,28,0.94),rgba(6,9,11,0.98))] p-4 shadow-[0_18px_54px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
-            <div className="mb-3 flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.14em] text-white/42">
-              <Users size={15} className="text-[#7dd3fc]" />
-              Who is it to?
-            </div>
-            <div className="grid grid-cols-3 gap-2">
+          <section className="promise-create-section">
+            <h2 className="promise-field-label">Who?s this promise for?</h2>
+            <div className="promise-audiences" role="group" aria-label="Promise audience">
               {([
-                ["self", UserRound, "Myself"],
-                ["friend", HeartHandshake, "A friend"],
-                ["crew", Sparkles, "The crew"],
+                ["self", UserRound, "Myself"], ["friend", HeartHandshake, "A friend"], ["crew", Users, "The crew"],
               ] as const).map(([itemAudience, Icon, label]) => (
-                <button
-                  key={itemAudience}
-                  type="button"
-                  onClick={() => setAudience(itemAudience)}
-                  className={`flex flex-col items-center gap-1.5 rounded-[18px] border px-2 py-3 text-[12px] font-black transition-all ${
-                    audience === itemAudience
-                      ? "border-[#38bdf8]/36 bg-[#38bdf8]/12 text-white"
-                      : "border-white/8 bg-white/[0.035] text-white/52"
-                  }`}
-                >
-                  <Icon size={18} className="text-[#7dd3fc]" />
-                  {label}
+                <button key={itemAudience} type="button" onClick={() => setAudience(itemAudience)} aria-pressed={audience === itemAudience} disabled={status !== "idle"} className="promise-audience">
+                  <Icon size={17} aria-hidden="true" />{label}
                 </button>
               ))}
             </div>
-
-            {audience === "friend" && <select aria-label="Promise recipient" className="mt-3 w-full rounded-xl bg-zinc-900 p-3 text-white" value={targetId} onChange={e => setTargetId(e.target.value)}><option value="">Choose a Circle member</option>{circle?.members.filter(m => m.id !== user?.id).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>}
-            {audience === "crew" && (
-              <input
-                value={targetLabel}
-                onChange={(e) => setTargetLabel(e.target.value)}
-                placeholder={audience === "crew" ? "the crew" : "who is it to?"}
-                maxLength={80}
-                className="mt-3 h-13 w-full rounded-[18px] border border-white/8 bg-black/24 px-4 text-[15px] font-bold text-white outline-none placeholder:text-white/25 focus:border-[#38bdf8]/35"
-              />
+            {audience === "friend" && (
+              <select aria-label="Promise recipient" className="promise-create-input promise-target" value={targetId} disabled={status !== "idle"} onChange={e => setTargetId(e.target.value)}>
+                <option value="">Choose a Circle member</option>
+                {circle?.members.filter(m => m.id !== user?.id).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
             )}
+            {audience === "crew" && <input aria-label="Crew name" value={targetLabel} onChange={e => setTargetLabel(e.target.value)} placeholder="Name your crew" maxLength={80} disabled={status !== "idle"} className="promise-create-input promise-target" />}
           </section>
-
-          <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(16,24,28,0.92),rgba(6,9,11,0.97))] p-4 shadow-[0_18px_54px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
-            <div className="mb-3 flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.14em] text-white/42">
-              <CalendarClock size={15} className="text-[#facc15]" />
-              Due by
+          <section className="promise-create-section">
+            <label htmlFor="promise-due" className="promise-field-label">Due by</label>
+            <div className="promise-date-surface">
+              <CalendarClock size={20} aria-hidden="true" />
+              <input id="promise-due" type="datetime-local" value={dueAt} onChange={e => setDueAt(e.target.value)} disabled={status !== "idle"} />
             </div>
-            <input
-              type="datetime-local"
-              value={dueAt}
-              onChange={(e) => setDueAt(e.target.value)}
-              className="h-[52px] w-full rounded-[18px] border border-white/8 bg-black/24 px-4 text-[15px] font-black text-white outline-none [color-scheme:dark] focus:border-[#facc15]/36"
-            />
           </section>
-        </div>
-
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-[linear-gradient(180deg,rgba(5,7,8,0.82),rgba(5,7,8,0.98))] px-4 pb-[calc(16px+var(--safe-area-bottom))] pt-4 backdrop-blur-xl">
-          <button
-            type="button"
-            disabled={!canPost}
-            onClick={handleSubmit}
-            className={`flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-black uppercase tracking-[0.08em] transition-all ${
-              canPost
-                ? "bg-[linear-gradient(135deg,#38bdf8,#0ea5e9)] text-[#04121a] shadow-[0_12px_30px_rgba(56,189,248,0.28)]"
-                : "bg-white/[0.06] text-white/35"
-            }`}
-          >
-            {status === "posted" ? <Check size={19} /> : <HeartHandshake size={18} />}
-            {status === "posted" ? "Posted" : "Post Promise"}
+          {submitError && <p role="alert" className="promise-submit-error">{submitError}</p>}
+        </main>
+        <footer className="promise-create-footer">
+          <button type="button" disabled={!canPost} onClick={handleSubmit} className="promise-submit" aria-busy={status === "sending"}>
+            {status === "posted" && <Check size={19} aria-hidden="true" />}
+            {status === "sending" && <LoaderCircle size={19} className="promise-submit-spinner" aria-hidden="true" />}
+            {status === "posted" ? "Promise made" : status === "sending" ? "Making your promise?" : "Make the promise"}
+            {status === "idle" && <ArrowRight size={19} aria-hidden="true" />}
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   );

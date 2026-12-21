@@ -1,9 +1,9 @@
 "use client";
 
-import { X, Target, MessageSquare, Share2, ArrowRight, Users, Sparkles, Scale, Handshake, Wand2, Layers, Megaphone, HeartHandshake } from "lucide-react";
+import { X, Target, MessageSquare, Share2, ArrowRight, Users, Sparkles, Handshake, Wand2, Layers, Megaphone, HeartHandshake } from "lucide-react";
 import { useState, useEffect } from "react";
 
-type CreateAction = "truth" | "prediction" | "deal" | "custom" | "rumour" | "promise" | "dare" | "community-dare" | "feed" | "verdict";
+type CreateAction = "truth" | "prediction" | "deal" | "custom" | "rumour" | "promise" | "dare" | "community-dare" | "feed";
 type StepTrigger = "text-verdicts";
 type ActionId = CreateAction | StepTrigger;
 
@@ -71,15 +71,6 @@ export function ActionPickerScreen({
       accent: "#facc15",
       background:
         "linear-gradient(135deg, rgba(250,204,21,0.15), rgba(255,255,255,0.035))",
-    },
-    {
-      id: "verdict",
-      title: "Create Verdict",
-      description: "Post a photo and make people choose",
-      icon: Scale,
-      accent: "#facc15",
-      background:
-        "linear-gradient(135deg, rgba(250,204,21,0.15), rgba(251,113,133,0.055))",
     },
   ];
   const verdictActions: Array<{

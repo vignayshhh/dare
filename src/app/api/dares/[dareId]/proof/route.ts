@@ -66,10 +66,10 @@ export const POST = withSecurity(
     await Promise.all([
       createAlert({
         userId: data.challenger_id,
-        type: "DARE_PROOF_SUBMITTED",
+        type: "DARE_COMPLETED",
         entityId: id,
         actorId: ctx.uid,
-        message: `${actor.name} submitted proof for your dare`,
+        message: `${actor.name} completed your dare`,
         metadata: {
           challengerId: data.challenger_id,
           receiverId: data.receiver_id,
@@ -80,19 +80,18 @@ export const POST = withSecurity(
           navigateTo: "main",
         },
       }).catch(() => {}),
-      // The receiver has supplied proof; it is not public until the
-      // challenger reviews it.
+      // Completion is final on successful proof submission. The receiver sees
+      // the same terminal state; no review queue or second decision exists.
       createAlert({
         userId: data.receiver_id,
-        type: "DARE_POSTED",
+        type: "DARE_COMPLETED",
         entityId: id,
         actorId: ctx.uid,
-        message: "Your dare proof is waiting for review",
+        message: "Your dare is complete",
         metadata: {
           challengerId: data.challenger_id,
           receiverId: data.receiver_id,
           description: data.description || "",
-          pendingReview: true,
           navigateTo: "main",
         },
       }).catch(() => {}),
@@ -109,11 +108,11 @@ export const POST = withSecurity(
       aura: auraResult,
       dare: dareResponse(id, {
         ...data,
-        state: "PROOF_SUBMITTED",
+        state: "ACCEPTED_REAL",
         proof_media_url: mediaUrl,
         proof_media_type: mediaType,
         proof_thumbnail_url: thumbnailUrl || mediaUrl,
-        proof_submitted_at: new Date().toISOString(),
+        completed_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }),
     });

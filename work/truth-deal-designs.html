@@ -1,0 +1,132 @@
+<style>
+#dare-concepts{font-family:Arial,Helvetica,sans-serif}
+#dare-concepts .stage{padding:14px 8px 32px;box-sizing:border-box;display:flex;justify-content:center;align-items:flex-start}
+#dare-concepts > section > h3{text-align:center;font-size:18px;line-height:1.4;margin:24px 0 0;color:var(--foreground,#333);font-weight:500}
+#dare-concepts .phone{--ink:#9ce5c6;width:360px;max-width:100%;background:#070909;color:#f7f8f7;border:1px solid #303434;border-radius:36px;padding:18px 12px 12px;box-sizing:border-box;box-shadow:0 15px 45px #0003}
+#dare-concepts .deal{--ink:#fdba74}
+#dare-concepts .status{display:flex;justify-content:space-between;padding:0 13px 20px;font-size:12px;font-weight:700}
+#dare-concepts .switch{display:flex;background:#191c1b;border-radius:30px;margin:0 12px 14px;padding:3px;font-size:14px;font-weight:700;text-align:center}
+#dare-concepts .switch span{width:50%;padding:10px;border-radius:24px;color:#a2a7a4}
+#dare-concepts .switch span:first-child{background:#f8faf8;color:#080a09}
+#dare-concepts .filters{display:flex;gap:8px;margin:0 6px 18px;font-size:10px;letter-spacing:.03em;color:#919994}
+#dare-concepts .filters span{padding:9px 10px;border:1px solid #343a36;border-radius:20px}
+#dare-concepts .filters span:first-child{background:#303631;color:#fff}
+#dare-concepts article{border:1px solid #262c28;background:#0d100e;border-radius:26px;padding:20px 18px 16px}
+#dare-concepts header{display:flex;align-items:center;gap:10px}
+#dare-concepts .avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#303d36;color:#d2e4d6;font-size:15px;font-weight:700;flex-shrink:0}
+#dare-concepts .deal .avatar{background:#463426;color:#ffd8af}
+#dare-concepts .who{font-size:16px;font-weight:700;flex:1}
+#dare-concepts .who small{display:block;margin-top:5px;font-size:12px;font-weight:400;color:#9aa29d}
+#dare-concepts strong.category{color:var(--ink)}
+#dare-concepts .scope{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink)}
+#dare-concepts .declaration{margin:24px 0 22px}
+#dare-concepts .quote{font-family:Georgia,serif;font-size:58px;line-height:36px;color:var(--ink);height:35px}
+#dare-concepts h2{font-size:34px;line-height:1.06;letter-spacing:-1.3px;margin:0;font-weight:900}
+#dare-concepts h2 em{font-style:normal;color:var(--ink)}
+#dare-concepts .extra{min-height:139px;box-sizing:border-box}
+#dare-concepts .byline{display:flex;align-items:center;gap:8px;font-size:12px;color:#a7b1aa;margin-bottom:12px}
+#dare-concepts .byline b{color:#f6f8f6}
+#dare-concepts .mini{width:28px;height:28px;font-size:11px}
+#dare-concepts .reply{font-size:20px;line-height:1.25;letter-spacing:-.4px;margin:0;font-weight:700}
+#dare-concepts .rule{border-left:2px solid var(--ink);padding-left:12px}
+#dare-concepts button{font:inherit}
+#dare-concepts .reveal{border:0;background:transparent;color:var(--ink);font-size:12px;font-weight:700;min-height:44px;padding:6px 0;cursor:pointer}
+#dare-concepts .byline .reveal{margin-left:auto}
+#dare-concepts .overline{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ink);margin:0 0 10px}
+#dare-concepts .conversation{display:grid;grid-template-columns:28px 1fr;gap:10px}
+#dare-concepts .conversation .reply{font-size:23px}
+#dare-concepts .conversation .name{font-size:12px;color:#adb6b0;margin:0 0 7px}
+#dare-concepts .question-small{font-size:23px;line-height:1.16}
+#dare-concepts .answer-hero{font-size:30px;line-height:1.1;color:var(--ink)}
+#dare-concepts .stakes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#dare-concepts .stakes>div+div{border-left:1px solid #36362f;padding-left:16px}
+#dare-concepts .stake-label{font-size:11px;color:var(--ink);font-weight:700;margin:0 0 8px}
+#dare-concepts .lose .stake-label{color:#edacb6}
+#dare-concepts .stake-value{font-size:20px;line-height:1.2;font-weight:700;margin:0}
+#dare-concepts .deadline{font-size:10px;letter-spacing:.06em;color:#909a93;margin:18px 0 0}
+#dare-concepts .terms-row{display:grid;grid-template-columns:65px 1fr;gap:12px;padding:13px 0;border-top:1px solid #30322d}
+#dare-concepts .terms-row .stake-label{margin:3px 0}
+#dare-concepts .terms-row .stake-value{font-size:17px}
+#dare-concepts .wager{font-size:23px;line-height:1.28;font-weight:700;margin:0}
+#dare-concepts .wager span{color:var(--ink)}
+#dare-concepts .wager .loss{color:#edacb6}
+#dare-concepts .muted{color:#a3aaa5;font-weight:400}
+#dare-concepts .bottom{border-top:1px solid #2b312d;padding-top:16px;margin-top:14px}
+#dare-concepts .tug{height:51px;position:relative}
+#dare-concepts .person{position:absolute;bottom:0;width:28px;height:50px;color:#ecefeb}
+#dare-concepts .person.right{right:0;transform:scaleX(-1)}
+#dare-concepts .person .head{width:19px;height:19px;border:1.5px solid currentColor;border-radius:50%;position:absolute;top:0;left:1px}
+#dare-concepts .person .body{height:18px;border-left:1.5px solid currentColor;position:absolute;left:11px;top:21px}
+#dare-concepts .person .arms{width:22px;height:13px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-35deg);position:absolute;top:24px;left:9px}
+#dare-concepts .person .legs{width:16px;height:17px;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:skew(-23deg);position:absolute;top:36px;left:5px}
+#dare-concepts .rope{position:absolute;bottom:0;left:12px;right:12px;display:flex;gap:3px;background:#30332e;padding:3px;border-radius:20px;height:16px}
+#dare-concepts .rope span{width:50%;background:var(--ink);border-radius:20px}
+#dare-concepts .rope span+span{background:#654d50}
+#dare-concepts .percent{display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:var(--ink);margin-top:12px}
+#dare-concepts .percent span+span{color:#e9b4bb}
+#dare-concepts .hint{display:flex;justify-content:space-between;font-size:10px;color:#919b94;margin:20px 0 14px}
+#dare-concepts .votes{display:flex;gap:10px}
+#dare-concepts .votes button{flex:1;min-height:56px;background:#16231c;color:var(--ink);border:1px solid #345344;border-radius:15px;font-size:12px;font-weight:800}
+#dare-concepts .deal .votes button:first-child{background:#2b2116;border-color:#61462a}
+#dare-concepts .votes button+button{background:#2b191c;color:#f2a8b5;border-color:#63363e}
+#dare-concepts .nav{display:flex;align-items:center;justify-content:space-around;padding:18px 0 2px;color:#a2aaa5;font-size:10px}
+#dare-concepts .nav span{display:flex;align-items:center;flex-direction:column;gap:5px}
+#dare-concepts .nav .plus{background:#d4f566;color:#0b1009;border-radius:50%;width:43px;height:43px;display:grid;place-items:center;font-size:28px}
+#dare-concepts .homebar{height:4px;width:95px;border-radius:3px;background:#e0e5df;margin:17px auto 0}
+@media(max-width:380px){#dare-concepts .stage{padding:16px 0}#dare-concepts article{padding:18px 15px}#dare-concepts h2{font-size:31px}}
+</style>
+<div id="dare-concepts" class="viz-dotted-background" aria-label="Six Truth and Deal card design alternatives">
+<section aria-label="Truth editorial reply"><h3>Truth · Editorial reply</h3><div class="stage"><div class="phone truth"><article>
+<header><span class="avatar">R</span><div class="who">Rohan<small>asked a <strong class="category">Truth</strong></small></div><span class="scope">TO AANYA</span></header>
+<div class="declaration"><div class="quote">“</div><h2>What's your most <em>chaotic habit?</em></h2></div>
+<div class="extra"><div class="byline"><span class="avatar mini">A</span><span><b>Aanya</b> answered</span><button class="reveal">Reveal ↗</button></div><p class="reply rule" data-answer>I say “on my way”...</p></div>
+</article></div></div></section>
+<section aria-label="Truth conversation"><h3>Truth · Conversation</h3><div class="stage"><div class="phone truth"><article>
+<header><span class="avatar">R</span><div class="who">Rohan<small>asked a <strong class="category">Truth</strong></small></div><span class="scope">TO AANYA</span></header>
+<div class="declaration"><div class="quote">“</div><h2>What's your most <em>chaotic habit?</em></h2></div>
+<div class="extra conversation"><span class="avatar mini">A</span><div><p class="name"><b>Aanya</b> answered</p><p class="reply" data-answer>I say “on my way”...</p><button class="reveal">Read her answer ↗</button></div></div>
+</article></div></div></section>
+<section aria-label="Truth answer spotlight"><h3>Truth · Answer spotlight</h3><div class="stage"><div class="phone truth"><article>
+<header><span class="avatar">R</span><div class="who">Rohan<small>asked a <strong class="category">Truth</strong></small></div><span class="scope">TO AANYA</span></header>
+<div class="declaration"><div class="quote">“</div><h2 class="question-small">What's your most chaotic habit?</h2></div>
+<div class="extra"><div class="byline"><span class="avatar mini">A</span><span><b>Aanya</b> answered</span></div><p class="reply answer-hero" data-answer>I say “on my way”...</p><button class="reveal">Reveal the rest ↗</button></div>
+</article></div></div></section>
+<section aria-label="Deal paired stakes"><h3>Deal · Paired stakes</h3><div class="stage"><div class="phone deal"><article>
+<header><span class="avatar">Z</span><div class="who">Zoya<small>made a <strong class="category">Deal</strong></small></div><span class="scope">WITH ARJUN</span></header>
+<div class="declaration"><div class="quote">“</div><h2>Seven gym days. <em>No excuses.</em></h2></div>
+<div class="extra"><div class="stakes"><div><p class="stake-label">IF I WIN</p><p class="stake-value">You buy<br>the coffee.</p></div><div class="lose"><p class="stake-label">IF I LOSE</p><p class="stake-value">Dinner's<br>on me.</p></div></div><p class="deadline">ENDS NOV 12 · ZOYA × ARJUN</p></div>
+</article></div></div></section>
+<section aria-label="Deal stacked terms"><h3>Deal · Stacked terms</h3><div class="stage"><div class="phone deal"><article>
+<header><span class="avatar">Z</span><div class="who">Zoya<small>made a <strong class="category">Deal</strong></small></div><span class="scope">WITH ARJUN</span></header>
+<div class="declaration"><div class="quote">“</div><h2>Seven gym days. <em>No excuses.</em></h2></div>
+<div class="extra"><div class="terms-row"><p class="stake-label">IF I WIN</p><p class="stake-value">You buy the coffee.</p></div><div class="terms-row lose"><p class="stake-label">IF I LOSE</p><p class="stake-value">Dinner's on me.</p></div><p class="deadline">ENDS NOV 12</p></div>
+</article></div></div></section>
+<section aria-label="Deal wager sentence"><h3>Deal · Wager sentence</h3><div class="stage"><div class="phone deal"><article>
+<header><span class="avatar">Z</span><div class="who">Zoya<small>made a <strong class="category">Deal</strong></small></div><span class="scope">WITH ARJUN</span></header>
+<div class="declaration"><div class="quote">“</div><h2>Seven gym days. <em>No excuses.</em></h2></div>
+<div class="extra"><p class="overline">THE STAKES</p><p class="wager"><span>If I win,</span> coffee's on you.<br><span class="loss">If I lose,</span> dinner's on me.</p><p class="deadline">ENDS NOV 12 · ZOYA × ARJUN</p></div>
+</article></div></div></section>
+</div>
+<template id="dare-top"><div class="status"><span>9:41</span><span>▂▄▆ &nbsp; ▰</span></div><div class="switch"><span>Play</span><span>Dares</span></div><div class="filters"><span>UPCOMING</span><span>NEEDS RESULT</span><span>COMPLETED</span></div></template>
+<template id="dare-bottom"><div class="bottom"><div class="tug" aria-label="Existing stickman tug-of-war area, illustrated schematically"><div class="person"><i class="head"></i><i class="body"></i><i class="arms"></i><i class="legs"></i></div><div class="person right"><i class="head"></i><i class="body"></i><i class="arms"></i><i class="legs"></i></div><div class="rope"><span></span><span></span></div></div><div class="percent"><span data-positive></span><span data-negative></span></div><div class="hint"><span>Tap after voting</span><span>0 VOTES</span></div><div class="votes"><button type="button" data-positive></button><button type="button" data-negative></button></div></div></template>
+<template id="dare-nav"><div class="nav"><span><i data-lucide="house"></i>Home</span><span><i data-lucide="layers"></i>Cards</span><span class="plus">+</span><span><i data-lucide="message-circle"></i>Chat</span><span><i data-lucide="users"></i>Friends</span></div><div class="homebar"></div></template>
+<script>
+(()=>{
+const root=document.getElementById('dare-concepts');
+root.querySelectorAll('.phone').forEach(phone=>{
+phone.prepend(document.getElementById('dare-top').content.cloneNode(true));
+phone.querySelector('article').append(document.getElementById('dare-bottom').content.cloneNode(true));
+phone.append(document.getElementById('dare-nav').content.cloneNode(true));
+const deal=phone.classList.contains('deal');
+phone.querySelectorAll('[data-positive]').forEach(el=>el.textContent=(deal?'DEAL KEPT':'TRUTH')+(el.tagName==='SPAN'?' 50%':''));
+phone.querySelectorAll('[data-negative]').forEach(el=>el.textContent=(deal?'DEAL BROKEN':'LIE')+(el.tagName==='SPAN'?' 50%':''));
+const reveal=phone.querySelector('.reveal');
+if(reveal)reveal.addEventListener('click',()=>{
+const answer=phone.querySelector('[data-answer]');
+const open=reveal.getAttribute('aria-expanded')==='true';
+answer.textContent=open?'I say “on my way”...':'I say “on my way” before I get dressed.';
+reveal.setAttribute('aria-expanded',String(!open));reveal.textContent=open?'Reveal ↗':'Hide answer ↗';
+});
+});
+})();
+</script>

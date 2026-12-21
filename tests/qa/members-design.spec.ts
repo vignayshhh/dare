@@ -1,0 +1,92 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test("QA account inspects the Circle, identity and Members visual language", async ({ page }) => {
+  await signIn(page, "A");
+  await page.getByRole("button", { name: "Circle", exact: true }).click();
+  const circle = page.locator(".circle-home-cinematic");
+  await expect(circle).toBeVisible();
+  await page.screenshot({ path: "output/members-qa/members-reference-circle.png" });
+  await circle.getByRole("button", { name: /Open .* group identity/ }).click();
+  const identity = page.getByRole("main", { name: "Group identity" });
+  await expect(identity).toBeVisible();
+  await page.screenshot({ path: "output/members-qa/members-reference-identity.png" });
+  await identity.getByRole("heading", { name: "Group vibe", exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "output/members-qa/members-reference-identity-sections.png" });
+  await identity.getByRole("button", { name: "Back to Friends Circle", exact: true }).click();
+  await circle.getByRole("button", { name: /View all .* Circle members/ }).click();
+  const overview = page.getByRole("main", { name: "Members overview" });
+  await expect(overview).toBeVisible();
+  await expect(overview.locator(".members-showcase-title span")).toBeVisible();
+  await page.waitForTimeout(750);
+  await page.screenshot({ path: "output/members-qa/members-overview-qa.png" });
+  const cast = overview.locator(".members-showcase-cast");
+  await expect(cast.locator("button").first()).toHaveAttribute("aria-pressed", "true");
+  await cast.getByRole("button", { name: "Feature Arjun" }).click();
+  await expect(cast.getByRole("button", { name: "Feature Arjun" })).toHaveAttribute("aria-pressed", "true");
+  expect(await cast.getByRole("button", { name: "Feature Arjun" }).locator(".chat-presence-arm-right").evaluate(element => getComputedStyle(element).animationName)).toBe("members-hand-raise");
+  expect(await cast.getByRole("button", { name: "Feature Mira" }).locator(".chat-stickman-motion").evaluate(element => getComputedStyle(element).animationName)).toBe("members-cast-idle");
+  await overview.getByRole("button", { name: /^Meet / }).first().click();
+  await expect(page.locator(".member-profile-hero")).toBeVisible();
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: "output/members-qa/members-profile-qa.png" });
+  for (const [tab,title,slug] of [["Their takes","What others think about Mira","takes"],["Relationships","Their relationships","relationships"],["Their story","Who knows me best?","quiz"],["Their story","Their highlights","highlights"]]) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await page.getByRole("region",{name:title,exact:true}).scrollIntoViewIfNeeded();
+    await page.screenshot({path:`output/members-qa/members-profile-${slug}-qa.png`});
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Back to Members overview" }).click();
+  await expect(overview).toBeVisible();
+  await overview.getByRole("region",{name:"Meet the gang",exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:"output/members-qa/members-gang-qa.png"});
+  await overview.getByRole("region",{name:"Some duos just make sense",exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:"output/members-qa/members-duos-qa.png"});
+});
+
+test("QA account plays and edits the isolated Members showcase",async({page})=>{
+  await signIn(page,"A");
+  await page.getByRole("button",{name:"Circle",exact:true}).click();
+  await page.getByRole("button",{name:/View all .* Circle members/}).click();
+  await expect(page.getByRole("button",{name:"Meet Mira",exact:true})).toBeVisible();
+  let liveMemberWrites=0;
+  page.on("request",request=>{if(/save_circle_member_entry|circle_member_action/.test(request.url()))liveMemberWrites++;});
+  await page.getByRole("button",{name:"Meet Arjun",exact:true}).click();
+  await page.getByRole("tab",{name:"Their story"}).click();
+  const quiz=page.getByRole("region",{name:"Who knows me best?",exact:true});
+  await quiz.getByRole("button",{name:/An emergency snack stash/}).click();
+  await expect(quiz.getByRole("status")).toContainText("You knew it.");
+  await page.getByRole("tab",{name:"Their takes"}).click();
+  await page.getByRole("button",{name:"Edit my take",exact:true}).click();
+  await page.getByLabel("What makes them, them?").fill("QA preview: The friend who always brings the snacks.");
+  await page.getByRole("button",{name:"Save to the circle",exact:true}).click();
+  await expect(page.getByText("QA preview: The friend who always brings the snacks.")).toBeVisible();
+  await page.getByRole("tab",{name:"Relationships"}).click();
+  await page.getByRole("region",{name:"Their relationships",exact:true}).getByRole("button",{name:/Mira/}).click();
+  await expect(page.locator(".member-photo-caption h1")).toHaveText("Mira");
+  await page.getByRole("button",{name:"Back to Members overview"}).click();
+  expect(liveMemberWrites).toBe(0);
+  await page.getByRole("button",{name:"Your Circle",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Preview",exact:true})).toHaveAttribute("aria-pressed","false");
+  await expect(page.getByRole("button",{name:"Meet Mira",exact:true})).toHaveCount(0);
+  await expect(page.getByText("Opening the circle’s stories…")).toHaveCount(0);
+  await expect(page.getByText(/Members stories aren’t available/)).toHaveCount(0);
+});
+
+test("QA B reads the live circle without sample members or missing backend",async({page})=>{
+  await signIn(page,"B");
+  await page.getByRole("button",{name:"Circle",exact:true}).click();
+  await page.getByRole("button",{name:/View all .* Circle members/}).click();
+  const loaded=page.waitForResponse(response=>response.url().includes("/rpc/circle_members_snapshot") && response.request().method()==="POST");
+  await page.getByRole("button",{name:"Your Circle",exact:true}).click();
+  expect((await loaded).status()).toBe(200);
+  await expect(page.getByText("Opening the circle’s stories…")).toHaveCount(0);
+  await expect(page.getByRole("main",{name:"Members overview"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Meet Mira",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("main",{name:"Members overview"}).getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button",{name:/Meet DARE QA B|Meet DARE QA A/}).first().click();
+  await page.getByRole("button",{name:"Edit my story",exact:true}).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByLabel("Your nickname or title")).toBeVisible();
+  await page.getByRole("button",{name:"Close dialog"}).click();
+});

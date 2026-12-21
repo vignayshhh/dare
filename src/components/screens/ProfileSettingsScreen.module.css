@@ -1,0 +1,46 @@
+.screen { position: fixed; inset: 0; z-index: 1200; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; background: #111112; color: #f8fafc; font-family: var(--font-ui); color-scheme: dark; }
+.container { width: min(100%,460px); margin-inline: auto; }
+.header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(10px + var(--safe-area-top, env(safe-area-inset-top,0px))) 18px 10px; background: rgba(17,17,18,.97); }
+.header button { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; border: 0; border-radius: 14px; color: inherit; background: transparent; }
+.header > span { color: #a3a3ab; font-size: 10px; letter-spacing: .17em; font-weight: 650; }
+.main { padding: 14px 22px calc(36px + var(--safe-area-bottom,0px)); }
+.main h1 { margin: 0 0 25px; font-size: clamp(28px,8vw,34px); line-height: 1.12; font-weight: 760; letter-spacing: -.045em; }
+.identity { display: flex; gap: 14px; align-items: center; width: 100%; border: 0; background: transparent; color: inherit; padding: 0 0 24px; text-align: left; }
+.identity > span { min-width: 0; flex: 1; }
+.identity strong { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.identity small { display: block; margin-top: 4px; color: #a3a3ab; font-size: 13px; overflow-wrap: anywhere; }
+.search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid #303034; border-radius: 15px; background: #1c1c1f; color: #a3a3ab; }
+.search input { min-width: 0; width: 100%; height: 48px; border: 0; outline: none; background: transparent; color: #f8fafc; font: inherit; font-size: 16px; }
+.search:focus-within { outline: 2px solid #fb7185; outline-offset: 2px; }
+.group { padding: 26px 0 12px; border-bottom: 1px solid #2b2b2e; }
+.group h2 { margin: 0 0 10px; font-size: 12px; line-height: 1.5; font-weight: 650; color: #a8a8b0; }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 12px 0; border: 0; background: transparent; color: #f1f1f5; text-align: left; font: inherit; font-size: 15px; }
+.row > span { flex: 1; }
+.row > svg:first-child { color: #c3c3cb; flex-shrink: 0; }
+.row > svg:last-child { color: #82828b; }
+.row small { color: #fb7185; }
+.copy { margin: 10px 0 18px; color: #aaaab3; font-size: 14px; line-height: 1.65; }
+.accountValue { color: #f8fafc; font-size: 17px; overflow-wrap: anywhere; }
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 15px; width: 100%; min-height: 82px; margin-top: 12px; padding: 16px; border: 1px solid #303034; border-radius: 18px; background: #1b1b1e; color: #f8fafc; text-align: left; }
+.choice[aria-pressed="true"] { border-color: #fb7185; }
+.choice svg { color: #fb7185; }
+.choice strong, .toggle strong { display: block; font-size: 15px; font-weight: 650; }
+.choice small, .toggle small { display: block; margin-top: 5px; color: #aaaab3; font-size: 12px; line-height: 1.5; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; border-block: 1px solid #303034; }
+.toggle input { width: 22px; height: 22px; flex-shrink: 0; accent-color: #fb7185; }
+.primary, .buttons button { min-height: 48px; padding: 12px 18px; border: 0; border-radius: 16px; background: #fb7185; color: #210c11; font: inherit; font-size: 14px; font-weight: 700; }
+.primary { width: 100%; margin-bottom: 12px; }
+.buttons { display: flex; gap: 10px; }
+.buttons button { flex: 1; }
+.buttons button:first-child { background: #29292d; color: #f8fafc; }
+.logout { padding-top: 20px; }
+.logout > .row { color: #fda4af; }
+.feedback, .error { padding: 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; background: #272128; }
+.feedback { color: #f8fafc; }
+.error { color: #fda4af; }
+.screen button { cursor: pointer; touch-action: manipulation; transition: background 160ms ease, transform 160ms ease; }
+.screen button:disabled { opacity: .5; cursor: default; }
+.screen button:not(:disabled):active { transform: scale(.98); }
+.screen button:focus-visible, .toggle input:focus-visible { outline: 2px solid #fb7185; outline-offset: 4px; }
+@media(hover:hover) { .row:hover, .header button:hover { background: #222225; } }
+@media(prefers-reduced-motion:reduce) { .screen button { transition: none; } }

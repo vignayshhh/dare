@@ -17,6 +17,7 @@ import {
   BellRing,
   Sparkles,
   Users,
+  CalendarDays,
 } from "lucide-react";
 import { Avatar } from "../ui/Avatar";
 import { useAlertStore } from "../../stores/useAlertStore";
@@ -152,6 +153,7 @@ export function AlertsScreen({
   onNavigateToFeed,
   onNavigateToChallengeTimeline,
   onNavigateToFriendCompletedDare,
+  onNavigateToEvent,
   onOpenInteraction,
 }: {
   onOpenInteraction?: (kind: string, id: string, chatMessageId?: string) => void;
@@ -164,6 +166,7 @@ export function AlertsScreen({
   onNavigateToFeed: () => void;
   onNavigateToChallengeTimeline: (alert: AlertEntity) => void;
   onNavigateToFriendCompletedDare: (alert: AlertEntity) => void;
+  onNavigateToEvent?: (eventId: string, chapter?: "before" | "during" | "after") => void;
 }) {
   const [activeTab, setActiveTab] = useState<"social">("social");
   const [alertMode, setAlertMode] = useState<"main" | "dare">("main");
@@ -242,6 +245,12 @@ export function AlertsScreen({
 
     if (typeof alert.metadata?.interactionKind === "string") {
       onOpenInteraction?.(alert.metadata.interactionKind, alert.entityId, alert.metadata.chatMessageId);
+      return;
+    }
+
+    const eventDestination = alert.eventDestination();
+    if (eventDestination && onNavigateToEvent) {
+      onNavigateToEvent(eventDestination.eventId, eventDestination.chapter);
       return;
     }
 
@@ -1168,6 +1177,15 @@ export function AlertsScreen({
     alert: AlertEntity,
     actorInfo: ReturnType<typeof getActorInfo>,
   ) => {
+    if (alert.type === "EVENT_CONFIRMATION_REQUESTED") return "needs your confirmation — is it still happening?";
+    if (alert.type === "EVENT_CONFIRMATION_REMINDER") return "still needs your confirmation before the scheduled start";
+    if (alert.type === "EVENT_UNCONFIRMED") return "has not been confirmed by the organiser yet — check the plan before making arrangements";
+    if (alert.type === "EVENT_INVITATION") return "invited you to an Event — tap to review and RSVP";
+    if (alert.type === "EVENT_CONFIRMED") return "confirmed the Event is happening";
+    if (alert.type === "EVENT_RESCHEDULED" || alert.type === "EVENT_POSTPONED") return "updated the Event schedule — review the new plan";
+    if (alert.type === "EVENT_CANCELLED") return "cancelled the Event; its history remains available";
+    if (alert.type === "EVENT_COMPLETED") return "completed the Event — the After chapter is ready";
+    if (alert.type === "EVENT_CONCERN") return "asked the organiser to review the Event plan";
     if (alert.type === "FRIENDSHIP_ESTABLISHED") {
       return "you are now friends";
     }
@@ -1557,6 +1575,61 @@ export function AlertsScreen({
           railClass: "from-[#4ade80]/0 via-[#4ade80]/80 to-[#4ade80]/0",
           icon: <Users size={12} />,
         };
+      case "EVENT_INVITATION":
+      case "EVENT_CONFIRMATION_REQUESTED":
+      case "EVENT_CONFIRMATION_REMINDER":
+        return {
+          label: alert.type === "EVENT_INVITATION" ? "Event Invitation" : "Confirm Event",
+          accentBarClass: "bg-[#38bdf8]",
+          pillClass: "border-[#38bdf8]/25 bg-[#38bdf8]/10 text-[#7dd3fc]",
+          iconWrapClass: "border-[#38bdf8]/24 bg-[#38bdf8]/12 text-[#7dd3fc]",
+          glowClass: "bg-[#38bdf8]/14",
+          railClass: "from-[#38bdf8]/0 via-[#38bdf8]/80 to-[#38bdf8]/0",
+          icon: <CalendarDays size={12} />,
+        };
+      case "EVENT_UNCONFIRMED":
+      case "EVENT_CONCERN":
+        return {
+          label: "Event Needs Attention",
+          accentBarClass: "bg-[#facc15]",
+          pillClass: "border-[#facc15]/25 bg-[#facc15]/10 text-[#fde047]",
+          iconWrapClass: "border-[#facc15]/24 bg-[#facc15]/12 text-[#fde047]",
+          glowClass: "bg-[#facc15]/14",
+          railClass: "from-[#facc15]/0 via-[#facc15]/80 to-[#facc15]/0",
+          icon: <AlertTriangle size={12} />,
+        };
+      case "EVENT_CONFIRMED":
+      case "EVENT_COMPLETED":
+        return {
+          label: alert.type === "EVENT_COMPLETED" ? "Event Completed" : "Event Confirmed",
+          accentBarClass: "bg-[#4ade80]",
+          pillClass: "border-[#4ade80]/25 bg-[#4ade80]/10 text-[#86efac]",
+          iconWrapClass: "border-[#4ade80]/24 bg-[#4ade80]/12 text-[#86efac]",
+          glowClass: "bg-[#4ade80]/14",
+          railClass: "from-[#4ade80]/0 via-[#4ade80]/80 to-[#4ade80]/0",
+          icon: <CheckCircle size={12} />,
+        };
+      case "EVENT_RESCHEDULED":
+      case "EVENT_POSTPONED":
+        return {
+          label: "Event Schedule Changed",
+          accentBarClass: "bg-[#a78bfa]",
+          pillClass: "border-[#a78bfa]/25 bg-[#a78bfa]/10 text-[#c4b5fd]",
+          iconWrapClass: "border-[#a78bfa]/24 bg-[#a78bfa]/12 text-[#c4b5fd]",
+          glowClass: "bg-[#a78bfa]/14",
+          railClass: "from-[#a78bfa]/0 via-[#a78bfa]/80 to-[#a78bfa]/0",
+          icon: <CalendarDays size={12} />,
+        };
+      case "EVENT_CANCELLED":
+        return {
+          label: "Event Cancelled",
+          accentBarClass: "bg-[#fb7185]",
+          pillClass: "border-[#fb7185]/25 bg-[#fb7185]/10 text-[#fda4af]",
+          iconWrapClass: "border-[#fb7185]/24 bg-[#fb7185]/12 text-[#fda4af]",
+          glowClass: "bg-[#fb7185]/14",
+          railClass: "from-[#fb7185]/0 via-[#fb7185]/80 to-[#fb7185]/0",
+          icon: <XCircle size={12} />,
+        };
       default:
         return {
           label: "Alert",
@@ -1648,8 +1721,10 @@ export function AlertsScreen({
     const isClickable =
       typeof alert.metadata?.interactionKind === "string" ||
       isDareOrTruth ||
+      alert.isEventRelated() ||
       alert.type === "COMMENT_RECEIVED" ||
-      alert.type === "COMMENT_REPLY";
+      alert.type === "COMMENT_REPLY" ||
+      alert.isEventRelated();
     return (
       <div
         key={`${alert.id}-${alert.createdAt}`}

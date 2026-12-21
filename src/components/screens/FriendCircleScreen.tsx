@@ -1,24 +1,50 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowLeftRight,
   ArrowUpRight,
   ChevronRight,
   Gavel,
+  Handshake,
   Heart,
-  Search,
+  MessageCircle,
+  Pencil,
   Sparkles,
   TrendingUp,
-  UserPlus,
-  UserRound,
   Users,
   X,
   Zap,
+  Plus,
 } from "lucide-react";
 import { Avatar } from "../ui/Avatar";
+import { WeekHighlightPortraits, highlightPeople } from "../ui/WeekHighlightPortraits";
 import { useAuthStore } from "@/stores/useAuthStore-v2";
 import { useCirclesStore } from "@/stores/useCirclesStore";
+import { circlesService } from "@/middleware/services/circles.service";
+import { circleEventsService } from "@/middleware/services/circle-events.service";
+import type { CircleEventSummary } from "@/backend/types/circleEvents";
+import {
+  type WeekHighlight,
+  type WeekHighlightKind,
+  type WeekHighlightResolution,
+  useWeekHighlightsStore,
+} from "@/stores/useWeekHighlightsStore";
+import { usePredictionStore } from "@/stores/usePredictionStore";
+import { useDealStore } from "@/stores/useDealStore";
+import { useDramaStore } from "@/stores/useDramaStore";
+import { loadDramaFeed } from "@/stores/dramaBackend";
+import {
+  type FriendsHighlight,
+  useFriendsHighlightsStore,
+} from "@/stores/useFriendsHighlightsStore";
+import { signedUrlService } from "@/security/signedUrls";
+import { CircleHomeSections } from "../circles/CircleHomeSections";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
+import { CircleCrewFigure } from "../circles/CircleCrewFigure";
+import type { CircleTimelineItem } from "@/middleware/services/circle-timeline.service";
+import "./circle-home-cinematic.css";
+import "./circle-typography.css";
 
 /* -------------------------------------------------------------------------- */
 /*  Mock data — the Friend Circle is a scrapbook of one group.                */
@@ -33,82 +59,6 @@ type CircleMember = {
   gradient: string;
   isYou?: boolean;
 };
-
-const PRAVATAR = (img: number) => `https://i.pravatar.cc/160?img=${img}`;
-
-const SEED_MEMBERS: CircleMember[] = [
-  {
-    id: "m-rahul",
-    name: "Rahul",
-    username: "rahulx",
-    gradient: "linear-gradient(135deg,#4ade80,#22c55e)",
-    avatarUrl: PRAVATAR(12),
-  },
-  {
-    id: "m-priya",
-    name: "Priya",
-    username: "priya.k",
-    gradient: "linear-gradient(135deg,#fb7185,#f43f5e)",
-    avatarUrl: PRAVATAR(45),
-  },
-  {
-    id: "m-arjun",
-    name: "Arjun",
-    username: "arjun",
-    gradient: "linear-gradient(135deg,#38bdf8,#0ea5e9)",
-    avatarUrl: PRAVATAR(33),
-  },
-  {
-    id: "m-neha",
-    name: "Neha",
-    username: "nehaa",
-    gradient: "linear-gradient(135deg,#c084fc,#a855f7)",
-    avatarUrl: PRAVATAR(47),
-  },
-  {
-    id: "m-sam",
-    name: "Sam",
-    username: "samm",
-    gradient: "linear-gradient(135deg,#facc15,#eab308)",
-    avatarUrl: PRAVATAR(68),
-  },
-  {
-    id: "m-isha",
-    name: "Isha",
-    username: "isha_",
-    gradient: "linear-gradient(135deg,#34d399,#10b981)",
-    avatarUrl: PRAVATAR(44),
-  },
-  {
-    id: "m-dev",
-    name: "Dev",
-    username: "devv",
-    gradient: "linear-gradient(135deg,#60a5fa,#3b82f6)",
-    avatarUrl: PRAVATAR(60),
-  },
-  {
-    id: "m-tara",
-    name: "Tara",
-    username: "tara.s",
-    gradient: "linear-gradient(135deg,#f472b6,#ec4899)",
-    avatarUrl: PRAVATAR(49),
-  },
-];
-
-const CIRCLE = {
-  emoji: "🎓",
-  name: "College Circle",
-  createdLabel: "Created 2 years ago",
-  memberCount: 24,
-};
-
-const ACTIVITY_GLIMPSES = [
-  { icon: Gavel, text: "Court starts in 1 hour", accent: "#38bdf8" },
-  { icon: Sparkles, text: "Rahul completed a dare", accent: "#4ade80" },
-  { icon: TrendingUp, text: "New prediction created", accent: "#facc15" },
-  { icon: Heart, text: "Goa trip photos added", accent: "#fb7185" },
-  { icon: Zap, text: "Roast Jail #4 went live", accent: "#c084fc" },
-];
 
 // Mock media uses the same hosts the Verdicts screen pulls from
 // (images.unsplash.com / i.pravatar.cc) so it passes the app CSP.
@@ -324,50 +274,6 @@ const MEMORY_CAROUSEL: Tile[] = [MEMORY_WEEK, ...RECENT_MEMORIES, MEMORY_MONTH];
 /*  Small building blocks                                                     */
 /* -------------------------------------------------------------------------- */
 
-function MemberBubble({
-  member,
-  size = 38,
-  ring = "#10160f",
-}: {
-  member: CircleMember;
-  size?: number;
-  ring?: string;
-}) {
-  if (member.isYou || member.avatarUrl) {
-    return (
-      <div
-        className="rounded-full"
-        style={{ border: `2px solid ${ring}`, background: ring }}
-      >
-        <Avatar
-          src={member.avatarUrl || ""}
-          alt={member.name}
-          size={size}
-          // Real user uses live id; seeded mock members are decorative, so we
-          userId={member.isYou ? member.id : undefined}
-          username={member.username}
-          fallbackText={member.name.charAt(0)}
-          disableRealtime={!member.isYou}
-        />
-      </div>
-    );
-  }
-  return (
-    <div
-      className="flex items-center justify-center rounded-full font-black text-black"
-      style={{
-        width: size,
-        height: size,
-        background: member.gradient,
-        border: `2px solid ${ring}`,
-        fontSize: Math.round(size * 0.4),
-      }}
-    >
-      {member.name.charAt(0)}
-    </div>
-  );
-}
-
 function KindChip({ label, accent }: { label: string; accent: string }) {
   return (
     <span
@@ -387,136 +293,48 @@ function KindChip({ label, accent }: { label: string; accent: string }) {
 /*  Members modal                                                             */
 /* -------------------------------------------------------------------------- */
 
-function MembersModal({
-  members,
-  onClose,
-}: {
-  members: CircleMember[];
-  onClose: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter(
-      (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.username.toLowerCase().includes(q),
-    );
-  }, [members, query]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[200] flex items-end bg-black/70 backdrop-blur-sm"
-      onClick={onClose}
-      style={{ animation: "circleFade 0.22s ease both" }}
-    >
-      <div
-        className="relative w-full overflow-hidden rounded-t-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,24,20,0.99),rgba(5,8,6,1))] pb-[calc(var(--safe-area-bottom)+16px)] pt-3 shadow-[0_-24px_70px_rgba(0,0,0,0.6)]"
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          animation: "circleSheetUp 0.34s cubic-bezier(0.2,0.9,0.2,1) both",
-        }}
-      >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-white/18" />
-        <div className="px-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#86efac]">
-                {CIRCLE.memberCount} members
-              </p>
-              <h2 className="mt-0.5 text-[22px] font-black leading-none text-white">
-                {CIRCLE.emoji} {CIRCLE.name}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="app-pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/8 bg-white/[0.05] text-[#94a3b8]"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="mb-3 flex items-center gap-2 rounded-[20px] border border-white/8 bg-black/30 px-3.5 py-2.5">
-            <Search size={16} className="shrink-0 text-[#64748b]" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search usernames"
-              className="w-full bg-transparent text-[14px] font-semibold text-white outline-none placeholder:text-[#64748b]"
-            />
-          </div>
-
-          <button
-            type="button"
-            className="app-pressable mb-3 flex w-full items-center gap-3 rounded-[22px] border border-[#4ade80]/22 bg-[#4ade80]/10 px-3.5 py-3 text-left"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-[#4ade80] text-black">
-              <UserPlus size={20} />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[14px] font-black text-white">
-                Add members
-              </span>
-              <span className="block text-[12px] font-semibold text-[#94a3b8]">
-                Invite friends into {CIRCLE.name}
-              </span>
-            </span>
-          </button>
-
-          <div className="max-h-[46vh] overflow-y-auto pr-1">
-            {filtered.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="app-pressable flex w-full items-center gap-3 rounded-[20px] px-2 py-2.5 text-left hover:bg-white/[0.03]"
-              >
-                <MemberBubble member={m} size={44} ring="#0c120c" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-black text-white">
-                    {m.name}{" "}
-                    {m.isYou && (
-                      <span className="text-[11px] font-bold text-[#86efac]">
-                        (You)
-                      </span>
-                    )}
-                  </p>
-                  <p className="truncate text-[12px] font-semibold text-[#64748b]">
-                    @{m.username}
-                  </p>
-                </div>
-                <ChevronRight size={18} className="shrink-0 text-[#475569]" />
-              </button>
-            ))}
-            {filtered.length === 0 && (
-              <p className="py-8 text-center text-[13px] font-semibold text-[#64748b]">
-                No members match "{query}"
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /*  Main screen                                                               */
 /* -------------------------------------------------------------------------- */
 
 export function FriendCircleScreen({
   isActive = true,
+  openCollectionsRequest = 0,
+  onNavigateToIdentity,
+  onNavigateToMembers,
   onNavigateToOwnProfile,
+  onNavigateToEvents,
+  onNavigateToHighlight,
+  onNavigateToFriendsHighlight,
+  onNavigateToPost,
+  onNavigateToActivity,
 }: {
   isActive?: boolean;
+  openCollectionsRequest?: number;
+  onNavigateToIdentity?: () => void;
+  onNavigateToMembers?: () => void;
   onNavigateToOwnProfile?: () => void;
+  onNavigateToEvents?: (eventId?: string) => void;
+  onNavigateToHighlight?: (highlight: WeekHighlight) => void;
+  onNavigateToFriendsHighlight?: (highlight: FriendsHighlight) => void;
+  onNavigateToPost?: (postId: string) => void;
+  onNavigateToActivity?: (item: CircleTimelineItem) => void;
 }) {
+  const showcaseMode = useShowcaseMode();
   const { user } = useAuthStore();
   const showCirclePicker = useCirclesStore((state) => state.showPicker);
+  const reloadCircles = useCirclesStore((state) => state.load);
+  const activeCircle = useCirclesStore((state) => state.circles.find((circle) => circle.id === state.activeId));
   const [glimpseIndex, setGlimpseIndex] = useState(0);
-  const [membersOpen, setMembersOpen] = useState(false);
+  const [circleEvents, setCircleEvents] = useState<CircleEventSummary[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState("");
+  const [highlightsOpen, setHighlightsOpen] = useState(false);
+  const [friendsHighlightsOpen, setFriendsHighlightsOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState("");
   const glimpseTimer = useRef<number | null>(null);
 
   const members = useMemo<CircleMember[]>(() => {
@@ -528,31 +346,95 @@ export function FriendCircleScreen({
       gradient: "linear-gradient(135deg,#4ade80,#22c55e)",
       isYou: true,
     };
-    return [you, ...SEED_MEMBERS];
-  }, [user]);
-
-  // Rotate the activity glimpse line — only while the tab is visible.
+    return activeCircle ? activeCircle.members.map((member) => ({
+      id: member.id, name: member.name, username: member.name,
+      avatarUrl: member.avatar, gradient: "linear-gradient(135deg,#a9e8cb,#4a7462)",
+      isYou: member.id === user?.id,
+    })) : [you];
+  }, [user, activeCircle]);
+  const circleName = activeCircle?.name || "Your Circle";
+  const storedWeekHighlights = useWeekHighlightsStore((state) => state.highlights);
+  const predictions = usePredictionStore((state) => state.predictions);
+  const deals = useDealStore((state) => state.deals);
+  const rumours = useDramaStore((state) => state.rumours);
+  const promises = useDramaStore((state) => state.promises);
+  const customs = useDramaStore((state) => state.customs);
+  const weekHighlights = useMemo(() => {
+    const circleId = activeCircle?.id || "preview-circle";
+    return [
+      ...storedWeekHighlights.filter((highlight) => highlight.circleId === activeCircle?.id).map((highlight) => {
+        let resolution: WeekHighlightResolution | undefined;
+        if (highlight.kind === "prediction") {
+          const verdict = predictions.find((item) => item.id === highlight.sourceId)?.verdict;
+          resolution = verdict === "happened" ? "prediction-happened" : verdict === "didnt" ? "prediction-didnt" : undefined;
+        } else if (highlight.kind === "deal") {
+          const result = deals.find((item) => item.id === highlight.sourceId)?.result;
+          resolution = result === "won" ? "deal-won" : result === "lost" ? "deal-lost" : result === "progress" ? "deal-progress" : undefined;
+        } else if (highlight.kind === "rumour") {
+          const status = rumours.find((item) => item.id === highlight.sourceId)?.status;
+          resolution = status === "confirmed" ? "rumour-confirmed" : status === "false" ? "rumour-false" : undefined;
+        } else if (highlight.kind === "promise") {
+          const status = promises.find((item) => item.id === highlight.sourceId)?.status;
+          resolution = status === "kept" ? "promise-kept" : status === "broken" ? "promise-broken" : undefined;
+        } else if (highlight.kind === "custom") {
+          resolution = customs.find((item) => item.id === highlight.sourceId)?.closedAt ? "custom-closed" : undefined;
+        }
+        return resolution ? { ...highlight, resolution } : highlight;
+      }),
+      // Only real highlights are shown in the Circle.
+    ];
+  }, [activeCircle?.id, storedWeekHighlights, predictions, deals, rumours, promises, customs]);
+  const storedFriendsHighlights = useFriendsHighlightsStore((state) => state.highlights);
+  const friendsHighlights = useMemo(() => {
+    return storedFriendsHighlights.filter((highlight) => highlight.circleId === activeCircle?.id && !highlight.isPreview);
+  }, [activeCircle?.id, storedFriendsHighlights]);
+  const canRenameCircle = Boolean(activeCircle && user?.id && activeCircle.ownerId === user.id);
+  const extraMembers = Math.max(0, members.length - 4);
+  const previewCrew = [
+    { name: "Arjun", avatarUrl: "/images/friend-circle-previews/arjun.webp" },
+    { name: "Rohan", avatarUrl: "/images/friend-circle-previews/rohan.webp" },
+    { name: "Mira", avatarUrl: "/images/friend-circle-previews/mira.webp" },
+    { name: "Tara", avatarUrl: "/images/friend-circle-previews/tara.webp" },
+  ];
+  const collageMembers = [
+    ...members.slice(0, 4).map((member) => ({ ...member, isPreview: false })),
+    ...(showcaseMode ? previewCrew : [])
+      .slice(0, Math.max(0, 4 - members.length))
+      .map((person, index) => ({
+        id: `cover-preview-${index}`, name: person.name,
+        avatarUrl: person.avatarUrl,
+        isPreview: true,
+      })),
+  ];
   useEffect(() => {
     if (!isActive) return;
-    glimpseTimer.current = window.setInterval(() => {
-      setGlimpseIndex((i) => (i + 1) % ACTIVITY_GLIMPSES.length);
-    }, 2800);
-    return () => {
-      if (glimpseTimer.current) window.clearInterval(glimpseTimer.current);
-    };
-  }, [isActive]);
+    const circleId = activeCircle?.id;
+    setCircleEvents([]);
+    setEventsError("");
+    if (!circleId) { setEventsLoading(false); return; }
+    setEventsLoading(true);
+    let alive = true;
+    void circleEventsService.list(circleId).then((items) => { if (alive) setCircleEvents(items); }).catch(() => { if (alive) setEventsError("Your events could not load. Open Events to try again."); }).finally(() => { if (alive) setEventsLoading(false); });
+    return () => { alive = false; };
+  }, [isActive, activeCircle?.id]);
 
-  const glimpse = ACTIVITY_GLIMPSES[glimpseIndex];
-  const GlimpseIcon = glimpse.icon;
-  const extraMembers = Math.max(0, CIRCLE.memberCount - members.length);
-  const collageMembers = members.slice(0, 6);
+  const saveCircleName = () => {
+    const nextName = renameValue.trim();
+    if (!nextName || !activeCircle || !user?.id || renameBusy || nextName === circleName) return;
+    setRenameBusy(true);
+    setRenameError("");
+    void circlesService.manage(activeCircle.id, "rename", nextName)
+      .then(() => reloadCircles(user.id))
+      .then(() => setRenameOpen(false))
+      .catch((error) => setRenameError(error instanceof Error ? error.message : "Could not rename this Circle."))
+      .finally(() => setRenameBusy(false));
+  };
 
   return (
     <div
-      className="circle-screen relative min-h-full w-full text-white"
+      className="circle-screen circle-home-cinematic relative min-h-full w-full"
       style={{
-        background:
-          "linear-gradient(180deg, #141414 0%, #0e0e0e 52%, #0a0a0a 100%)",
+        background: "#0d0f10",
         fontFamily:
           "var(--font-ui)",
       }}
@@ -578,25 +460,16 @@ export function FriendCircleScreen({
           40% { transform: translateX(130%); }
           100% { transform: translateX(130%); }
         }
-        @keyframes circleCollageDrift {
-          0%, 100% { transform: scale(1.05) translate(0, 0); }
-          50% { transform: scale(1.08) translate(-1.5%, -1.5%); }
-        }
-        @keyframes circleLiveDot {
-          0%, 100% { opacity: 0.5; transform: scale(1); }
-          50% { opacity: 1; transform: scale(1.25); }
-        }
         .circle-panel { animation: circleFloatIn 0.5s cubic-bezier(0.22,1,0.36,1) both; }
         .circle-shine::after {
           content: ""; position: absolute; inset: 0; pointer-events: none;
           background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
           animation: circleSweep 7.5s ease-in-out infinite;
         }
-        .circle-collage-bg { animation: circleCollageDrift 16s ease-in-out infinite; }
         .circle-hide-scrollbar::-webkit-scrollbar { display: none; }
         .circle-hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         @media (prefers-reduced-motion: reduce) {
-          .circle-panel, .circle-shine::after, .circle-collage-bg { animation: none !important; }
+          .circle-panel, .circle-shine::after { animation: none !important; }
         }
       `}</style>
 
@@ -607,225 +480,136 @@ export function FriendCircleScreen({
         }}
       >
         {/* ============================ HEADER ============================ */}
-        <header className="relative">
-          {/* Collage hero */}
-          <div className="relative h-[260px] w-full overflow-hidden">
-            <div
-              className="circle-collage-bg absolute inset-0 grid grid-cols-3 grid-rows-2 gap-[3px] opacity-95"
-              aria-hidden="true"
-            >
-              {[
-                {
-                  id: "1507525428034-b723cf961d3e",
-                  g: "linear-gradient(150deg,#241405,#160a14)",
-                },
-                {
-                  id: "1529156069898-49953e39b3ac",
-                  g: "linear-gradient(150deg,#0c2030,#0a1620)",
-                },
-                {
-                  id: "1492684223066-81342ee5ff30",
-                  g: "linear-gradient(150deg,#260f15,#150a0d)",
-                },
-                {
-                  id: "1531415074968-036ba1b575da",
-                  g: "linear-gradient(150deg,#0e2410,#0b160c)",
-                },
-                {
-                  id: "1530103862676-de8c9debad1d",
-                  g: "linear-gradient(150deg,#1e0f29,#120a16)",
-                },
-                {
-                  id: "1504674900247-0877df9cc836",
-                  g: "linear-gradient(150deg,#241c05,#15110a)",
-                },
-              ].map((cell, i) => (
-                <div
-                  key={i}
-                  className="relative overflow-hidden"
-                  style={{ background: cell.g }}
-                >
-                  <img
-                    src={UNSPLASH(cell.id, 400)}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-            {/* darken + fade to page */}
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,8,8,0.35)_0%,rgba(8,8,8,0.1)_30%,rgba(16,16,16,0.78)_78%,#141414_100%)]" />
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(255,255,255,0.05),transparent_55%)]" />
-
-            {/* top actions */}
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[calc(var(--safe-area-top)+12px)]">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-[#bbf7d0] backdrop-blur-xl">
-                <span
-                  className="h-2 w-2 rounded-full bg-[#4ade80]"
-                  style={{ animation: "circleLiveDot 2s ease-in-out infinite" }}
-                />
-                Circle
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Switch Circle"
-                  onClick={() => showCirclePicker(true)}
-                  className="app-pressable flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/35 text-white/85 backdrop-blur-xl shadow-[0_10px_26px_rgba(0,0,0,0.34)]"
-                >
-                  <ArrowLeftRight size={18} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Open your profile"
-                  onClick={onNavigateToOwnProfile}
-                  className="app-pressable flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/35 text-white/85 backdrop-blur-xl shadow-[0_10px_26px_rgba(0,0,0,0.34)]"
-                >
-                  <UserRound size={18} />
-                </button>
+        <header className="circle-crew-header">
+          <div className="circle-crew-top">
+            <div className="circle-crew-identity">
+              <div className="circle-crew-name">
+                <h1><button type="button" className="circle-identity-entry app-pressable" aria-label={`Open ${circleName} group identity`} onClick={onNavigateToIdentity}>{circleName}<ChevronRight size={19} aria-hidden="true" /></button></h1>
               </div>
             </div>
-          </div>
-
-          {/* Title block overlapping the collage */}
-          <div className="relative -mt-14 px-4">
-            <div className="circle-panel">
-              <h1 className="text-[34px] font-black leading-[1.02] tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
-                <span className="mr-1.5">{CIRCLE.emoji}</span>
-                {CIRCLE.name}
-              </h1>
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] font-bold text-[#94a3b8]">
-                <span>{CIRCLE.createdLabel}</span>
-                <span className="text-[#475569]">•</span>
-                <span className="text-[#cbd5e1]">
-                  {CIRCLE.memberCount} members
-                </span>
-              </p>
-
-              {/* Member avatars row */}
-              <button
-                type="button"
-                onClick={() => setMembersOpen(true)}
-                className="app-pressable mt-3.5 flex items-center gap-3"
-                aria-label="View members"
-              >
-                <div className="flex -space-x-2.5">
-                  {collageMembers.map((m) => (
-                    <MemberBubble key={m.id} member={m} size={38} />
-                  ))}
-                  {extraMembers > 0 && (
-                    <div
-                      className="flex items-center justify-center rounded-full border-2 border-[#10160f] bg-[#141a14] text-[12px] font-black text-[#cbd5e1]"
-                      style={{ width: 38, height: 38 }}
-                    >
-                      +{extraMembers}
-                    </div>
-                  )}
-                </div>
+            <div className="circle-crew-actions">
+              <button type="button" aria-label="Switch Circle" onClick={() => showCirclePicker(true)} className="app-pressable"><ArrowLeftRight size={23} strokeWidth={1.7} /></button>
+              <button type="button" aria-label="Open your profile" onClick={onNavigateToOwnProfile} className="app-pressable">
+                <Avatar src={user?.avatar || ""} userId={user?.id} username={user?.username} alt={user?.displayName || user?.username || "Your profile"} size={34} disableRealtime />
               </button>
             </div>
           </div>
-        </header>
-
-        {/* ====================== ACTIVITY GLIMPSE ====================== */}
-        <div className="px-4 pt-5">
-          <div className="circle-panel relative flex h-11 items-center overflow-hidden rounded-full border border-white/8 bg-[linear-gradient(180deg,rgba(16,22,17,0.9),rgba(8,12,9,0.96))] px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-            <div
-              key={glimpseIndex}
-              className="flex items-center gap-2.5"
-              style={{ animation: "circleGlimpseIn 2.8s ease-in-out both" }}
-            >
-              <GlimpseIcon size={15} style={{ color: glimpse.accent }} />
-              <span className="text-[13px] font-bold text-[#e2e8f0]">
-                {glimpse.text}
-              </span>
-            </div>
-            {/* progress dots */}
-            <div className="ml-auto flex items-center gap-1">
-              {ACTIVITY_GLIMPSES.map((_, i) => (
-                <span
-                  key={i}
-                  className="h-1 rounded-full transition-all duration-300"
-                  style={{
-                    width: i === glimpseIndex ? 14 : 4,
-                    background:
-                      i === glimpseIndex
-                        ? glimpse.accent
-                        : "rgba(255,255,255,0.18)",
-                  }}
-                />
+          {showcaseMode && <div className="circle-crew-cover">
+            <img src="/images/friend-circle-previews/circle-cover.webp" alt="Friends laughing together at a rooftop dinner" fetchPriority="high" />
+          </div>}
+          <div className="circle-crew-members" aria-label="Circle members">
+            <div className="circle-crew-figures">
+              {collageMembers.map((member, index) => (
+                <button type="button" key={member.id} className="circle-crew-person app-pressable" aria-label={member.isPreview ? `Preview ${member.name} — view Circle members` : `View Circle members, including ${member.name}`} onClick={onNavigateToMembers}>
+                  <CircleCrewFigure name={member.name} avatar={member.avatarUrl} index={index} animate={isActive} />
+                </button>
               ))}
             </div>
+            <button type="button" className="circle-crew-more app-pressable" aria-label={`View all ${members.length} Circle members`} onClick={onNavigateToMembers}>
+              <span><ChevronRight size={25} strokeWidth={1.6} /></span>
+              <small>See More</small>
+              {extraMembers > 0 && <small>+{extraMembers}</small>}
+            </button>
           </div>
-        </div>
+        </header>
 
-        {/* ===================== HIGHLIGHT OF THE WEEK ================== */}
-        <section className="px-4 pt-6">
-          <SectionLabel
-            eyebrow="Inside Dare"
-            title="Highlights of the Week"
-            accent="#38bdf8"
-          />
-          <HighlightSwiper cards={DARE_HIGHLIGHTS} />
-        </section>
-
-        {/* ====================== MEMORY OF THE WEEK =================== */}
-        <section className="px-4 pt-1">
-          <SectionLabel
-            eyebrow="Real life"
-            title="Memory of the Week"
-            accent="#fb7185"
-          />
-          <MemoryCarousel tiles={MEMORY_CAROUSEL} height={300} />
-        </section>
-
-        {/* ========================= MONTHLY ========================== */}
-        <section className="px-4 pt-7">
-          <SectionLabel
-            eyebrow="The archive"
-            title="This Month"
-            accent="#facc15"
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <SmallTile
-              tile={HIGHLIGHT_MONTH}
-              caption="Highlight of the Month"
+        <CircleHomeSections
+          openCollectionsRequest={openCollectionsRequest}
+          circleId={activeCircle?.id || null}
+          userId={user?.id || null}
+          members={members}
+          events={circleEvents}
+          eventsLoading={eventsLoading}
+          eventsError={eventsError}
+          isActive={isActive}
+          onCreateEvent={() => onNavigateToEvents?.("__create__")}
+          onOpenEvent={(id) => onNavigateToEvents?.(id)}
+          onOpenPost={(id) => onNavigateToPost?.(id)}
+          onOpenActivity={(item) => onNavigateToActivity?.(item)}
+          onOpenFriendsHighlights={() => setFriendsHighlightsOpen(true)}
+          savedHighlightCount={friendsHighlights.length}
+          friendsHighlights={
+            <FriendsHighlightsCarousel
+              highlights={friendsHighlights}
+              isActive={isActive}
+              onOpen={(highlight) => onNavigateToFriendsHighlight?.(highlight)}
             />
-            <SmallTile tile={MEMORY_MONTH} caption="Memory of the Month" />
-          </div>
-        </section>
-
-        {/* ======================= EXPLORE MORE ======================= */}
-        <section className="pt-7">
-          <div className="px-4">
-            <SectionLabel
-              eyebrow="Relive it"
-              title="Recent Highlights"
-              accent="#4ade80"
-              hint="Courts, predictions, truths, Darren, Roast Jail"
-            />
-          </div>
-          <Carousel tiles={RECENT_HIGHLIGHTS} />
-        </section>
-
-        <section className="pt-6">
-          <div className="px-4">
-            <SectionLabel
-              eyebrow="Relive it"
-              title="Recent Memories"
-              accent="#fb7185"
-              hint="Albums, trips, birthdays, events"
-            />
-          </div>
-          <Carousel tiles={RECENT_MEMORIES} />
-        </section>
-
-        {/* footer breathing room handled by paddingBottom */}
+          }
+        />
       </div>
 
-      {membersOpen && (
-        <MembersModal members={members} onClose={() => setMembersOpen(false)} />
+      {renameOpen && canRenameCircle && activeCircle && (
+        <div
+          className="fixed inset-0 z-[120] flex items-end justify-center bg-black/70 px-4 pb-[calc(var(--safe-area-bottom)+16px)] pt-10 backdrop-blur-md"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rename-circle-title"
+            className="w-full max-w-[480px] rounded-[28px] border border-white/10 bg-[#101311] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#a7edce]">Circle settings</p>
+                <h2 id="rename-circle-title" className="mt-1 text-[25px] font-semibold tracking-[-0.02em] text-[#e1efd7]">Rename your Circle</h2>
+                <p className="mt-1.5 text-[13px] leading-5 text-[#94a3b8]">Give this space a name that feels like your people.</p>
+              </div>
+              <button type="button" aria-label="Close rename dialog" disabled={renameBusy} onClick={() => setRenameOpen(false)} className="app-pressable grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-[#cbd5e1]">×</button>
+            </div>
+            <label htmlFor="friend-circle-rename" className="sr-only">Circle name</label>
+            <input
+              id="friend-circle-rename"
+              autoFocus
+              value={renameValue}
+              maxLength={80}
+              onChange={(event) => setRenameValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  saveCircleName();
+                }
+              }}
+              className="h-14 w-full rounded-2xl border border-white/12 bg-[#08090a] px-4 text-[17px] font-bold text-[#f8fafc] outline-none placeholder:text-[#64748b] focus:border-[#a7edce]"
+              placeholder="e.g. Friday Night Crew"
+            />
+            {renameError && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#fb7185]">{renameError}</p>}
+            <div className="mt-4 flex gap-3">
+              <button type="button" disabled={renameBusy} onClick={() => setRenameOpen(false)} className="app-pressable min-h-12 flex-1 rounded-2xl border border-white/10 bg-white/[0.05] text-[14px] font-extrabold text-[#cbd5e1]">Cancel</button>
+              <button
+                type="button"
+                disabled={renameBusy || !renameValue.trim() || renameValue.trim() === circleName}
+                onClick={saveCircleName}
+                className="app-pressable min-h-12 flex-1 rounded-2xl bg-[#e1efd7] text-[14px] font-black text-[#101a14] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {renameBusy ? "Saving…" : "Save name"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {highlightsOpen && (
+        <WeekHighlightsLibrary
+          highlights={weekHighlights}
+          onClose={() => setHighlightsOpen(false)}
+          onOpen={(highlight) => {
+            setHighlightsOpen(false);
+            if (!highlight.isMock) onNavigateToHighlight?.(highlight);
+          }}
+        />
+      )}
+      {friendsHighlightsOpen && (
+        <FriendsHighlightsLibrary
+          highlights={friendsHighlights}
+          onClose={() => setFriendsHighlightsOpen(false)}
+          onOpen={(highlight) => {
+            setFriendsHighlightsOpen(false);
+            if (!highlight.isPreview) onNavigateToFriendsHighlight?.(highlight);
+          }}
+        />
       )}
     </div>
   );
@@ -835,24 +619,621 @@ export function FriendCircleScreen({
 /*  Section + tile primitives                                                 */
 /* -------------------------------------------------------------------------- */
 
+function createMockWeekHighlights(circleId: string): WeekHighlight[] {
+  const addedAt = "2026-10-24T12:00:00.000Z";
+  return [
+    {
+      id: `${circleId}:mock:prediction`, circleId, sourceId: "mock-highlight-prediction",
+      kind: "prediction", statement: "Will Arjun finally confess?",
+      actor: { name: "Priya", avatar: "/images/highlights/priya-rooftop.webp" },
+      action: "predicts about",
+      target: { name: "Arjun", avatar: "/images/highlights/arjun-rooftop.webp" }, targetType: "person",
+      sourceSection: "happened", resolution: "prediction-happened", addedAt, isMock: true,
+    },
+    {
+      id: `${circleId}:mock:promise`, circleId, sourceId: "mock-highlight-promise",
+      kind: "promise", statement: "I will finally book our Goa tickets tonight.",
+      actor: { name: "Dev", avatar: "/images/highlights/dev-rooftop.webp" },
+      action: "promised",
+      target: { name: "the crew" }, targetType: "group",
+      sourceSection: "happened", resolution: "promise-kept", addedAt, isMock: true,
+    },
+    {
+      id: `${circleId}:mock:deal`, circleId, sourceId: "mock-highlight-deal",
+      kind: "deal", statement: "Late arrival means making the first toast. Deal?",
+      actor: { name: "Leo", avatar: "/images/highlights/leo-rooftop.webp" },
+      action: "made a deal with",
+      target: { name: "Maya", avatar: "/images/highlights/maya-rooftop.webp" }, targetType: "person",
+      sourceSection: "happened", resolution: "deal-lost", addedAt, isMock: true,
+    },
+    {
+      id: `${circleId}:mock:rumour`, circleId, sourceId: "mock-highlight-rumour",
+      kind: "rumour", statement: "Someone is planning a surprise rooftop party.",
+      actor: { name: "Maya", avatar: "/images/highlights/maya-rooftop.webp" },
+      action: "shared a rumour about",
+      target: { name: "the Circle" }, targetType: "group",
+      sourceSection: "happened", resolution: "rumour-confirmed", addedAt, isMock: true,
+    },
+    {
+      id: `${circleId}:mock:custom`, circleId, sourceId: "mock-highlight-custom",
+      kind: "custom", statement: "Who has the best excuse for missing brunch?",
+      actor: { name: "Isha", avatar: "/images/highlights/isha-rooftop.webp" },
+      action: "made a card for",
+      target: { name: "the Circle" }, targetType: "group",
+      sourceSection: "happened", resolution: "custom-closed", addedAt, isMock: true,
+    },
+    {
+      id: `${circleId}:mock:truth`, circleId, sourceId: "mock-highlight-truth",
+      kind: "truth", statement: "Who in the Circle knows your biggest secret?",
+      actor: { name: "Isha", avatar: "/images/highlights/isha-rooftop.webp" },
+      action: "asked", target: { name: "Dev", avatar: "/images/highlights/dev-rooftop.webp" }, targetType: "person",
+      sourceSection: "upcoming", addedAt, isMock: true,
+    },
+  ];
+}
+
+function createMockFriendsHighlights(circleId: string): FriendsHighlight[] {
+  return [
+    {
+      id: `${circleId}:friends-preview:rooftop`,
+      circleId,
+      isPreview: true,
+      sourceKind: "circle-chat",
+      sourceId: "friends-preview-rooftop",
+      conversationId: circleId,
+      imageUrl: "/images/friend-circle-previews/memory-rooftop-v2.webp",
+      caption: "We stayed on the roof until the city went quiet.",
+      author: { name: "Mira", avatar: "/images/friend-circle-previews/mira.webp" },
+      addedAt: "2026-10-31T21:42:00.000Z",
+    },
+    {
+      id: `${circleId}:friends-preview:dance-floor`,
+      circleId,
+      isPreview: true,
+      sourceKind: "feed",
+      sourceId: "friends-preview-dance-floor",
+      imageUrl: "/images/friend-circle-previews/happening-game-night.webp",
+      caption: "One game-night reveal. Six people losing it.",
+      author: { name: "Mira", avatar: "/images/friend-circle-previews/mira.webp" },
+      addedAt: "2026-10-30T19:18:00.000Z",
+    },
+    {
+      id: `${circleId}:friends-preview:midnight-snack`,
+      circleId,
+      isPreview: true,
+      sourceKind: "circle-chat",
+      sourceId: "friends-preview-midnight-snack",
+      conversationId: circleId,
+      imageUrl: "/images/friend-circle-previews/memory-afterhours-v2.webp",
+      caption: "The late-night chai stop nobody wanted to end.",
+      author: { name: "Arjun", avatar: "/images/friend-circle-previews/arjun.webp" },
+      addedAt: "2026-10-29T20:06:00.000Z",
+    },
+    {
+      id: `${circleId}:friends-preview:after-party`,
+      circleId,
+      isPreview: true,
+      sourceKind: "feed",
+      sourceId: "friends-preview-after-party",
+      imageUrl: "/images/friend-circle-previews/circle-archive.webp",
+      caption: "One last group photo before the train home.",
+      author: { name: "Rohan", avatar: "/images/friend-circle-previews/rohan.webp" },
+      addedAt: "2026-10-28T22:34:00.000Z",
+    },
+  ];
+}
+
+const WEEK_HIGHLIGHT_META: Record<
+  WeekHighlightKind,
+  { label: string; accent: string; surface: string; icon: typeof Sparkles }
+> = {
+  truth: { label: "Truth", accent: "#86efac", surface: "#171d19", icon: MessageCircle },
+  prediction: { label: "Prediction", accent: "#5bdcf2", surface: "#151b1f", icon: TrendingUp },
+  deal: { label: "Deal", accent: "#f4e273", surface: "#151d20", icon: Handshake },
+  rumour: { label: "Rumour", accent: "#ef8bb3", surface: "#20191e", icon: MessageCircle },
+  promise: { label: "Promise", accent: "#c69bee", surface: "#1c1a21", icon: Sparkles },
+  custom: { label: "Custom", accent: "#f1d978", surface: "#1c1c19", icon: Pencil },
+};
+
+const HIGHLIGHT_RESULT_COPY: Record<WeekHighlightResolution, [string, string]> = {
+  "prediction-happened": ["Prediction was", "true"],
+  "prediction-didnt": ["Prediction was", "false"],
+  "deal-won": ["Deal", "completed"],
+  "deal-lost": ["Deal", "fell through"],
+  "deal-progress": ["Deal", "in progress"],
+  "rumour-confirmed": ["Rumour was", "true"],
+  "rumour-false": ["Rumour was", "false"],
+  "promise-kept": ["Promise", "kept"],
+  "promise-broken": ["Promise", "broken"],
+  "custom-closed": ["Voting", "closed"],
+};
+
+function getHighlightResult(highlight: WeekHighlight): [string, string] {
+  if (highlight.resolution) return HIGHLIGHT_RESULT_COPY[highlight.resolution];
+  if (highlight.sourceSection === "happened") return ["Result", "unavailable"];
+  const pending: Record<WeekHighlightKind, [string, string]> = {
+    truth: ["Truth", "saved"],
+    prediction: ["Prediction", "still open"],
+    deal: ["Deal", "not resolved"],
+    rumour: ["Rumour", "unconfirmed"],
+    promise: ["Promise", "not settled"],
+    custom: ["Voting", "open"],
+  };
+  return pending[highlight.kind];
+}
+
+function WeekHighlightCard({
+  highlight,
+  onOpen,
+  className = "",
+  style,
+}: {
+  highlight: WeekHighlight;
+  onOpen: () => void;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const meta = WEEK_HIGHLIGHT_META[highlight.kind];
+  const Icon = meta.icon;
+  const [resultLead, resultEmphasis] = getHighlightResult(highlight);
+  // Emphasize the last word without changing any of the saved declaration.
+  const emphasisStart = highlight.statement.search(/\S+\s*$/);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`circle-week-highlight-card ${className}`}
+      disabled={highlight.isMock}
+      data-kind={highlight.kind}
+      style={{
+        "--highlight-accent": meta.accent,
+        "--highlight-surface": meta.surface,
+        ...style,
+      } as CSSProperties}
+      aria-label={`${highlight.isMock ? "Preview" : "Open"} ${meta.label}: ${resultLead} ${resultEmphasis}. ${highlight.statement}`}
+    >
+      <WeekHighlightPortraits highlight={highlight} />
+      <span className="week-highlight-shade" aria-hidden="true" />
+      <span className="circle-week-highlight-topline">
+        <span className="circle-week-highlight-type"><Icon size={15} strokeWidth={2} /><span>{meta.label}</span></span>
+        {highlight.isMock ? <span className="circle-week-highlight-sample">Preview</span> : <ArrowUpRight size={18} aria-hidden="true" />}
+      </span>
+      <span className="week-highlight-caption">
+        <span className="week-highlight-people">{highlightPeople(highlight).map((person) => person.name).join(" & ")}</span>
+        <strong className="circle-week-highlight-statement">{emphasisStart < 0 ? highlight.statement : <>{highlight.statement.slice(0, emphasisStart)}<em>{highlight.statement.slice(emphasisStart)}</em></>}</strong>
+        <span className="week-highlight-context">{highlight.actor.name} {highlight.action} {highlight.target.name}</span>
+        <span className="circle-week-highlight-result">{resultLead} <em>{resultEmphasis}</em></span>
+      </span>
+    </button>
+  );
+}
+
+function WeekHighlightsGrid({
+  highlights,
+  onOpen,
+}: {
+  highlights: WeekHighlight[];
+  onOpen: (highlight: WeekHighlight) => void;
+}) {
+  const orderedHighlights = [...highlights].sort((a, b) =>
+    Number(Boolean(a.isMock)) - Number(Boolean(b.isMock)) || Date.parse(b.addedAt) - Date.parse(a.addedAt));
+  if (highlights.length === 0) {
+    return (
+      <div className="circle-week-highlight-empty">
+        <Sparkles size={22} />
+        <strong>Your week starts here.</strong>
+        <span>Open the three-dot menu on any text card to add a highlight.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="circle-week-highlight-grid" role="group" aria-label="Swipe through weekly highlights" tabIndex={0}>
+      {orderedHighlights.slice(0, 5).map((highlight, index) => (
+        <WeekHighlightCard
+          key={highlight.id}
+          highlight={highlight}
+          onOpen={() => onOpen(highlight)}
+          className={`circle-week-highlight-grid-card circle-week-highlight-grid-card--${index + 1}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function WeekHighlightsLibrary({
+  highlights,
+  onClose,
+  onOpen,
+}: {
+  highlights: WeekHighlight[];
+  onClose: () => void;
+  onOpen: (highlight: WeekHighlight) => void;
+}) {
+  return (
+    <div className="circle-week-highlight-library" role="dialog" aria-modal="true" aria-labelledby="week-highlights-title">
+      <header>
+        <div>
+          <p className="circle-home-eyebrow">Your Circle</p>
+          <h2 id="week-highlights-title">Weekly Highlights</h2>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close Week Highlights"><X size={20} /></button>
+      </header>
+      <div className="circle-week-highlight-library-list">
+        {highlights.map((highlight) => (
+          <WeekHighlightCard key={highlight.id} highlight={highlight} onOpen={() => onOpen(highlight)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FriendsHighlightMedia({ src }: { src: string }) {
+  const [resolvedSrc, setResolvedSrc] = useState(src);
+  const [failed, setFailed] = useState(!src);
+
+  useEffect(() => {
+    let cancelled = false;
+    setResolvedSrc(src);
+    setFailed(!src);
+    if (!src) return;
+
+    void signedUrlService.refreshStoredMediaUrl(src).then((freshUrl) => {
+      if (cancelled || !freshUrl) return;
+      setResolvedSrc(freshUrl);
+      setFailed(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  if (!resolvedSrc || failed) {
+    return <span className="circle-friends-highlight-fallback" aria-hidden="true"><Sparkles /></span>;
+  }
+
+  return (
+    <img
+      src={resolvedSrc}
+      alt=""
+      loading="lazy"
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function FriendsHighlightCard({
+  highlight,
+  onOpen,
+  className = "",
+  style,
+}: {
+  highlight: FriendsHighlight;
+  onOpen: () => void;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!highlight.isPreview) onOpen();
+      }}
+      aria-disabled={highlight.isPreview || undefined}
+      className={`circle-friends-highlight-card ${className}`}
+      style={style}
+      aria-label={`${highlight.isPreview ? "Preview" : "Open"} highlight from ${highlight.author.name}`}
+    >
+      <FriendsHighlightMedia src={highlight.imageUrl} />
+      <span className="circle-friends-highlight-shade" />
+      <span className="circle-friends-highlight-source">
+        {highlight.sourceKind === "feed" ? "Feed post" : "Circle chat"}{highlight.isPreview ? " · Preview" : ""}
+      </span>
+      <span className="circle-friends-highlight-copy">
+        <span className="circle-friends-highlight-author">
+          <Avatar
+            src={highlight.author.avatar || ""}
+            userId={highlight.author.id}
+            username={highlight.author.name}
+            alt={highlight.author.name}
+            size={36}
+            disableRealtime
+          />
+          <strong>{highlight.author.name}</strong>
+        </span>
+        {highlight.caption && <strong className="circle-friends-highlight-caption">{highlight.caption}</strong>}
+      </span>
+    </button>
+  );
+}
+
+function FriendsHighlightsCarousel({
+  highlights,
+  isActive,
+  onOpen,
+}: {
+  highlights: FriendsHighlight[];
+  isActive: boolean;
+  onOpen: (highlight: FriendsHighlight) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const [drag, setDrag] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startX = useRef<number | null>(null);
+  const dragging = useRef(false);
+  const ignoreClick = useRef(false);
+  const paused = useRef(false);
+  const resumeTimer = useRef<number | null>(null);
+  const activeIndex = Math.min(index, Math.max(0, highlights.length - 1));
+
+  useEffect(() => {
+    if (!isActive || highlights.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (!paused.current) setIndex((current) => (current + 1) % highlights.length);
+    }, 4600);
+    return () => window.clearInterval(timer);
+  }, [highlights.length, isActive]);
+
+  useEffect(() => () => {
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+  }, []);
+
+  const pauseThenResume = () => {
+    paused.current = true;
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => { paused.current = false; }, 5000);
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (highlights.length < 2) return;
+    startX.current = event.clientX;
+    dragging.current = true;
+    ignoreClick.current = false;
+    setIsDragging(true);
+    pauseThenResume();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current || startX.current === null) return;
+    let offset = event.clientX - startX.current;
+    if (Math.abs(offset) > 7) ignoreClick.current = true;
+    if ((activeIndex === 0 && offset > 0) || (activeIndex === highlights.length - 1 && offset < 0)) offset *= 0.35;
+    setDrag(offset);
+  };
+
+  const onPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    setIsDragging(false);
+    const threshold = (event.currentTarget.offsetWidth || 1) * 0.06;
+    if (drag <= -threshold && activeIndex < highlights.length - 1) setIndex(activeIndex + 1);
+    if (drag >= threshold && activeIndex > 0) setIndex(activeIndex - 1);
+    setDrag(0);
+    startX.current = null;
+  };
+
+  if (highlights.length === 0) {
+    return (
+      <div className="circle-friends-highlight-empty">
+        <Heart size={22} />
+        <strong>Save the good stuff.</strong>
+        <span>Share a post, then save your favourite friend moments here.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="circle-friends-highlight-carousel">
+      <div
+        className="circle-friends-highlight-track"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
+        {highlights.map((highlight, highlightIndex) => {
+          const distance = Math.abs(highlightIndex - activeIndex);
+          return (
+            <FriendsHighlightCard
+              key={highlight.id}
+              highlight={highlight}
+              onOpen={() => {
+                if (!ignoreClick.current) onOpen(highlight);
+                ignoreClick.current = false;
+              }}
+              className={highlightIndex === activeIndex ? "is-active" : ""}
+              style={{
+                "--friends-highlight-x": `calc(${(highlightIndex - activeIndex) * 108}% + ${drag}px)`,
+                "--friends-highlight-scale": Math.max(0.9, 1 - distance * 0.055),
+                transition: isDragging ? "none" : undefined,
+              } as CSSProperties}
+            />
+          );
+        })}
+      </div>
+      {highlights.length > 1 && (
+        <div className="circle-friends-highlight-pagination" aria-label="Friends Highlight pages">
+          {highlights.map((highlight, highlightIndex) => (
+            <button
+              key={highlight.id}
+              type="button"
+              aria-label={`Show highlight from ${highlight.author.name}`}
+              aria-current={highlightIndex === activeIndex}
+              data-active={highlightIndex === activeIndex}
+              onClick={() => { setIndex(highlightIndex); pauseThenResume(); }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FriendsHighlightsLibrary({
+  highlights,
+  onClose,
+  onOpen,
+}: {
+  highlights: FriendsHighlight[];
+  onClose: () => void;
+  onOpen: (highlight: FriendsHighlight) => void;
+}) {
+  return (
+    <div className="circle-week-highlight-library" role="dialog" aria-modal="true" aria-labelledby="friends-highlights-title">
+      <header>
+        <div>
+          <p className="circle-home-eyebrow">Posts and chat</p>
+          <h2 id="friends-highlights-title">Friends Highlights</h2>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close Friends Highlights"><X size={20} /></button>
+      </header>
+      <div className="circle-friends-highlight-library-list">
+        {highlights.map((highlight) => (
+          <FriendsHighlightCard key={highlight.id} highlight={highlight} onOpen={() => onOpen(highlight)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type EventPreview = {
+  id: string;
+  title: string;
+  eyebrow: string;
+  date: string;
+  description: string;
+  cover: string;
+  alt: string;
+  onOpen: () => void;
+};
+
+function EventPreviewCarousel({ previews, isActive }: { previews: EventPreview[]; isActive: boolean }) {
+  const [index, setIndex] = useState(0);
+  const [drag, setDrag] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startX = useRef<number | null>(null);
+  const dragging = useRef(false);
+  const ignoreClick = useRef(false);
+  const paused = useRef(false);
+  const resumeTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isActive || previews.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      if (!paused.current) setIndex((current) => (current + 1) % previews.length);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [isActive, previews.length]);
+
+  useEffect(() => () => {
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+  }, []);
+
+  const activeIndex = Math.min(index, Math.max(0, previews.length - 1));
+
+  const pauseThenResume = () => {
+    paused.current = true;
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => { paused.current = false; }, 5000);
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    startX.current = event.clientX;
+    dragging.current = true;
+    setIsDragging(true);
+    ignoreClick.current = false;
+    pauseThenResume();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current || startX.current === null) return;
+    let offset = event.clientX - startX.current;
+    if (Math.abs(offset) > 8) ignoreClick.current = true;
+    if ((activeIndex === 0 && offset > 0) || (activeIndex === previews.length - 1 && offset < 0)) offset *= 0.35;
+    setDrag(offset);
+  };
+
+  const onPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    setIsDragging(false);
+    const threshold = (event.currentTarget.offsetWidth || 1) * 0.10;
+    if (drag <= -threshold && activeIndex < previews.length - 1) setIndex(activeIndex + 1);
+    if (drag >= threshold && activeIndex > 0) setIndex(activeIndex - 1);
+    setDrag(0);
+    startX.current = null;
+  };
+
+  return (
+    <div className="circle-home-event-carousel">
+      <div
+        className="circle-home-event-track"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
+        {previews.map((preview, previewIndex) => (
+          <button
+            key={preview.id}
+            type="button"
+            onClick={() => {
+              if (!ignoreClick.current) preview.onOpen();
+              ignoreClick.current = false;
+            }}
+            className="circle-home-event-card"
+            aria-label={`Open Event: ${preview.title}`}
+            style={{
+              transform: `translateX(calc(${(previewIndex - activeIndex) * 100}% + ${drag}px))`,
+              transition: isDragging ? "none" : "transform 560ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
+            <img src={preview.cover} alt={preview.alt} loading="lazy" draggable={false} />
+            <span className="circle-home-event-shade" />
+            <span className="circle-home-event-copy">
+              <span className="circle-home-event-title">{preview.title}</span>
+              <span className="circle-home-event-date">{preview.date}</span>
+            </span>
+            <span className="circle-home-event-open">Open event <ArrowUpRight size={18} /></span>
+          </button>
+        ))}
+      </div>
+      {previews.length > 1 && (
+        <div className="circle-home-event-pagination" aria-label="Event carousel pages">
+          {previews.map((preview, previewIndex) => (
+            <button
+              key={preview.id}
+              type="button"
+              aria-label={`Show ${preview.title}`}
+              aria-current={previewIndex === activeIndex}
+              onClick={() => { setIndex(previewIndex); pauseThenResume(); }}
+              className="circle-home-event-page"
+              data-active={previewIndex === activeIndex}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SectionLabel({
   eyebrow,
   title,
-  accent,
   hint,
 }: {
   eyebrow: string;
   title: string;
-  accent: string;
   hint?: string;
 }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-3">
+    <div className="circle-home-lower-section-label mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <p
-          className="text-[10px] font-black uppercase tracking-[0.18em]"
-          style={{ color: accent }}
-        >
+        <p className="text-[10px] font-black uppercase tracking-[0.18em]">
           {eyebrow}
         </p>
         <h2 className="mt-1 text-[21px] font-black leading-none text-white">
@@ -968,7 +1349,7 @@ function HighlightSwiper({ cards }: { cards: HighlightCard[] }) {
                 >
                   {card.kind}
                 </span>
-                <h3 className="mt-0.5 text-[32px] font-black uppercase leading-[0.92] tracking-tight text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.8)]">
+                <h3 className="mt-0.5 text-[32px] font-semibold uppercase leading-[0.92] tracking-[-0.015em] text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.8)]">
                   {card.title}
                 </h3>
                 <p className="mt-1.5 truncate text-[12.5px] font-semibold text-white/80">
@@ -1110,7 +1491,7 @@ function MemoryCarousel({
                 )}
               </div>
               <div>
-                <h3 className="text-[30px] font-black leading-[1.04] text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.7)]">
+                <h3 className="text-[30px] font-semibold leading-[1.04] tracking-[0.005em] text-white drop-shadow-[0_3px_16px_rgba(0,0,0,0.7)]">
                   {tile.title}
                 </h3>
                 {tile.subtitle && (
@@ -1173,7 +1554,7 @@ function SmallTile({ tile, caption }: { tile: Tile; caption: string }) {
           <KindChip label={tile.kind} accent={tile.accent} />
         </div>
         <div className="absolute inset-x-3 bottom-3">
-          <h3 className="text-[16px] font-black leading-[1.08] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]">
+          <h3 className="text-[16px] font-extrabold leading-[1.08] tracking-[0.005em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]">
             {tile.title}
           </h3>
           {tile.subtitle && (
@@ -1211,7 +1592,7 @@ function Carousel({ tiles }: { tiles: Tile[] }) {
             <KindChip label={tile.kind} accent={tile.accent} />
           </div>
           <div className="absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-1">
-            <h3 className="text-[13.5px] font-black leading-[1.1] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
+            <h3 className="text-[13.5px] font-extrabold leading-[1.1] tracking-[0.005em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
               {tile.title}
             </h3>
             <ArrowUpRight size={15} className="shrink-0 text-white/70" />

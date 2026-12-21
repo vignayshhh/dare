@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import { circleChatService, CHAT_PAGE_SIZE, mergeChatMessages, type CircleChatMessage } from '@/middleware/services/circle-chat.service';
+import { circleChatService, CHAT_PAGE_SIZE, mergeChatMessages, type CircleChatMessage, type CircleSendOptions } from '@/middleware/services/circle-chat.service';
 import { createUuid } from '@/utils/uuid';
 
 export function useCircleChat(circleId: string, userId: string, name: string, chatEpoch?: string) {
   const [messages, setMessages] = useState<CircleChatMessage[]>([]);
   const [error, setError] = useState('');
   const [connected, setConnected] = useState(false);
+  const [darrenVersion, setDarrenVersion] = useState(0);
+  const [reactionVersion, setReactionVersion] = useState(0);
+  const [darrenSettingVersion, setDarrenSettingVersion] = useState(0);
+  const [darrenDisabled, setDarrenDisabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const generation = useRef(0);
+  const readingHistory = useRef(false);
+  const [sourceHistory, setSourceHistory] = useState(false);
   const inFlight = useRef(new Set<string>());
   const [retryKey, setRetryKey] = useState(0);
   const retry = () => setRetryKey(value => value + 1);
 
   useEffect(() => {
     const version = ++generation.current;
+    readingHistory.current = false; setSourceHistory(false);
     let disposed = false;
     let channel: ReturnType<ReturnType<typeof getSupabaseBrowserClient>['channel']> | undefined;
     let opening = false;
@@ -42,10 +49,22 @@ export function useCircleChat(circleId: string, userId: string, name: string, ch
         const statuses = new Map<string, { status: string; status_until: string | null }>();
         channel = next;
         next.on('broadcast', { event: 'message' }, ({ payload }) => {
-          if (!disposed && channel === next && payload.circle_id === circleId) {
+          if (!disposed && channel === next && payload.circle_id === circleId && !readingHistory.current) {
             if (hydrating) buffered.push(payload as CircleChatMessage);
             setMessages(rows => mergeChatMessages(rows, [{ ...payload, ...statuses.get(payload.id) } as CircleChatMessage]).slice(-400));
           }
+        }).on('broadcast', { event: 'darren' }, () => {
+          if (!disposed && channel === next) setDarrenVersion(value => value + 1);
+        }).on('broadcast', { event: 'reaction' }, () => {
+          if (!disposed && channel === next) setReactionVersion(value => value + 1);
+        }).on('broadcast', { event: 'darren_setting' }, ({ payload }) => {
+          if (disposed || channel !== next) return;
+          // A disable broadcast is authoritative now; the Circle list refresh
+          // below can arrive later without leaving analysis running meanwhile.
+          setDarrenDisabled(payload.enabled === false);
+          setDarrenSettingVersion(value => value + 1);
+        }).on('broadcast', { event: 'darren_privacy' }, () => {
+          if (!disposed && channel === next) setDarrenSettingVersion(value => value + 1);
         }).on('broadcast', { event: 'status' }, ({ payload }) => {
           if (disposed || channel !== next) return;
           statuses.set(payload.id, { status: payload.status, status_until: payload.status_until });
@@ -63,7 +82,7 @@ export function useCircleChat(circleId: string, userId: string, name: string, ch
                 const rows = await circleChatService.page(circleId);
                 if (disposed || channel !== next) return;
                 const snapshot = mergeChatMessages(rows, buffered).map(row => ({ ...row, ...statuses.get(row.id) }));
-                setMessages(current => mergeChatMessages(current.filter(row => row.delivery), snapshot));
+                if (!readingHistory.current) setMessages(current => mergeChatMessages(current.filter(row => row.delivery), snapshot));
                 setHasOlder(rows.length === CHAT_PAGE_SIZE);
                 setError('');
               } catch (e) { if (!disposed) setError(e instanceof Error ? e.message : 'Could not load chat'); }
@@ -91,19 +110,20 @@ export function useCircleChat(circleId: string, userId: string, name: string, ch
     };
   }, [circleId, userId, retryKey, chatEpoch]);
 
-  const send = useCallback(async (body: string, retryId?: string) => {
+  const send = useCallback(async (body: string, retryId?: string, options?: CircleSendOptions) => {
     const text = body.trim();
-    if (!text || text.length > 2000) return;
+    if ((!text && !options?.imagePath) || text.length > 2000) return;
     const id = retryId || createUuid();
     if (inFlight.current.has(id)) return;
     inFlight.current.add(id);
     const version = generation.current;
     const optimistic: CircleChatMessage = { id, circle_id: circleId, author_id: userId, author_name: name, body: text,
       seq: Number.MAX_SAFE_INTEGER, created_at: new Date().toISOString(), source_message_id: null,
-      interaction_kind: null, interaction_id: null, status: null, delivery: 'sending' };
+      interaction_kind: null, interaction_id: null, status: null, delivery: 'sending',
+      image_path: options?.imagePath ?? null, reply_to_id: options?.reply?.id ?? null, reply_preview: options?.reply ?? null };
     setMessages(rows => mergeChatMessages(rows, [optimistic]));
     try {
-      const row = await circleChatService.send(id, circleId, text);
+      const row = await circleChatService.send(id, circleId, text, options);
       if (version === generation.current) setMessages(rows => mergeChatMessages(rows, [row]));
     } catch {
       if (version === generation.current) setMessages(rows => rows.map(row => row.id === id && row.delivery ? { ...row, delivery: 'failed' } : row));
@@ -124,5 +144,24 @@ export function useCircleChat(circleId: string, userId: string, name: string, ch
     } catch { setError('Could not load older messages. Try again.'); }
     finally { setLoadingOlder(false); }
   };
-  return { messages, send, error, connected, loading, hasOlder, loadingOlder, older, retry };
+  const refresh = async () => {
+    const version = generation.current;
+    const rows = await circleChatService.page(circleId);
+    if (version === generation.current) setMessages(current => mergeChatMessages(current, rows));
+  };
+  const focusSource = async (id: string) => {
+    if (messages.some(row => row.id === id)) return;
+    const version = generation.current;
+    const rows = await circleChatService.around(circleId, id);
+    if (version !== generation.current) return;
+    readingHistory.current = true; setSourceHistory(true);
+    setMessages(rows); setHasOlder(rows.findIndex(row => row.id === id) === 20);
+  };
+  const latest = async () => {
+    const version = generation.current;
+    const rows = await circleChatService.page(circleId);
+    if (version !== generation.current) return;
+    readingHistory.current = false; setSourceHistory(false); setMessages(rows); setHasOlder(rows.length === CHAT_PAGE_SIZE);
+  };
+  return { messages, send, error, connected, darrenVersion, reactionVersion, darrenSettingVersion, darrenDisabled, loading, hasOlder, loadingOlder, older, retry, refresh, focusSource, sourceHistory, latest };
 }

@@ -1,19 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Bell,
   BookOpen,
   Eye,
+  FileText,
+  Flower2,
+  HeartHandshake,
   Lock,
   Send,
+  Smile,
   Sparkles,
+  StickyNote,
   X,
 } from "lucide-react";
+import { useCircleJail } from "@/hooks/useCircleJail";
 import { CourtStickman } from "../court/CourtStickman";
 import { useAuthStore } from "@/stores/useAuthStore-v2";
-import { useJailStore, type JailNote } from "@/stores/useJailStore";
+import { useCirclesStore } from "@/stores/useCirclesStore";
+import { useAvatarStore } from "@/stores/avatarStore";
+import { isPlaceholderAvatarUrl } from "../ui/Avatar";
+import { PREVIEW_JAIL_AVATAR_URL, useJailStore, type JailNote } from "@/stores/useJailStore";
 import { useImmersiveOverlayStore } from "../../stores/useImmersiveOverlayStore";
+import "./circle-jail-refresh.css";
 
 /* ────────────────────────────────────────────────────────────
    Circle Jail — the climax of Friendship Court.
@@ -39,13 +50,6 @@ const PRISONER_EMOJIS = ["😔", "🥺", "😅", "😤", "🙃", "💚", "😂",
 /* prisoner idle life — cycles so the cell never sits still */
 const PRISONER_ACTIVITIES = ["pace", "read", "sit", "sleep", "pushup"] as const;
 type PrisonerActivity = (typeof PRISONER_ACTIVITIES)[number];
-const ACTIVITY_MOOD: Record<PrisonerActivity, string> = {
-  pace: "😔",
-  read: "🤓",
-  sit: "🥱",
-  sleep: "😴",
-  pushup: "😤",
-};
 
 const AMBIENT_VISITORS = ["Priya", "Meera", "Sana", "Dev", "Kabir"];
 const AMBIENT_NOTES = [
@@ -53,7 +57,7 @@ const AMBIENT_NOTES = [
   "we saved you a seat outside",
   "stay strong king 😂",
   "the trip was still fun tho",
-  "6 hours is nothing, warrior",
+  "One hour is nothing, warrior",
   "I voted not guilty btw 🥺",
 ];
 
@@ -62,16 +66,6 @@ const AMBIENT_NOTES = [
    One entry per hour served, seeded off state so it feels observed.
 ──────────────────────────────────────────────────────────────── */
 type DiaryEntry = { hour: number; label: string; body: string; mood: string };
-
-// deterministic hash → keeps note positions / diary picks stable per session
-function hashStr(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0) / 4294967295;
-}
 
 function buildDiary(
   prisonerName: string,
@@ -155,14 +149,6 @@ type FlyEffect = {
 const newId = () =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-function fmtCountdown(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 function timeAgo(at: number) {
   const mins = Math.max(0, Math.floor((Date.now() - at) / 60000));
   if (mins < 1) return "just now";
@@ -189,8 +175,12 @@ function PaperBall({ seed }: { seed: number }) {
 }
 
 export function CircleJailScreen({ onClose }: { onClose: () => void }) {
+  const jailState = useCircleJail();
   const { user } = useAuthStore();
   const session = useJailStore((s) => s.session);
+  const circle = useCirclesStore(state => state.circles.find(item => item.id === (session?.circleId || state.activeId)));
+  const storedAvatars = useAvatarStore(state => state.userAvatars);
+  const ownAvatar = useAvatarStore(state => state.globalAvatar);
   const {
     addNote,
     addRose,
@@ -199,7 +189,6 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
     tapBars,
     react,
     prisonerEmote,
-    shortenSentence,
     markReleased,
     clear,
   } = useJailStore.getState();
@@ -209,6 +198,15 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
     (user as { username?: string } | null)?.username ||
     "You";
   const isPrisoner = Boolean(user?.id && session?.prisoner.id === user.id);
+  const jailReason = session?.crime?.trim().replace(/[.!?]+$/, "") || "broke a Circle rule";
+  const prisonerMember = circle?.members.find(member => member.id === session?.prisoner.id);
+  const prisonerPhoto = session?.preview ? PREVIEW_JAIL_AVATAR_URL : [
+    session?.prisoner.id === user?.id ? ownAvatar : '',
+    session?.prisoner.id ? storedAvatars[session.prisoner.id] : '',
+    prisonerMember?.avatar,
+    session?.prisoner.avatarUrl,
+    ...((circle?.members || []).flatMap(member => [storedAvatars[member.id], member.avatar])),
+  ].find(src => !isPlaceholderAvatarUrl(src)) || '';
 
   const [now, setNow] = useState(() => Date.now());
   const [showSentencing, setShowSentencing] = useState(
@@ -219,7 +217,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
   const [showReleaseCard, setShowReleaseCard] = useState(false);
   const [effects, setEffects] = useState<FlyEffect[]>([]);
   const [barShakeKey, setBarShakeKey] = useState(0);
-  const [prisonerHitKey, setPrisonerHitKey] = useState(0);
+  const prisonerRef = useRef<HTMLDivElement>(null);
   const [hugActive, setHugActive] = useState(false);
   const [hugRunning, setHugRunning] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
@@ -228,9 +226,10 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
   >(null);
   const [showReactions, setShowReactions] = useState(false);
   const [activity, setActivity] = useState<PrisonerActivity>("pace");
+  const activityRef = useRef<PrisonerActivity>("pace");
+  const previousPose = useRef<string | null>(null);
   const [bubbleEmote, setBubbleEmote] = useState<string | null>(null);
   const [zoomNote, setZoomNote] = useState<JailNote | null>(null);
-  const clockTaps = useRef<number[]>([]);
   const ambientCount = useRef(0);
 
   // hide bottom nav while the jail is open
@@ -253,19 +252,31 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
   // prisoner drifts between idle activities so the cell stays alive
   useEffect(() => {
     if (releasing) return;
-    const pick = () =>
-      setActivity((prev) => {
-        let next = prev;
-        while (next === prev)
-          next =
-            PRISONER_ACTIVITIES[
-              Math.floor(Math.random() * PRISONER_ACTIVITIES.length)
-            ];
-        return next;
-      });
+    const pick = () => {
+      let next = activityRef.current;
+      while (next === activityRef.current)
+        next = PRISONER_ACTIVITIES[Math.floor(Math.random() * PRISONER_ACTIVITIES.length)];
+      previousPose.current = prisonerRef.current ? getComputedStyle(prisonerRef.current).transform : null;
+      activityRef.current = next;
+      setActivity(next);
+    };
     const t = window.setInterval(pick, 9000 + Math.random() * 4000);
     return () => window.clearInterval(t);
   }, [releasing]);
+
+  useLayoutEffect(() => {
+    const element = prisonerRef.current;
+    const from = previousPose.current;
+    previousPose.current = null;
+    if (!element || !from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = getComputedStyle(element).transform;
+    if (from === to) return;
+    const bridge = element.animate([{ transform: from }, { transform: to }], {
+      duration: activity === "sleep" ? 620 : 380,
+      easing: "cubic-bezier(.22,1,.36,1)",
+    });
+    return () => bridge.cancel();
+  }, [activity]);
 
   const remaining = session
     ? Math.max(0, session.startedAt + session.sentenceMs - now)
@@ -301,8 +312,17 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
   const doPaper = useCallback(() => {
     throwPaper();
     pushEffect("paper");
-    // prisoner flinches the moment the ball connects
-    window.setTimeout(() => setPrisonerHitKey((k) => k + 1), 520);
+    // React inside the moving character so its pacing position and photo stay put.
+    window.setTimeout(() => {
+      const body = prisonerRef.current?.querySelector<HTMLElement>(".court-stickman-inner");
+      if (!body || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      body.animate([
+        { transform: "translate3d(0,0,0) rotate(0deg)" },
+        { transform: "translate3d(8px,-8px,0) rotate(9deg)", offset: .24 },
+        { transform: "translate3d(-5px,2px,0) rotate(-5deg)", offset: .56 },
+        { transform: "translate3d(0,0,0) rotate(0deg)" },
+      ], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
+    }, 520);
   }, [throwPaper, pushEffect]);
 
   // Hug is a little scene: your stickman walks up, the bars lift,
@@ -373,16 +393,18 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
         react(emoji, who);
         pushEffect("reaction", emoji);
       } else if (roll < 0.82) {
-        addNote(
-          AMBIENT_NOTES[Math.floor(Math.random() * AMBIENT_NOTES.length)],
-          who,
-        );
-        pushEffect("reaction", "📌");
+        const used = new Set(useJailStore.getState().session?.notes.map(note => note.text.trim().toLowerCase()) || []);
+        const unused = AMBIENT_NOTES.filter(text => !used.has(text.toLowerCase()));
+        if (unused.length) {
+          addNote(unused[Math.floor(Math.random() * unused.length)], who);
+          pushEffect("reaction", "📌");
+        } else {
+          addRose(who);
+          pushEffect("rose", "🌹");
+        }
       } else {
-        const emoji =
-          PRISONER_EMOJIS[Math.floor(Math.random() * PRISONER_EMOJIS.length)];
-        prisonerEmote(emoji);
-        showPrisonerBubble(emoji);
+        addRose(who);
+        pushEffect("rose", "🌹");
       }
     }, 16000);
     return () => window.clearInterval(timer);
@@ -409,35 +431,32 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
   }, [markReleased, clear, onClose]);
 
   /* ── hidden dev skip: tap the clock 7× ───────────────────── */
-  const onClockTap = useCallback(() => {
-    const t = Date.now();
-    clockTaps.current = [...clockTaps.current.filter((x) => t - x < 4000), t];
-    if (clockTaps.current.length >= 7) {
-      clockTaps.current = [];
-      shortenSentence(4000);
-    }
-  }, [shortenSentence]);
-
   if (!session) {
     return (
-      <div className="app-overlay-screen fixed inset-0 z-[12050] flex flex-col items-center justify-center bg-[#050705] text-white">
-        <Lock size={28} className="mb-3 text-[#4ade80]" />
-        <p className="text-[16px] font-black">The jail is empty</p>
-        <p className="mt-1 text-[12px] font-semibold text-[#7c8a80]">
-          No one is serving a sentence right now.
+      <div className="circle-jail-screen app-overlay-screen fixed inset-0 z-[12050] flex flex-col items-center justify-center px-6 text-center text-white">
+        <Lock size={28} className="mb-3 text-[#ff6969]" />
+        <p className="text-[23px] font-black tracking-[-0.04em]">{jailState.loading ? "Checking the jail…" : jailState.error ? "Could not load the jail" : "The jail is empty"}</p>
+        <p className="mt-2 max-w-[280px] text-[13px] font-medium text-[#aab2b3]">
+          {jailState.error || (jailState.loading ? "Getting the latest Circle verdict." : "No one is serving a sentence right now.")}
         </p>
         <button
           onClick={onClose}
-          className="mt-5 rounded-full bg-[linear-gradient(135deg,#4ade80,#22c55e)] px-6 py-3 text-[13px] font-black text-black"
+          className="mt-6 rounded-[16px] bg-white px-6 py-3 text-[13px] font-black text-[#0d0f10]"
         >
-          Back to events
+          Go back
         </button>
       </div>
     );
   }
 
-  const wallNotes = session.notes.slice(-8);
-  const shownRoses = Math.min(session.roses.length, 5);
+  const seenNoteTexts = new Set<string>();
+  const uniqueNotes = [...session.notes].reverse().filter(note => {
+    const text = note.text.trim().replace(/\s+/g, " ").toLowerCase();
+    if (seenNoteTexts.has(text)) return false;
+    seenNoteTexts.add(text);
+    return true;
+  });
+  const wallNotes = uniqueNotes.slice(0, 4);
   const visitors = [
     ...new Set([
       ...session.roses.map((r) => r.by),
@@ -459,55 +478,39 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="app-overlay-screen fixed inset-0 z-[12050] flex flex-col overflow-hidden text-white"
-      style={{
-        background:
-          "radial-gradient(circle at 50% -6%, rgba(251,113,133,0.10), transparent 30%)," +
-          "radial-gradient(circle at 10% 30%, rgba(56,189,248,0.08), transparent 30%)," +
-          "radial-gradient(circle at 90% 60%, rgba(74,222,128,0.06), transparent 30%)," +
-          "linear-gradient(180deg, #0a0d0b 0%, #070908 50%, #040504 100%)",
-      }}
+      className="circle-jail-screen app-overlay-screen fixed inset-0 z-[12050] flex flex-col overflow-hidden text-white"
     >
       {/* rotating police beacon wash */}
       <div className="jail-beacon pointer-events-none absolute inset-x-0 top-0 h-40" />
 
       {/* ── header: back + compact sentence timer pinned to the top ── */}
-      <div className="relative z-20 flex items-center gap-3 px-4 pt-[calc(var(--safe-area-top)+10px)]">
+      <div className="jail-topbar relative z-20 flex items-center gap-3 px-4 pt-[calc(var(--safe-area-top)+10px)]">
         <button
           onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px] border border-white/8 bg-white/[0.04] text-[#94a3b8] backdrop-blur transition-colors hover:text-white"
+          className="jail-back flex h-11 w-11 shrink-0 items-center justify-center"
           aria-label="Leave jail"
         >
           <ArrowLeft size={18} />
         </button>
-        <button
-          onClick={onClockTap}
-          className="flex flex-1 items-center justify-center gap-2 rounded-[16px] border border-white/8 bg-[linear-gradient(180deg,rgba(20,25,21,0.85),rgba(8,10,9,0.92))] px-4 py-2 backdrop-blur"
-        >
-          <span className="text-[8.5px] font-black uppercase tracking-[0.2em] text-[#fda4af]">
-            Time left
-          </span>
-          <span className="text-[17px] font-black leading-none tabular-nums tracking-tight text-white">
-            {fmtCountdown(remaining)}
-          </span>
-        </button>
-        <div className="h-10 w-10 shrink-0" aria-hidden />
       </div>
 
+      <header className="jail-intro relative z-10 mx-auto w-full max-w-[440px] px-5">
+        <h1><span>{session.prisoner.name}</span> is in jail.</h1>
+        <p><span>BECAUSE</span><strong>{jailReason}.</strong></p>
+      </header>
+
       {/* ── THE CELL ───────────────────────────────────────── */}
-      <div className="relative z-10 mt-3 flex min-h-0 flex-1 flex-col px-4">
+      <div className="jail-stage-wrap relative z-10 flex min-h-0 flex-1 flex-col px-4">
         <div
-          className="relative mx-auto w-full max-w-[420px] flex-1 overflow-hidden rounded-[32px] border-2 border-[#64748b]/35 shadow-[0_30px_80px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.06)]"
+          className="circle-jail-cell relative mx-auto w-full max-w-[420px] flex-1 overflow-hidden"
           style={{
-            minHeight: 380,
-            maxHeight: 560,
             background:
-              // brick wall
-              "repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 2px, transparent 2px 34px)," +
-              "repeating-linear-gradient(90deg, rgba(255,255,255,0.028) 0 2px, transparent 2px 56px)," +
-              "linear-gradient(180deg, #1a211c 0%, #10150f 62%, #0a0d0a 100%)",
+              "repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 34px)," +
+              "repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 56px)," +
+              "linear-gradient(180deg, #202426 0%, #191d1f 62%, #111516 100%)",
           }}
         >
+          <span className="jail-scene-mark absolute right-5 top-5 z-10">CELL 01</span>
           {/* barred window — a little living night sky outside */}
           <div className="absolute left-5 top-5 h-[60px] w-[80px] overflow-hidden rounded-[10px] border border-[#64748b]/40 bg-[linear-gradient(180deg,#0a1424,#131f33_70%,#182a44)]">
             {/* drifting moon */}
@@ -553,27 +556,28 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
             <span className="jail-lamp -mt-1 block h-3 w-3 rounded-full bg-[#fde68a] shadow-[0_0_22px_10px_rgba(253,230,138,0.28)]" />
           </div>
 
-          {/* wall notes — scattered + overlapping, like a real cell wall */}
+          {/* A few notes on the wall; the full collection stays in the notes sheet. */}
           <div className="pointer-events-none absolute inset-0 z-10">
             {wallNotes.map((note, i) => {
               const tint = NOTE_TINTS[note.tint % NOTE_TINTS.length];
-              // deterministic scatter, kept clear of the window (top-left)
-              const rx = hashStr(note.id + "x");
-              const ry = hashStr(note.id + "y");
-              const left = 27 + rx * 46; // 27%–73%
-              const top = 6 + ry * 42; // 6%–48%
-              const rot = (hashStr(note.id + "r") - 0.5) * 14; // ±7deg
+              const spot = [
+                { top: "26%", left: "7%", rotate: "-5deg" },
+                { top: "13%", right: "7%", rotate: "4deg" },
+                { top: "48%", left: "9%", rotate: "3deg" },
+                { top: "42%", right: "8%", rotate: "-4deg" },
+              ][i];
               return (
                 <button
                   key={note.id}
                   onClick={() => setZoomNote(note)}
                   className="jail-note-pin pointer-events-auto absolute w-[96px] rounded-[8px] px-2.5 pb-2 pt-3 text-left shadow-[0_8px_18px_rgba(0,0,0,0.5)]"
                   style={{
-                    left: `${left}%`,
-                    top: `${top}%`,
+                    top: spot.top,
+                    left: spot.left,
+                    right: spot.right,
                     zIndex: 10 + i,
                     background: tint.bg,
-                    transform: `rotate(${rot}deg)`,
+                    transform: `rotate(${spot.rotate})`,
                   }}
                 >
                   <span
@@ -601,12 +605,12 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                 </button>
               );
             })}
-            {session.notes.length > 8 && (
+            {uniqueNotes.length > 4 && (
               <button
                 onClick={() => setOpenSheet("wall")}
                 className="pointer-events-auto absolute right-3 top-2 z-[60] rounded-full border border-white/15 bg-black/60 px-2 py-0.5 text-[8px] font-black text-white/80"
               >
-                +{session.notes.length - 8} notes
+                +{uniqueNotes.length - 4} notes
               </button>
             )}
           </div>
@@ -619,37 +623,29 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
               </div>
             )}
             <div
-              key={`prisoner-${prisonerHitKey}`}
-              className={`jail-prisoner relative jail-act-${activity} ${prisonerHitKey > 0 ? "jail-prisoner-flinch" : ""} ${releasing ? "jail-prisoner-free" : ""} ${hugActive ? "jail-prisoner-lean" : ""}`}
+              ref={prisonerRef}
+              className={`jail-prisoner relative jail-act-${activity} ${releasing ? "jail-prisoner-free" : ""} ${hugActive ? "jail-prisoner-lean" : ""}`}
             >
               <CourtStickman
                 name={isPrisoner ? "You" : session.prisoner.name}
-                role="prisoner"
-                avatarUrl={session.prisoner.avatarUrl}
+                className={session.preview ? "preview-arjun-stickman" : ""}
+                showName={false}
+                simpleFaceFallback
+                avatarUrl={prisonerPhoto}
+                userId={session.preview ? undefined : session.prisoner.id}
                 username={session.prisoner.username}
+                color="#ff6969"
                 colorSeed={session.prisoner.colorSeed}
-                size={68}
+                size={78}
                 defeated={
                   !hugActive &&
                   !releasing &&
                   activity !== "read" &&
                   activity !== "pushup"
                 }
-                mood={
-                  hugActive ? "💚" : releasing ? "🎉" : ACTIVITY_MOOD[activity]
-                }
+                mood={hugActive ? "💚" : releasing ? "🎉" : undefined}
               />
-              {/* activity props — a book to read, Zzz while dozing */}
-              {!hugRunning && !releasing && activity === "read" && (
-                <span className="jail-prop-book absolute bottom-5 left-1/2 -translate-x-1/2 text-[18px] leading-none">
-                  📖
-                </span>
-              )}
-              {!hugRunning && !releasing && activity === "sleep" && (
-                <span className="jail-prop-zzz absolute -top-1 right-0 text-[15px] leading-none text-white/80">
-                  💤
-                </span>
-              )}
+              <span className="jail-prisoner-name">{isPrisoner ? "You" : session.prisoner.name}</span>
             </div>
             {/* contact shadow so the prisoner sits in the room */}
             <span className="jail-prisoner-shadow mt-[-6px] h-2 w-16 rounded-[50%] bg-black/45 blur-[3px]" />
@@ -689,7 +685,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
               />
             ))}
             {/* crossbar */}
-            <span className="absolute inset-x-0 top-[18%] h-[4px] rounded-full bg-[linear-gradient(90deg,rgba(148,163,184,0.55),rgba(226,232,240,0.7),rgba(148,163,184,0.55))]" />
+            <span className="jail-bars-crossbar absolute inset-x-0 top-[18%] h-[4px] rounded-full bg-[linear-gradient(90deg,rgba(148,163,184,0.55),rgba(226,232,240,0.7),rgba(148,163,184,0.55))]" />
           </div>
 
           {/* tap-bars hit area */}
@@ -697,7 +693,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
             <button
               aria-label="Tap the bars"
               onClick={doTapBars}
-              className="absolute inset-0 z-30 bg-transparent"
+              className="absolute inset-0 z-[9] bg-transparent"
             />
           )}
 
@@ -753,51 +749,19 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
 
         {/* Darren's Diary — temporarily removed */}
 
-        {/* visitor table — outside the jail, for roses + fun stuff */}
+        {/* Visitor keepsakes stay reachable below the scene. */}
         <button
           onClick={() => setOpenSheet("roses")}
-          className="app-pressable mx-auto mt-2 flex w-full max-w-[420px] flex-col items-center"
+          className="jail-visitor-link mx-auto flex w-full max-w-[420px] items-center justify-between"
         >
-          {/* stuff on the table */}
-          <div className="flex h-8 items-end gap-1 px-3 text-[17px] leading-none">
-            {Array.from({ length: shownRoses }).map((_, i) => (
-              <span
-                key={`rose-${i}`}
-                className="jail-rose"
-                style={{ animationDelay: `${i * 0.1}s` }}
-              >
-                🌹
-              </span>
-            ))}
-            {session.hugs > 0 && <span className="jail-rose">🧸</span>}
-            {session.notes.length > 2 && <span className="jail-rose">💌</span>}
-            {session.roses.length === 0 &&
-              session.hugs === 0 &&
-              session.notes.length <= 2 && (
-                <span className="pb-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#5b6b60]">
-                  leave something…
-                </span>
-              )}
-          </div>
-          {/* table top + legs */}
-          <div className="h-[10px] w-[62%] rounded-[5px] border-t border-white/15 bg-[linear-gradient(180deg,#4a3a28,#2a2014)] shadow-[0_6px_16px_rgba(0,0,0,0.5)]" />
-          <div className="flex w-[52%] justify-between px-3">
-            <span className="h-[14px] w-[5px] rounded-b-[2px] bg-[linear-gradient(180deg,#3a2d1e,#1c150d)]" />
-            <span className="h-[14px] w-[5px] rounded-b-[2px] bg-[linear-gradient(180deg,#3a2d1e,#1c150d)]" />
-          </div>
-          <div className="mt-1 flex items-center gap-1.5">
-            <span className="rounded-full border border-[#fb7185]/25 bg-black/50 px-2.5 py-0.5 text-[9px] font-black text-[#fda4af]">
-              {session.roses.length} 🌹
-            </span>
-            <span className="rounded-full border border-white/10 bg-black/50 px-2.5 py-0.5 text-[9px] font-black text-white/60">
-              visitor table · tap to see
-            </span>
-          </div>
+          <span>Visitor keepsakes</span>
+          <span>{session.roses.length} roses <span aria-hidden="true">↗</span></span>
         </button>
+
       </div>
 
       {/* ── dock ───────────────────────────────────────────── */}
-      <footer className="relative z-20 px-4 pb-[calc(var(--safe-area-bottom)+12px)] pt-3">
+      <footer className="jail-dock relative z-20 px-4 pb-[calc(var(--safe-area-bottom)+12px)] pt-3">
         {isPrisoner ? (
           <div>
             <p className="mb-2 text-center text-[10px] font-semibold text-[#7c8a80]">
@@ -817,6 +781,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <>
+            <div className="jail-interact-heading mx-auto max-w-[420px]">Interact with {session.prisoner.name} <span>in jail</span></div>
             {showReactions && (
               <div className="jail-sheet-pop mx-auto mb-2 flex max-w-[340px] justify-center gap-1.5 rounded-[20px] border border-white/8 bg-black/60 p-2 backdrop-blur">
                 {REACTION_EMOJIS.map((emoji) => (
@@ -832,22 +797,22 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
             )}
             {/* the visitor's table — pick something up and give it to them */}
             <div className="relative mx-auto max-w-[420px]">
-              <div className="grid grid-cols-6 gap-2">
+              <div className="jail-action-grid grid grid-cols-6 gap-1.5">
                 {[
                   {
                     key: "note",
-                    obj: "📝",
-                    tint: "#facc15",
+                    label: "Note",
+                    Icon: StickyNote,
                     onTap: () => setOpenSheet("note"),
                   },
-                  { key: "rose", obj: "🌹", tint: "#fb7185", onTap: doRose },
-                  { key: "paper", obj: "🧻", tint: "#cbd5e1", onTap: doPaper },
-                  { key: "hug", obj: "🧸", tint: "#4ade80", onTap: doHug },
-                  { key: "bars", obj: "🔔", tint: "#38bdf8", onTap: doTapBars },
+                  { key: "rose", label: "Rose", Icon: Flower2, onTap: doRose },
+                  { key: "paper", label: "Paper", Icon: FileText, onTap: doPaper },
+                  { key: "hug", label: "Hug", Icon: HeartHandshake, onTap: doHug },
+                  { key: "bars", label: "Bars", Icon: Bell, onTap: doTapBars },
                   {
                     key: "react",
-                    obj: "🎭",
-                    tint: "#c084fc",
+                    label: "React",
+                    Icon: Smile,
                     onTap: () => setShowReactions((v) => !v),
                   },
                 ].map((action) => (
@@ -855,24 +820,17 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                     key={action.key}
                     onClick={action.onTap}
                     aria-label={action.key}
-                    className="jail-object app-pressable group flex items-center justify-center"
+                    className="jail-object app-pressable group flex flex-col items-center justify-center gap-1"
                   >
                     <span
-                      className="jail-object-token flex h-12 w-12 items-center justify-center rounded-[16px] border text-[22px] leading-none shadow-[0_10px_20px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] transition-transform group-active:translate-y-[3px] group-active:shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
-                      style={{
-                        borderColor: `${action.tint}30`,
-                        background:
-                          "radial-gradient(circle at 34% 26%, rgba(255,255,255,0.14), transparent 55%)," +
-                          `linear-gradient(180deg,${action.tint}18,rgba(14,17,13,0.95))`,
-                      }}
+                      className="jail-object-token flex h-11 w-11 items-center justify-center"
                     >
-                      {action.obj}
+                      <action.Icon size={21} strokeWidth={1.9} />
                     </span>
+                    <span className="jail-action-label">{action.label}</span>
                   </button>
                 ))}
               </div>
-              {/* wooden table edge the objects rest on */}
-              <div className="mt-2 h-[7px] w-full rounded-[4px] border-t border-white/12 bg-[linear-gradient(180deg,#4a3a28,#241a10)] shadow-[0_6px_14px_rgba(0,0,0,0.5)]" />
             </div>
           </>
         )}
@@ -886,14 +844,15 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
               🚔 SENTENCED
             </div>
             <p className="mt-4 text-[40px] font-black leading-none text-white">
-              6 Hours
+              {session.preview || session.circleId ? "1 Hour" : "6 Hours"}
             </p>
             <p className="mt-3 flex items-center gap-1.5 rounded-full border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#7dd3fc]">
               <Eye size={13} /> Observer Mode
             </p>
             <p className="mt-4 max-w-[260px] text-center text-[12px] font-semibold text-[#94a3b8]">
-              {session.prisoner.name} can watch everything — but can’t post,
-              vote, or speak until release.
+              {session.circleId
+                ? `${session.prisoner.name} can read incoming Circle messages and vote, but cannot send messages or photos until release.`
+                : `${session.prisoner.name} can watch everything but cannot post, vote, or speak until release.`}
             </p>
           </div>
         </div>
@@ -940,7 +899,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                 🌹 {session.roses.length}
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1">
-                📝 {session.notes.length}
+                📝 {uniqueNotes.length}
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1">
                 🤗 {session.hugs}
@@ -1039,10 +998,10 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
             {openSheet === "wall" && (
               <div>
                 <p className="text-[14px] font-black text-white">
-                  📌 The jail wall · {session.notes.length} notes
+                  📌 The jail wall · {uniqueNotes.length} notes
                 </p>
                 <div className="mt-3 grid max-h-[46vh] grid-cols-2 gap-2 overflow-y-auto pb-1">
-                  {[...session.notes].reverse().map((note) => {
+                  {uniqueNotes.map((note) => {
                     const tint = NOTE_TINTS[note.tint % NOTE_TINTS.length];
                     return (
                       <div
@@ -1065,7 +1024,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                       </div>
                     );
                   })}
-                  {session.notes.length === 0 && (
+                  {uniqueNotes.length === 0 && (
                     <p className="col-span-2 py-6 text-center text-[12px] font-semibold text-[#5b6b60]">
                       No notes yet — be the first visitor.
                     </p>
@@ -1115,7 +1074,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                     <p className="mb-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#86efac]">
                       Can
                     </p>
-                    {[
+                    {(session.circleId ? ["Read Circle messages", "Vote", "Use the rest of the app"] : [
                       "Read posts",
                       "Read comments",
                       "Watch events",
@@ -1124,7 +1083,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                       "View memories",
                       "View highlights",
                       "Private messages",
-                    ].map((item) => (
+                    ]).map((item) => (
                       <p
                         key={item}
                         className="text-[11px] font-bold leading-relaxed text-white/80"
@@ -1137,14 +1096,14 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                     <p className="mb-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#fda4af]">
                       Cannot
                     </p>
-                    {[
+                    {(session.circleId ? ["Send Circle messages", "Send Circle photos"] : [
                       "Post",
                       "Comment",
                       "Vote",
                       "Start events",
                       "Join courts",
                       "Speak in circle",
-                    ].map((item) => (
+                    ]).map((item) => (
                       <p
                         key={item}
                         className="text-[11px] font-bold leading-relaxed text-white/80"
@@ -1155,7 +1114,7 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
                 <p className="mt-3 text-center text-[10px] font-semibold text-[#5b6b60]">
-                  The prisoner can only respond with emojis — keeps it playful.
+                  {session.circleId ? "Circle chat is read-only until the one-hour sentence ends." : "The prisoner can only respond with emojis."}
                 </p>
               </div>
             )}
@@ -1261,59 +1220,41 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
         /* base holds no animation — activity classes drive the motion */
         .jail-prisoner { will-change: transform; }
 
-        /* pace: drift across the cell, pause, turn back */
+        /* pace: cross the cell, bounce at each turn, then head back */
         @keyframes jailPace {
-          0% { transform: translateX(-18px) translateY(0) rotate(-1deg); }
-          8% { transform: translateX(-18px) translateY(-2px) rotate(-1deg); }
-          46% { transform: translateX(18px) translateY(-2px) rotate(1deg); }
-          54% { transform: translateX(18px) translateY(0) rotate(1deg); }
-          92% { transform: translateX(-18px) translateY(-2px) rotate(-1deg); }
-          100% { transform: translateX(-18px) translateY(0) rotate(-1deg); }
+          0%, 8% { transform: translate3d(-30px,0,0) rotate(-3deg); }
+          25% { transform: translate3d(-5px,-5px,0) rotate(2deg); }
+          46%, 54% { transform: translate3d(30px,0,0) rotate(3deg); }
+          75% { transform: translate3d(5px,-5px,0) rotate(-2deg); }
+          92%, 100% { transform: translate3d(-30px,0,0) rotate(-3deg); }
         }
-        .jail-act-pace { animation: jailPace 9s ease-in-out infinite; }
+        .jail-act-pace { animation: jailPace 6.4s ease-in-out infinite; }
 
         /* sit: sink to the floor, slow breathing */
         @keyframes jailSit {
-          0%, 100% { transform: translateY(11px) scaleY(0.9); }
-          50% { transform: translateY(10px) scaleY(0.915); }
+          0%, 100% { transform: translate3d(-7px,12px,0) rotate(-7deg) scaleY(.9); }
+          50% { transform: translate3d(7px,9px,0) rotate(5deg) scaleY(.94); }
         }
         .jail-act-sit { transform-origin: 50% 100%; animation: jailSit 4.2s ease-in-out infinite; }
 
         /* read: seated, gentle head bob like turning pages */
         @keyframes jailRead {
-          0%, 100% { transform: translateY(9px) rotate(-1.6deg); }
-          50% { transform: translateY(9px) rotate(1.6deg); }
+          0%, 100% { transform: translate3d(-10px,5px,0) rotate(-6deg); }
+          50% { transform: translate3d(10px,2px,0) rotate(6deg); }
         }
         .jail-act-read { transform-origin: 50% 92%; animation: jailRead 3.4s ease-in-out infinite; }
 
-        /* sleep: slump against the wall, deep slow breaths */
-        @keyframes jailSleep {
-          0%, 100% { transform: translateY(12px) rotate(-13deg) scaleY(0.93); }
-          50% { transform: translateY(13px) rotate(-13deg) scaleY(0.9); }
-        }
-        .jail-act-sleep { transform-origin: 62% 100%; animation: jailSleep 5.4s ease-in-out infinite; }
+        /* sleep settles into a stable pose so the change from walking can be bridged cleanly */
+        .jail-act-sleep { transform-origin:50% 100%; transform:translate3d(-9px,12px,0) rotate(-14deg) scaleY(.93); }
 
         /* pushup: quick squat-dips, working off the sentence */
         @keyframes jailPushup {
-          0%, 100% { transform: translateY(4px) scaleY(1); }
-          42% { transform: translateY(15px) scaleY(0.84); }
-          80% { transform: translateY(4px) scaleY(1); }
+          0%, 100% { transform: translate3d(-6px,1px,0) rotate(-3deg) scaleY(1); }
+          42% { transform: translate3d(3px,16px,0) rotate(4deg) scaleY(.84); }
+          80% { transform: translate3d(8px,-3px,0) rotate(2deg) scaleY(1.03); }
         }
         .jail-act-pushup { transform-origin: 50% 100%; animation: jailPushup 0.95s ease-in-out infinite; }
 
-        /* props */
-        @keyframes jailBookTurn { 0%,100%{transform:translateX(-50%) rotate(-4deg)} 50%{transform:translateX(-50%) rotate(4deg)} }
-        .jail-prop-book { animation: jailBookTurn 3.4s ease-in-out infinite; }
-        @keyframes jailZzz { 0%{opacity:0;transform:translateY(4px) scale(.7)} 40%{opacity:.9} 100%{opacity:0;transform:translateY(-14px) scale(1.05)} }
-        .jail-prop-zzz { animation: jailZzz 3s ease-in-out infinite; }
-
-        @keyframes jailFlinch {
-          0% { transform: translateX(0); }
-          25% { transform: translateX(-5px) rotate(-2deg); }
-          55% { transform: translateX(4px) rotate(1.6deg); }
-          100% { transform: translateX(0); }
-        }
-        .jail-prisoner-flinch { animation: jailFlinch 0.42s ease-out, jailPace 9s ease-in-out 0.42s infinite; }
         @keyframes jailWalkOut {
           0% { transform: translateY(0); }
           30% { transform: translateY(-8px) scale(1.05); }
@@ -1447,13 +1388,13 @@ export function CircleJailScreen({ onClose }: { onClose: () => void }) {
         .jail-confetti { animation: jailConfetti 2.8s linear infinite; }
 
         @media (prefers-reduced-motion: reduce) {
-          .jail-beacon, .jail-prisoner, .jail-prisoner-flinch, .jail-fly-paper,
+          .jail-beacon, .jail-prisoner, .jail-fly-paper,
           .jail-fly-rose, .jail-fly-hug, .jail-fly-up, .jail-fly-clang,
           .jail-confetti, .jail-stamp, .jail-moon, .jail-star,
           .jail-hugger, .jail-prisoner-lean, .jail-rain, .jail-bird,
           .jail-lamp, .jail-prisoner-shadow,
           .jail-act-pace, .jail-act-sit, .jail-act-read, .jail-act-sleep,
-          .jail-act-pushup, .jail-prop-book, .jail-prop-zzz,
+          .jail-act-pushup,
           .jail-bars-hug .jail-bar { animation: none !important; }
         }
       `}</style>

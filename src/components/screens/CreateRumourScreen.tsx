@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarClock,
   Check,
   ChevronRight,
@@ -19,6 +20,8 @@ import {
 } from "@/middleware/services/friends.service";
 import { type DramaParticipant, useDramaStore } from "@/stores/useDramaStore";
 import { Avatar } from "../ui/Avatar";
+import { OptionalCardPhoto, uploadCardPhoto } from "../ui/OptionalCardPhoto";
+import "./create-rumour-cinematic.css";
 
 type RumourTarget = "anyone" | "friend";
 
@@ -66,10 +69,11 @@ export function CreateRumourScreen({
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loadingFriends, setLoadingFriends] = useState(false);
   const [statement, setStatement] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [sourceLabel, setSourceLabel] = useState("");
   const [heatLabel, setHeatLabel] = useState(HEAT_TAGS[0]);
   const [deadline, setDeadline] = useState(defaultRumourDeadlineValue);
-  const [status, setStatus] = useState<"idle" | "posted">("idle");
+  const [status, setStatus] = useState<"idle" | "posting" | "posted">("idle");
 
   useEffect(() => {
     if (!user?.id) return;
@@ -105,48 +109,46 @@ export function CreateRumourScreen({
     };
   }, [target, selectedFriend]);
 
+  const [publishError, setPublishError] = useState("");
   const canPost =
     Boolean(user?.id) &&
     statement.trim().length > 0 &&
     deadline.trim().length > 0 &&
     (target === "anyone" || Boolean(subject));
 
-  const handleSubmit = () => {
-    if (!user?.id || !canPost) return;
-    createRumour({
-      statement,
-      sourceLabel,
-      heatLabel,
-      deadline: safeRumourDeadlineIso(deadline),
-      poster: {
-        id: user.id,
-        name: user.displayName || user.username || "You",
-        username: user.username,
-        avatar: user.avatar || "",
-      },
-      subject,
-    });
-    setStatus("posted");
-    window.setTimeout(() => {
-      onCreated?.();
-    }, 520);
+  const handleSubmit = async () => {
+    if (!user?.id || !canPost || status !== "idle") return;
+    setStatus("posting"); setPublishError("");
+    try {
+      const photoUrl = await uploadCardPhoto(photoFile, user.id);
+      await createRumour({
+        photoUrl,
+        statement,
+        sourceLabel,
+        heatLabel,
+        deadline: safeRumourDeadlineIso(deadline),
+        poster: {
+          id: user.id,
+          name: user.displayName || user.username || "You",
+          username: user.username,
+          avatar: user.avatar || "",
+        },
+        subject,
+      });
+      setStatus("posted");
+      window.setTimeout(() => {
+        onCreated?.();
+      }, 520);
+    } catch (error) {
+      setStatus("idle");
+      setPublishError(error instanceof Error ? error.message : "Could not publish this card. Please try again.");
+    }
   };
 
   return (
-    <div className="rumour-create-screen h-dvh overflow-y-auto overscroll-contain text-white">
-      <style>{`
-        .rumour-create-screen {
-          background:
-            radial-gradient(circle at 50% -14%, rgba(251,113,133,0.2), transparent 34%),
-            radial-gradient(circle at 12% 16%, rgba(192,132,252,0.12), transparent 28%),
-            radial-gradient(circle at 92% 8%, rgba(250,204,21,0.1), transparent 24%),
-            linear-gradient(180deg, #080506 0%, #140710 48%, #040203 100%);
-          font-family: var(--font-ui);
-        }
-      `}</style>
-
-      <div className="px-4 pb-[calc(124px+var(--safe-area-bottom))] pt-[calc(16px+var(--safe-area-top))]">
-        <div className="mb-5 flex items-center gap-3">
+    <div className="rumour-create-screen rumour-cinematic h-dvh overflow-y-auto overscroll-contain text-white">
+<div className="rumour-layout">
+        <div className="rumour-heading">
           <button
             type="button"
             onClick={onBack}
@@ -160,24 +162,27 @@ export function CreateRumourScreen({
               Rumour
             </p>
             <h1 className="m-0 text-[28px] font-black leading-none">
-              Spill the tea
+              A little mystery
             </h1>
+            <p className="rumour-subtitle">Start a rumour and see where it goes.</p>
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="rumour-fields">
           <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(26,18,22,0.94),rgba(10,6,8,0.98))] p-4 shadow-[0_18px_54px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
             <div className="mb-3 flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.14em] text-white/42">
               <Megaphone size={15} className="text-[#fda4af]" />
               The rumour
             </div>
             <textarea
+              aria-label="The rumour"
               value={statement}
               onChange={(e) => setStatement(e.target.value)}
               placeholder="Word is that..."
               maxLength={280}
-              className="min-h-[120px] w-full resize-none rounded-[22px] border border-white/8 bg-black/24 px-4 py-4 text-[20px] font-black leading-[1.16] text-white outline-none placeholder:text-white/24 focus:border-[#fb7185]/35"
+              className="min-h-[148px] w-full resize-none rounded-[22px] border border-white/8 bg-black/24 px-4 py-4 text-[20px] font-black leading-[1.16] text-white outline-none placeholder:text-white/24 focus:border-[#fb7185]/35"
             />
+            <OptionalCardPhoto file={photoFile} onChange={setPhotoFile} accent="#fb7185" disabled={status !== "idle"} />
           </section>
 
           <section className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(26,18,22,0.94),rgba(10,6,8,0.98))] p-4 shadow-[0_18px_54px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)]">
@@ -193,6 +198,7 @@ export function CreateRumourScreen({
                 <button
                   key={itemTarget}
                   type="button"
+                  aria-pressed={target === itemTarget}
                   onClick={() => setTarget(itemTarget)}
                   className={`flex items-center gap-2 rounded-[18px] border px-3 py-3 text-left text-[13px] font-black transition-all ${
                     target === itemTarget
@@ -223,6 +229,7 @@ export function CreateRumourScreen({
                       <button
                         key={friendId}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => setSelectedFriendId(friendId)}
                         className={`flex w-full items-center gap-3 rounded-[20px] border px-3 py-3 text-left transition-all ${
                           selected
@@ -270,6 +277,7 @@ export function CreateRumourScreen({
               Where did you hear it?
             </div>
             <input
+              aria-label="Source or context"
               value={sourceLabel}
               onChange={(e) => setSourceLabel(e.target.value)}
               placeholder="heard around"
@@ -288,6 +296,7 @@ export function CreateRumourScreen({
                 <button
                   key={tag}
                   type="button"
+                  aria-pressed={heatLabel === tag}
                   onClick={() => setHeatLabel(tag)}
                   className={`rounded-full border px-3 py-2 text-[12px] font-black transition-all ${
                     heatLabel === tag
@@ -307,6 +316,7 @@ export function CreateRumourScreen({
               Settle by
             </div>
             <input
+              aria-label="Settle by"
               type="datetime-local"
               value={deadline}
               onChange={(event) => setDeadline(event.target.value)}
@@ -315,10 +325,11 @@ export function CreateRumourScreen({
           </section>
         </div>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-[linear-gradient(180deg,rgba(8,5,6,0.82),rgba(8,5,6,0.98))] px-4 pb-[calc(16px+var(--safe-area-bottom))] pt-4 backdrop-blur-xl">
+        {publishError && <p role="alert" className="mx-4 rounded-xl bg-zinc-800 p-3 text-sm text-white">{publishError}</p>}
+        <div className="rumour-footer">
           <button
             type="button"
-            disabled={!canPost || status === "posted"}
+            disabled={!canPost || status !== "idle"}
             onClick={handleSubmit}
             className={`flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-black uppercase tracking-[0.08em] transition-all ${
               canPost
@@ -326,8 +337,8 @@ export function CreateRumourScreen({
                 : "bg-white/[0.06] text-white/35"
             }`}
           >
-            {status === "posted" ? <Check size={19} /> : <Megaphone size={18} />}
-            {status === "posted" ? "Posted" : "Post Rumour"}
+            {status === "posted" ? <Check size={19} /> : <ArrowRight size={18} />}
+            {status === "posted" ? "Posted" : status === "posting" ? "Posting..." : "Start the rumour"}
           </button>
         </div>
       </div>

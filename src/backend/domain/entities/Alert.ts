@@ -27,7 +27,17 @@ export type AlertType =
   | "STORY_REACTION"
   | "STORY_REPLY"
   | "IMPERSONATION_REQUEST"
-  | "IMPERSONATION_ENDED";
+  | "IMPERSONATION_ENDED"
+  | "EVENT_INVITATION"
+  | "EVENT_CONFIRMATION_REQUESTED"
+  | "EVENT_CONFIRMATION_REMINDER"
+  | "EVENT_UNCONFIRMED"
+  | "EVENT_CONFIRMED"
+  | "EVENT_RESCHEDULED"
+  | "EVENT_POSTPONED"
+  | "EVENT_CANCELLED"
+  | "EVENT_COMPLETED"
+  | "EVENT_CONCERN";
 
 export class AlertEntity {
   constructor(
@@ -92,6 +102,18 @@ export class AlertEntity {
 
   isTruthRelated(): boolean {
     return this.type.startsWith("TRUTH_");
+  }
+
+  isEventRelated(): boolean {
+    return this.type.startsWith("EVENT_") || typeof this.metadata?.eventId === "string";
+  }
+
+  eventDestination(): { eventId: string; chapter?: "before" | "during" | "after" } | null {
+    if (!this.isEventRelated()) return null;
+    const eventId = typeof this.metadata?.eventId === "string" ? this.metadata.eventId : this.entityId;
+    if (!eventId) return null;
+    const chapter = this.metadata?.chapter;
+    return { eventId, chapter: chapter === "before" || chapter === "during" || chapter === "after" ? chapter : undefined };
   }
 
   isCommentRelated(): boolean {

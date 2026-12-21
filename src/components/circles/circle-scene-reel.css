@@ -1,0 +1,17 @@
+.circle-scene-reel{min-width:0}
+.circle-scene-reel-track{display:flex;gap:12px;width:calc(100% + 40px);margin:0 -20px;padding:0 20px 4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:20px;overscroll-behavior-x:contain;scrollbar-width:none}
+.circle-scene-reel-track::-webkit-scrollbar{display:none}
+.circle-scene-reel-position{display:flex;justify-content:center;align-items:center;gap:5px;height:14px;margin-top:11px}
+.circle-scene-reel-position span{width:5px;height:5px;border-radius:99px;background:#ffffff46;transition:width 380ms cubic-bezier(.22,1,.36,1),background-color 380ms ease}
+.circle-scene-reel-position span.active{width:19px;background:#f7f7f4}
+.circle-v2 .circle-scene-reel-track>.circle-v2-cinema-card{flex:0 0 min(84vw,328px);height:362px}
+.circle-v2 .circle-scene-reel-track>.circle-v2-cinema-upcoming{flex-basis:min(85vw,334px);height:312px}
+.circle-v2 .circle-scene-reel-track>.circle-media-preview-card{flex:0 0 min(84vw,328px);height:362px}
+.circle-v2 .circle-scene-reel-track>.circle-media-preview-upcoming{flex-basis:min(85vw,334px);height:312px}
+@media(max-width:360px){.circle-v2 .circle-scene-reel-track>.circle-v2-cinema-card,.circle-v2 .circle-scene-reel-track>.circle-media-preview-card{flex-basis:87vw}.circle-v2 .circle-scene-reel-track>.circle-v2-cinema-upcoming,.circle-v2 .circle-scene-reel-track>.circle-media-preview-upcoming{flex-basis:88vw}}
+@media(prefers-reduced-motion:reduce){.circle-scene-reel-position span{transition:none}.circle-scene-reel-track{scroll-behavior:auto}}
+.circle-scene-reel .circle-v2-cinema-date,.circle-scene-reel .circle-media-preview-date{top:14px;right:14px;display:flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:77px;height:38px;padding:0 10px;border:1px solid #ffffff6e;border-radius:11px;background:#111719bf;color:#fff;box-shadow:none;backdrop-filter:blur(10px)}
+.circle-scene-reel .circle-v2-cinema-date small,.circle-scene-reel .circle-media-preview-date small{color:#bcebd2;font-size:10px;letter-spacing:.08em}
+.circle-scene-reel .circle-v2-cinema-date strong,.circle-scene-reel .circle-media-preview-date strong{font-size:19px;line-height:1;color:#fff}
+.circle-scene-reel .circle-v2-cinema-prediction .circle-v2-cinema-date,.circle-scene-reel .circle-media-preview-date-blue{background:#101e28cf}
+.circle-scene-reel .circle-v2-cinema-prediction .circle-v2-cinema-date small,.circle-scene-reel .circle-media-preview-date-blue small{color:#a5dff6}

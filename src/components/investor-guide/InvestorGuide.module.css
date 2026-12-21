@@ -1,0 +1,15 @@
+.root { position: fixed; inset: 0; z-index: 1100; pointer-events: none; font-family: var(--font-ui, system-ui, sans-serif); }
+.spotlight { position: fixed; border: 2px solid rgba(220, 200, 255, .98); border-radius: 16px; background: transparent; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62), 0 0 0 5px rgba(192, 155, 255, .18); pointer-events: none; transition: all 180ms var(--motion-ease-out, ease-out); }
+.callout { position: fixed; z-index: 1; max-width: 440px; margin: 0 auto; padding: 16px; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; background: rgba(15, 15, 17, .97); color: #fffaf2; box-shadow: 0 16px 45px rgba(0,0,0,.42); pointer-events: auto; outline: none; }
+.topline { display: flex; justify-content: space-between; padding-right: 26px; color: #cbb7ff; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.exit { position: absolute; top: 10px; right: 10px; display: grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #fffaf2; cursor: pointer; }
+.callout h2 { margin: 10px 30px 5px 0; font-size: 21px; line-height: 1.08; letter-spacing: -.03em; }
+.callout p { margin: 0; color: rgba(255,250,242,.75); font-size: 14px; line-height: 1.42; }
+.direction { display:flex; align-items:center; gap:6px; margin-top:8px !important; color:#cbb7ff !important; font-size:12px !important; font-weight:750; }
+.direction span { display:inline-grid; width:18px; height:18px; place-items:center; border:1px solid rgba(203,183,255,.48); border-radius:50%; font-size:14px; }
+.actions { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; margin-top: 14px; }
+.actions button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 10px; padding: 0 10px; background: transparent; color: #fffaf2; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.actions .primary { background: #eee3ff; color: #211636; }
+.exit:focus-visible, .actions button:focus-visible { outline: 2px solid #d5bcff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .spotlight { transition: none; } }
+@media (max-height: 620px) { .callout { max-height: min(210px, calc(100dvh - 24px)); overflow: auto; } .callout h2 { font-size: 19px; } }

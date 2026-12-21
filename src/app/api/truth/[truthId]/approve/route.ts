@@ -6,7 +6,7 @@ import { LIMITS } from "../../../_lib/rateLimit";
 import { createAlert, createFeedEvent, getDisplayProfile, publishChallengeFanout, truthResponse } from "../../../_lib/socialMutations";
 import { withSecurity } from "../../../_lib/withSecurity";
 
-const FIELDS = "id,creator_id,receiver_id,question,answer,status,created_at,updated_at";
+const FIELDS = "id,source_ref,creator_id,receiver_id,question,answer,status,created_at,updated_at";
 const idOf = (req: Request) => new URL(req.url).pathname.split("/").slice(-2)[0] || "";
 
 export const POST = withSecurity({ rateLimit: LIMITS.MODERATION }, async (req, ctx) => {
@@ -29,5 +29,5 @@ export const POST = withSecurity({ rateLimit: LIMITS.MODERATION }, async (req, c
     createFeedEvent({ userId: ctx.uid, eventType: "truth_completed", relatedTruthId: id, eventData: { challengerId: truth.creator_id, receiverId: truth.receiver_id, result: "APPROVED" } }).catch(() => {}),
     publishChallengeFanout({ kind: "truth", sourceId: id, actorId: ctx.uid, participantIds: [truth.creator_id, truth.receiver_id].filter(Boolean) as string[] }).catch(() => {}),
   ]);
-  return NextResponse.json({ ok: true, truth: truthResponse(id, { challenger_id: updated.creator_id, receiver_id: updated.receiver_id, question: updated.question, answer: updated.answer, state: "APPROVED", created_at: updated.created_at, updated_at: updated.updated_at }) });
+  return NextResponse.json({ ok: true, truth: truthResponse(id, { source_ref: updated.source_ref, challenger_id: updated.creator_id, receiver_id: updated.receiver_id, question: updated.question, answer: updated.answer, state: "APPROVED", created_at: updated.created_at, updated_at: updated.updated_at }) });
 });

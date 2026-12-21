@@ -10,15 +10,20 @@ export function useChatViewport<T extends HTMLElement>() {
     if (!element) return;
     const viewport = window.visualViewport;
     let frame = 0;
+    let expandedHeight = viewport?.height ?? window.innerHeight;
     const update = () => {
       if (viewport && Math.abs(viewport.scale - 1) > .05) return;
       const feed = element.querySelector<HTMLElement>('.circle-chat-feed, .chat-message-feed');
       const pinned = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 90;
       const focused = element.contains(document.activeElement) && document.activeElement?.tagName === 'TEXTAREA';
       const height = viewport?.height ?? window.innerHeight;
+      if (!focused) expandedHeight = height;
       element.style.height = `${height}px`;
       element.style.top = `${viewport?.offsetTop ?? 0}px`;
-      element.dataset.keyboardOpen = String(Boolean(focused && window.innerHeight - height > 100));
+      // Some Android keyboards resize innerHeight as well as VisualViewport.
+      // Compare against the last unfocused viewport instead of a fixed keyboard size.
+      element.dataset.keyboardOpen = String(Boolean(focused &&
+        (expandedHeight - height > 100 || window.innerHeight - height > 100)));
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (feed && (pinned || focused)) feed.scrollTop = feed.scrollHeight;

@@ -4952,10 +4952,10 @@ export function GuestApp({ onExitGuestMode }: { onExitGuestMode: () => void }) {
           currentScreen,
         ) && !isDesktop ? (
           <BottomNavigation
-            currentScreen={
-              tabScreen as "feed" | "truth" | "main" | "dares" | "profile"
-            }
-            onScreenChange={(screen) => setCurrentScreen(screen)}
+            currentScreen={tabScreen === "main" ? "main" : "feed"}
+            onScreenChange={(screen) => {
+              if (screen === "main" || screen === "feed") setCurrentScreen(screen);
+            }}
             onCreateClick={() => setShowActionPicker(true)}
           />
         ) : null}

@@ -61,7 +61,7 @@ for (const device of ['Pixel 7', 'iPhone 13']) {
       const circle = page.getByLabel('Message your Circle');
       await circle.fill('A message that stays visible\nwhile typing on a phone');
       await circle.focus();
-      for (const [height, top] of [[400, 0], [350, 48], [430, 0]]) {
+      for (const [height, top] of [[400, 0], [350, 48], [300, 0], [430, 0]]) {
         await keyboardViewport(page, height, top);
         await expect.poll(async () => {
           const box = (await page.locator('.circle-chat-composer').boundingBox())!;
@@ -69,10 +69,28 @@ for (const device of ['Pixel 7', 'iPhone 13']) {
         }).toBeLessThanOrEqual(height + top + 1);
         const inputBox = (await circle.boundingBox())!;
         expect(inputBox.y).toBeGreaterThanOrEqual(top);
-        expect(inputBox.y + inputBox.height).toBeLessThanOrEqual(height + top);
+        expect(inputBox.y + inputBox.height).toBeLessThanOrEqual(height + top - 26);
         expect(await page.evaluate(() => innerHeight)).toBe(fullHeight);
       }
+      // Android adjustResize can shrink innerHeight together with VisualViewport.
+      await page.evaluate(() => {
+        Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 320 });
+        Object.defineProperty(window.visualViewport!, 'height', { configurable: true, get: () => 320 });
+        window.visualViewport!.dispatchEvent(new Event('resize'));
+        window.dispatchEvent(new Event('resize'));
+      });
+      await expect(page.locator('.circle-chat-screen')).toHaveAttribute('data-keyboard-open', 'true');
+      const resizedInput = (await circle.boundingBox())!;
+      expect(resizedInput.y + resizedInput.height).toBeLessThanOrEqual(320 - 26);
+      await page.evaluate(() => { delete (window as { innerHeight?: number }).innerHeight; });
+      await keyboardViewport(page, 430);
       await page.screenshot({ path: `.tmp/chat-keyboard/${device}-circle-keyboard.png` });
+      await page.route('**/rest/v1/rpc/send_circle_chat', route => route.abort());
+      await circle.fill('Keyboard should stay open after send');
+      await page.getByRole('button', { name: 'Send message' }).click();
+      await expect(circle).toHaveValue('');
+      await expect(circle).toBeFocused();
+      await expect(page.locator('.circle-chat-screen')).toHaveAttribute('data-keyboard-open', 'true');
       await circle.fill(''); await circle.blur();
       await keyboardViewport(page, fullHeight);
       await expect(page.locator('.circle-chat-screen')).toHaveCSS('height', `${fullHeight}px`);

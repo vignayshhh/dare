@@ -47,6 +47,7 @@ export interface Story {
   viewCount: number;
   viewers: string[]; // Array of user IDs who viewed the story
   viewerViewCounts: Record<string, number>; // Per-viewer story opens
+  pollId?: string | null;
 }
 
 export interface CreateStoryRequest {

@@ -1,0 +1,436 @@
+/* Overflow behavior is shared by live cards and preview fixtures. */
+.standard-text-card-copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.standard-text-card-copy--compact { -webkit-line-clamp: 4; }
+.text-card-declaration:has(.deal-stakes) > .standard-text-card-copy { -webkit-line-clamp: 3; }
+.drama-card--deal .text-card-declaration:not(.text-card-declaration--fixed-play) > .standard-text-card-copy { font-size:clamp(22px,6.3vw,29px); }
+.text-card-declaration:not(.cinematic-text-declaration) .deal-stake-copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.text-card-declaration :is(.standard-text-card-copy, .deal-stake-copy)[data-truncated="true"] { cursor: pointer; }
+.text-card-declaration :is(.standard-text-card-copy, .deal-stake-copy)[data-truncated="true"]:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* Text-only Play cards keep the preview's statement scale as authored copy changes. */
+.pop-prediction-card .text-card-declaration--fixed-play {
+  flex: 0 1 auto;
+  min-height: clamp(227px, 62.5vw, 298px);
+  margin-block: auto !important;
+  padding-block: 8px !important;
+}
+.pop-prediction-card .text-card-declaration--fixed-play > span[aria-hidden] { display: none; }
+.pop-prediction-card .text-card-declaration--fixed-play > .standard-text-card-copy {
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  font-size: clamp(48px, 13.33vw, 64px) !important;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pop-prediction-card .text-card-declaration--fixed-play:has(.deal-stakes) > .standard-text-card-copy {
+  font-size:clamp(40.32px,11.2vw,53.76px) !important;
+  -webkit-line-clamp: 3;
+  min-height: clamp(133px, 37vw, 177px);
+}
+.pop-prediction-card .text-card-declaration--fixed-play:has(.deal-stakes) { min-height: 0; }
+.pop-truth-card-shell .text-card-declaration--fixed-play > .standard-text-card-copy {
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  font-size: clamp(48px, 13.33vw, 64px) !important;
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -.01em;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* The finalized fixed-layout treatment is shared by previews and published text-only cards. */
+[data-cinematic-text-preview] {
+  --cinematic-preview-title-size: clamp(48px, 13.33vw, 64px);
+  --cinematic-accent: #c4b5fd;
+  --cinematic-negative: #f1a5b3;
+  container: cinematic-preview / size;
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  background: radial-gradient(circle at 20% 25%, color-mix(in srgb, var(--cinematic-accent) 16%, transparent), transparent 42%), #111214 !important;
+  background-size: 140% 140% !important;
+  animation: playCardAmbient 9s ease-in-out infinite alternate;
+  border: 1px solid #292a2e !important;
+  border-radius: 28px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 20px !important;
+}
+@keyframes playCardAmbient {
+  from { background-position: 0% 15%; }
+  to { background-position: 100% 85%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-cinematic-text-preview] { animation: none; }
+}
+[data-cinematic-text-preview="prediction"] { --cinematic-accent: #4ade80; }
+[data-cinematic-text-preview="deal"] { --cinematic-accent: #7dd3fc; }
+[data-cinematic-text-preview="rumour"] { --cinematic-accent: #fb7185; }
+[data-cinematic-text-preview="custom"] { --cinematic-accent: #facc15; }
+[data-cinematic-text-preview="truth"] { --cinematic-accent: #86efac; }
+[data-cinematic-text-preview="promise"] { --cinematic-negative: #c8bade; }
+
+[data-cinematic-text-preview] > .pointer-events-none,
+[data-cinematic-text-preview] [data-truth-preview-decoration] { display: none !important; }
+
+[data-cinematic-text-preview] :is(.drama-card-inner, .prediction-card-content) {
+  gap: 18px !important;
+  padding: 0 !important;
+  min-height: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+[data-cinematic-text-preview] .text-card-heading {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 64px;
+  gap: 12px;
+}
+[data-cinematic-text-preview] .text-card-heading p { font-size: 16px; line-height: 1.35; font-weight: 500; }
+[data-cinematic-text-preview] .text-card-heading > div:nth-child(2) > p:first-child { font-size: 21px; line-height: 1.2; font-weight: 700; }
+[data-cinematic-text-preview] .text-card-heading strong { font-weight: 700; }
+
+[data-cinematic-text-preview] .cinematic-text-declaration {
+  flex: 0 1 auto !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start !important;
+  gap: 16px;
+  min-height: 0 !important;
+  margin-block: auto !important;
+  margin-inline: 0 !important;
+  padding: 8px 0 !important;
+  transform: none !important;
+}
+[data-cinematic-text-preview] .cinematic-declaration-copy {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin: 0;
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  font-size: var(--cinematic-preview-title-size) !important;
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  color: #f5f4f0;
+}
+[data-cinematic-text-preview] .cinematic-declaration-setup {
+  display: block;
+  margin-bottom: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-wrap: balance;
+}
+[data-cinematic-text-preview] .cinematic-declaration-body { display: block; text-wrap: balance; }
+[data-cinematic-text-preview] .cinematic-declaration-accent {
+  display: block;
+  font-size: 1.06em;
+  line-height: 1.01;
+  text-wrap: balance;
+}
+[data-cinematic-text-preview]:not([data-cinematic-text-preview="deal"]) .cinematic-declaration-copy {
+  line-height: 1.1;
+  text-wrap: balance;
+}
+[data-cinematic-text-preview]:not([data-cinematic-text-preview="deal"]) .cinematic-declaration-accent { line-height: 1.07; }
+[data-cinematic-text-preview]:not([data-cinematic-text-preview="deal"]) .cinematic-declaration-copy > :is(.cinematic-declaration-setup, .cinematic-declaration-body) {
+  display: inline;
+  text-wrap: inherit;
+}
+[data-cinematic-text-preview="promise"] .cinematic-declaration-accent { max-width: 75%; }
+[data-cinematic-text-preview="prediction"] .cinematic-declaration-accent { display: inline; }
+[data-cinematic-text-preview="prediction"] .cinematic-declaration-copy { -webkit-line-clamp: 5; }
+[data-cinematic-text-preview="deal"] .cinematic-declaration-copy { text-wrap: balance; font-size: calc(var(--cinematic-preview-title-size) * .84) !important; }
+[data-cinematic-text-preview="deal"] .cinematic-declaration-copy { -webkit-line-clamp: 3; }
+[data-cinematic-text-preview="deal"] .cinematic-declaration-copy > span { display: inline; text-wrap: inherit; }
+[data-cinematic-text-preview] :is(.cinematic-declaration-copy, .deal-stake-copy)[data-truncated="true"] { cursor: pointer; }
+[data-cinematic-text-preview] :is(.cinematic-declaration-copy, .deal-stake-copy)[data-truncated="true"]:focus-visible { outline: 2px solid var(--cinematic-accent); outline-offset: 4px; }
+[data-cinematic-text-preview] .cinematic-declaration-footer { margin: 0; font-size: 11px; color: #aaa9ae; }
+[data-cinematic-text-preview="deal"] .deal-stakes { flex: none; margin: 8px 0 0; }
+.drama-card--deal .deal-stake-label {
+  margin-bottom: 3px;
+  font-size: clamp(16px, 4.4vw, 18px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: .025em;
+}
+.drama-card--deal .deal-stake-copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 750;
+  line-height: 1.13;
+  letter-spacing: -.015em;
+}
+[data-cinematic-text-preview="deal"] .deal-stake-outcome--lose {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-color: #4b4c52;
+}
+
+[data-cinematic-text-preview] .play-card-vote-summary {
+  flex: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+[data-cinematic-text-preview] .promise-tug-stage { --tug-height: 58px; --tug-scale: .8; --tug-slot: 30px; top: -8px; padding-top: var(--tug-height) !important; }
+[data-cinematic-text-preview] .promise-tug-stage + * { position: relative; top: -8px; }
+[data-cinematic-text-preview] .promise-tug-rope {
+  height: 25px !important;
+  margin: 0 0 13px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  background: #302c38 !important;
+  box-shadow: none !important;
+}
+[data-cinematic-text-preview] .promise-tug-rope > div {
+  border-radius: 0 !important;
+  opacity: 1 !important;
+  background: var(--cinematic-accent) !important;
+}
+[data-cinematic-text-preview] .promise-tug-rope > div + div {
+  background: color-mix(in srgb, var(--cinematic-accent) 29%, #16151a) !important;
+}
+[data-cinematic-text-preview] .play-card-vote-summary > :last-child:not(.promise-tug-stage) {
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: .015em;
+}
+[data-cinematic-text-preview] .voter-rail:empty { display: none; }
+[data-cinematic-text-preview] .text-card-votes { flex: none; min-height: 58px; }
+[data-cinematic-text-preview] .text-card-vote-button {
+  min-height: 58px;
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  border: 1px solid transparent !important;
+  border-radius: 17px;
+  box-shadow: none !important;
+  background-image: none !important;
+  font-size: 15px;
+  font-weight: 750;
+}
+[data-cinematic-text-preview] :is(.text-card-votes__choices, .text-card-votes__selection) > button:first-child {
+  color: #151218 !important;
+  background: var(--cinematic-accent) !important;
+}
+[data-cinematic-text-preview] :is(.text-card-votes__choices, .text-card-votes__selection) > button:nth-child(2) {
+  color: var(--cinematic-negative) !important;
+  background: #35282e !important;
+}
+[data-cinematic-text-preview="promise"] :is(.text-card-votes__choices, .text-card-votes__selection) > button:nth-child(2) {
+  background: #302a3a !important;
+}
+[data-cinematic-text-preview] .text-card-vote-emphasis-mask { display: none; }
+
+/* The flip's photo button is outside the styled front article; keep it in the header region. */
+.preview-text-card-flip-front:has([data-cinematic-text-preview]) .preview-text-card-flip-open {
+  top: 73px;
+  right: 20px;
+}
+
+[data-cinematic-text-preview="truth"] { padding: 0 !important; }
+[data-cinematic-text-preview="truth"] .truth-scroll {
+  min-height: 0;
+  padding: 20px !important;
+}
+[data-cinematic-text-preview="truth"] .text-card-declaration > span[aria-hidden] { display: none; }
+[data-cinematic-text-preview="truth"] .truth-scroll > .text-card-declaration {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding: 0 !important;
+}
+[data-cinematic-text-preview="truth"] .text-card-declaration > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  font-size: var(--cinematic-preview-title-size) !important;
+  line-height: 1.06;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+[data-cinematic-text-preview="truth"] .truth-preview-divider {
+  flex: none;
+  height: 1px;
+  margin-top: clamp(12px, 4cqh, 30px);
+  background: #86efac;
+  opacity: .85;
+}
+[data-cinematic-text-preview="truth"] .truth-scroll > .pop-truth-answer-card {
+  flex: 0 0 auto;
+  align-content: start;
+  margin-top: clamp(10px, 3cqh, 22px) !important;
+  margin-bottom: auto !important;
+  padding: 10px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-cinematic-text-preview="truth"] [data-truth-answer-text] { font-size: clamp(28.5px, 8.2vw, 36px); line-height: 1.08; letter-spacing: -.01em; font-weight: 750; }
+[data-cinematic-text-preview="truth"] .truth-preview-reveal-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: clamp(10px, 2.5cqh, 18px);
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+[data-cinematic-text-preview="truth"] .truth-preview-reveal-hint > span { font-size: 17px; line-height: 1; }
+[data-cinematic-text-preview="truth"] .pop-truth-vote-area {
+  padding: 12px 20px 20px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Published cards with media use the same slots and rhythm without shrinking copy to fit. */
+[data-text-card-kind]:has(.text-card-photo) {
+  container: published-media-card / size;
+  padding: 20px !important;
+  border: 1px solid #292a2e !important;
+  border-radius: 28px !important;
+  box-shadow: none !important;
+}
+[data-text-card-kind]:has(.text-card-photo) :is(.drama-card-inner, .prediction-card-content) {
+  gap: 12px !important;
+  min-height: 0;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+[data-text-card-kind]:has(.text-card-photo) .text-card-heading {
+  min-height: 64px;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 12px;
+}
+[data-text-card-kind]:has(.text-card-photo) .text-card-heading p {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+[data-text-card-kind]:has(.text-card-photo) .text-card-heading > div:nth-child(2) > p:first-child {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+[data-text-card-kind]:has(.text-card-photo) .text-card-declaration {
+  flex: 0 0 auto !important;
+  display: flex;
+  min-height: 82px !important;
+  max-height: 112px;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 2px 0 4px !important;
+  transform: none !important;
+  overflow: hidden;
+}
+[data-text-card-kind]:has(.text-card-photo) .text-card-declaration > span[aria-hidden] { display: none; }
+[data-text-card-kind]:has(.text-card-photo) .text-card-declaration > .standard-text-card-copy {
+  font-family: "Cinematic Outfit", Arial, sans-serif;
+  font-size: clamp(28px, 7.7vw, 34px) !important;
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -.01em;
+  -webkit-line-clamp: 3;
+  text-wrap: balance;
+}
+[data-text-card-kind="deal"]:has(.text-card-photo) .text-card-declaration {
+  min-height: 174px !important;
+  max-height: 210px;
+  justify-content: flex-start !important;
+}
+[data-text-card-kind="deal"]:has(.text-card-photo) .text-card-declaration > .standard-text-card-copy {
+  font-size: clamp(25px, 6.8vw, 30px) !important;
+  -webkit-line-clamp: 2;
+}
+[data-text-card-kind]:has(.text-card-photo) .text-card-photo {
+  flex: 1 1 180px !important;
+  min-height: 132px;
+  max-height: 210px;
+  height: auto;
+  margin: 0 !important;
+  border-radius: 16px;
+}
+[data-text-card-kind]:has(.text-card-photo) .play-card-vote-summary {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 10px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+[data-text-card-kind]:has(.text-card-photo) .promise-tug-stage { --tug-height: 58px; --tug-scale: .8; padding-top: var(--tug-height) !important; }
+[data-text-card-kind]:has(.text-card-photo) .promise-tug-rope { height: 22px !important; margin-bottom: 10px !important; }
+[data-text-card-kind]:has(.text-card-photo) .text-card-votes { flex: 0 0 auto; min-height: 58px; }
+[data-text-card-kind]:has(.text-card-photo) .text-card-vote-button { min-height: 58px; }
+[data-text-card-kind="truth"]:has(.text-card-photo) {
+  padding: 0 !important;
+  background: #111214 !important;
+}
+[data-text-card-kind="truth"]:has(.text-card-photo) .truth-scroll {
+  gap: 12px;
+  min-height: 0;
+  padding: 20px 20px 12px !important;
+  overflow: hidden !important;
+}
+[data-text-card-kind="truth"]:has(.text-card-photo) .pop-truth-vote-area {
+  flex: 0 0 auto;
+  padding: 12px 20px 20px !important;
+}
+
+@container published-media-card (max-height: 660px) {
+  :is(.drama-card-inner, .prediction-card-content) { gap: 8px !important; }
+  .text-card-declaration { min-height: 72px !important; max-height: 92px; }
+  .text-card-declaration > .standard-text-card-copy { font-size: 27px !important; }
+  .text-card-declaration:has(.deal-stakes) { min-height: 150px !important; max-height: 174px; }
+  .text-card-photo { min-height: 108px; max-height: 154px; }
+  .promise-tug-stage { --tug-height: 52px; --tug-scale: .72; padding-top: var(--tug-height) !important; }
+}
+
+@container cinematic-preview (max-height: 560px) {
+  [data-cinematic-text-preview] :is(.drama-card-inner, .prediction-card-content) { gap: 12px !important; }
+  [data-cinematic-text-preview] .cinematic-text-declaration { gap: 10px; padding: 2px 0 !important; }
+  [data-cinematic-text-preview] .promise-tug-stage { --tug-height: 46px; --tug-scale: .68; --tug-slot: 27px; top: -6px; padding-top: var(--tug-height) !important; }
+  [data-cinematic-text-preview] .promise-tug-stage + * { top: -6px; }
+  [data-cinematic-text-preview] .promise-tug-rope { height: 21px !important; margin-bottom: 9px !important; }
+  [data-cinematic-text-preview="deal"] .deal-stakes { margin-top: 14px; }
+  [data-cinematic-text-preview="deal"] .deal-stake-copy { font-size: 20px; }
+  [data-cinematic-text-preview="deal"] .deal-stake-outcome--lose { margin-top: 10px; padding-top: 10px; }
+}

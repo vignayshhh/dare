@@ -10,16 +10,17 @@ import React, {
 import {
   X,
   Trash2,
-  Eye,
   Volume2,
   VolumeX,
   Heart,
-  ThumbsDown,
   Send,
   Users,
   MoreVertical,
-  Sparkles,
+  Wand2,
+  MessageCircle,
 } from "lucide-react";
+import { StoryDiscussSheet } from "./StoryDiscussSheet";
+import { FeedPostInteractionSheet } from "../ui/FeedPostInteractionSheet";
 import { Avatar } from "../ui/Avatar";
 import {
   storyService,
@@ -33,6 +34,9 @@ import {
   getStoryFilterPreset,
   getStoryMusicPreset,
 } from "../../utils/storyEnhancements";
+import { HostedPollCard } from "../polls/HostedPollCard";
+import "../polls/hosted-poll.css";
+import "./story-social-sheet.css";
 
 const STORY_DURATION = 5000;
 
@@ -86,12 +90,15 @@ const getAuthorStoryIndexes = (stories: StoryDTO[], authorId?: string) => {
 };
 
 interface StoryViewerProps {
+  previewMode?: boolean;
   stories: StoryDTO[];
   initialIndex: number;
   isOwner: boolean;
   currentUserId: string;
   onClose: () => void;
   onDelete?: (storyId: string) => void;
+  onMakeCard?: (story: StoryDTO) => void;
+  onDiscussStory?: (story: StoryDTO) => void;
   onNavigateToProfile?: (userId: string) => void;
   onReact?: (
     storyId: string,
@@ -106,6 +113,7 @@ interface StoryViewerProps {
 }
 
 export function StoryViewer({
+  previewMode = false,
   stories,
   initialIndex,
   isOwner,
@@ -115,8 +123,10 @@ export function StoryViewer({
   onNavigateToProfile,
   onReact,
   onReply,
+  onMakeCard,
+  onDiscussStory,
 }: StoryViewerProps) {
-  type AudienceTab = "views" | "likes" | "hates";
+  type AudienceTab = "views" | "likes";
   const [currentIndex, setCurrentIndex] = useState(
     Math.max(0, Math.min(initialIndex, stories.length - 1)),
   );
@@ -145,6 +155,12 @@ export function StoryViewer({
     Record<string, StoryAudienceDTO | undefined>
   >({});
   const [showOwnerOptions, setShowOwnerOptions] = useState(false);
+  const [showDiscuss, setShowDiscuss] = useState(false);
+  const [previewWandOpen, setPreviewWandOpen] = useState(false);
+  const [previewWandChoice, setPreviewWandChoice] = useState("");
+  const [outgoingMedia, setOutgoingMedia] = useState<{ url: string; direction: 1 | -1 } | null>(null);
+  const [entryDirection, setEntryDirection] = useState<1 | -1>(1);
+  const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const replyInputRef = useRef<HTMLInputElement | null>(null);
   const reactionMutationVersionRef = useRef<Record<string, number>>({});
@@ -171,6 +187,8 @@ export function StoryViewer({
   }, [onClose]);
 
   const story = stories[currentIndex];
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
   const currentStoryId = story?.id;
   const currentStoryMediaType = story?.media.type;
   const currentStoryMusicId = story?.storyMusic?.id;
@@ -187,7 +205,9 @@ export function StoryViewer({
     replyFocused ||
     sendingReply ||
     showAudienceSheet ||
-    showOwnerOptions;
+    showOwnerOptions ||
+    showDiscuss ||
+    previewWandOpen;
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setVisible(true));
@@ -210,6 +230,26 @@ export function StoryViewer({
     setImageProgress(0);
     setVideoProgress(0);
     setProgressKey((key) => key + 1);
+  }, []);
+
+  const beginStoryTransition = useCallback((direction: 1 | -1) => {
+    setEntryDirection(direction);
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    const previous = storiesRef.current[currentIndexRef.current];
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setOutgoingMedia(!reducedMotion && previous?.media.type === "image" && previous.media.url
+      ? { url: previous.media.url, direction }
+      : null);
+    transitionTimerRef.current = setTimeout(() => setOutgoingMedia(null), 320);
+    setShowDiscuss(false);
+    setPreviewWandOpen(false);
+    setPreviewWandChoice("");
+    setReplyText("");
+    setReplyFocused(false);
+  }, []);
+
+  useEffect(() => () => {
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
   }, []);
 
   const getAdjacentSameAuthorStoryIndex = useCallback(
@@ -236,6 +276,7 @@ export function StoryViewer({
   );
 
   const goNext = useCallback(() => {
+    beginStoryTransition(1);
     setCurrentIndex((index) => {
       const sameAuthorNextIndex = getAdjacentSameAuthorStoryIndex(index, 1);
       if (sameAuthorNextIndex !== null) {
@@ -255,9 +296,10 @@ export function StoryViewer({
       handleClose();
       return index;
     });
-  }, [getAdjacentSameAuthorStoryIndex, handleClose, isOwner, resetStoryProgress]);
+  }, [beginStoryTransition, getAdjacentSameAuthorStoryIndex, handleClose, isOwner, resetStoryProgress]);
 
   const goPrev = useCallback(() => {
+    beginStoryTransition(-1);
     setCurrentIndex((index) => {
       const sameAuthorPrevIndex = getAdjacentSameAuthorStoryIndex(index, -1);
       if (sameAuthorPrevIndex !== null) {
@@ -275,7 +317,7 @@ export function StoryViewer({
       }
       return index;
     });
-  }, [getAdjacentSameAuthorStoryIndex, isOwner, resetStoryProgress]);
+  }, [beginStoryTransition, getAdjacentSameAuthorStoryIndex, isOwner, resetStoryProgress]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -320,6 +362,7 @@ export function StoryViewer({
   }, [currentIndex, story?.id]);
 
   useEffect(() => {
+    if (previewMode) return;
     let cancelled = false;
     const storyIds = storyIdsKey ? storyIdsKey.split("|") : [];
     const versionsAtRequest = Object.fromEntries(
@@ -350,7 +393,7 @@ export function StoryViewer({
     return () => {
       cancelled = true;
     };
-  }, [currentUserId, storyIdsKey]);
+  }, [currentUserId, storyIdsKey, previewMode]);
 
   useEffect(() => {
     if (!currentStoryId || currentStoryMediaType === "video") {
@@ -437,14 +480,14 @@ export function StoryViewer({
   }, [story?.id]);
 
   useEffect(() => {
-    if (isOwner || !currentStoryId || !currentUserId) return;
+    if (previewMode || isOwner || !currentStoryId || !currentUserId) return;
 
     void storyService.markStoryAsViewed(currentStoryId, currentUserId).catch(
       (error) => {
         console.error("Error marking story as viewed:", error);
       },
     );
-  }, [currentStoryId, currentUserId, isOwner]);
+  }, [currentStoryId, currentUserId, isOwner, previewMode]);
 
   useEffect(() => {
     const musicId = currentStoryMusicId;
@@ -465,6 +508,11 @@ export function StoryViewer({
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (showDiscuss) {
+        if (event.key === "Escape") setShowDiscuss(false);
+        return;
+      }
+      if (previewWandOpen) return;
       if (event.key === "Escape") handleClose();
       if (event.key === "ArrowRight") goNext();
       if (event.key === "ArrowLeft") goPrev();
@@ -472,7 +520,7 @@ export function StoryViewer({
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [goNext, goPrev, handleClose]);
+  }, [goNext, goPrev, handleClose, showDiscuss, previewWandOpen]);
 
   const isStoryNavigationTarget = (target: EventTarget | null) =>
     target instanceof HTMLElement &&
@@ -590,6 +638,10 @@ export function StoryViewer({
 
       const previousReaction = reaction;
       const optimisticReaction = previousReaction === type ? null : type;
+      if (previewMode) {
+        setReactionMap((current) => ({ ...current, [story.id]: optimisticReaction ?? undefined }));
+        return;
+      }
       reactionMutationVersionRef.current[story.id] =
         (reactionMutationVersionRef.current[story.id] ?? 0) + 1;
 
@@ -632,7 +684,7 @@ export function StoryViewer({
         setReactionPending(false);
       }
     },
-    [currentUserId, onReact, reaction, reactionPending, story],
+    [currentUserId, onReact, previewMode, reaction, reactionPending, story],
   );
 
   const handleSendReply = useCallback(async () => {
@@ -693,14 +745,11 @@ export function StoryViewer({
   const audienceCounts = {
     views: story.viewCount,
     likes: storyAudience?.likes.length ?? 0,
-    hates: storyAudience?.hates.length ?? 0,
   };
   const audienceEntries =
     audienceTab === "likes"
       ? storyAudience?.likes ?? []
-      : audienceTab === "hates"
-        ? storyAudience?.hates ?? []
-        : storyAudience?.viewers ?? [];
+      : storyAudience?.viewers ?? [];
   const totalViewerOpens =
     storyAudience?.viewers.reduce(
       (total, entry) => total + Math.max(1, entry.viewCount || 1),
@@ -722,8 +771,9 @@ export function StoryViewer({
     overscrollBehavior: "none",
     touchAction: "none",
   };
-  const mediaClassName =
-    "relative z-10 block h-auto max-h-full w-auto max-w-full object-contain object-center";
+  const mediaClassName = previewMode
+    ? "relative z-10 block h-full w-full object-cover object-center"
+    : "relative z-10 block h-auto max-h-full w-auto max-w-full object-contain object-center";
   const filterPreset = getStoryFilterPreset(story.storyFilter);
   const musicPreset = getStoryMusicPreset(story.storyMusic?.id);
   const storyProgress = isVideo ? videoProgress : imageProgress;
@@ -743,7 +793,7 @@ export function StoryViewer({
 
   return (
     <div
-      className="app-modal-backdrop fixed inset-0 flex items-center justify-center overflow-hidden bg-black"
+      className="app-modal-backdrop dare-story-viewer fixed inset-0 flex items-center justify-center overflow-hidden bg-black"
       style={{
         zIndex: 200,
         backgroundColor: `rgba(0,0,0,${visible && !exiting ? 0.96 : 0})`,
@@ -791,7 +841,7 @@ export function StoryViewer({
                     className="h-full flex-1 overflow-hidden rounded-full bg-white/25"
                   >
                     <div
-                      className="h-full bg-[#00ff88] transition-all duration-100 ease-linear"
+                      className="h-full bg-[#f4f6f2] transition-all duration-100 ease-linear"
                       style={{ width: `${segmentProgress}%` }}
                     />
                   </div>
@@ -804,7 +854,7 @@ export function StoryViewer({
               className="h-[3px] w-full overflow-hidden rounded-full bg-white/25"
             >
               <div
-                className="h-full bg-[#00ff88] transition-all duration-100 ease-linear"
+                className="h-full bg-[#f4f6f2] transition-all duration-100 ease-linear"
                 style={{ width: `${storyProgress}%` }}
               />
             </div>
@@ -812,7 +862,8 @@ export function StoryViewer({
         </div>
 
         <div className="absolute inset-0 z-0 flex items-center justify-center overflow-hidden bg-black">
-          {!mediaLoaded && (
+          {outgoingMedia && <img src={outgoingMedia.url} alt="" aria-hidden="true" className={`pointer-events-none absolute inset-0 z-[15] h-full w-full ${previewMode ? "object-cover" : "object-contain"} ${outgoingMedia.direction === 1 ? "dare-story-outgoing-next" : "dare-story-outgoing-prev"}`} />}
+          {!mediaLoaded && !outgoingMedia && (
             <div
               className="absolute inset-0 z-20"
               style={{
@@ -830,7 +881,7 @@ export function StoryViewer({
               data-story-media="true"
               ref={videoRef}
               src={story.media.url || undefined}
-              className={mediaClassName}
+              className={`${mediaClassName} ${entryDirection === 1 ? "dare-story-entering" : "dare-story-entering-prev"}`}
               autoPlay
               playsInline
               muted={isMuted}
@@ -863,7 +914,7 @@ export function StoryViewer({
               data-story-media="true"
               src={story.media.url || undefined}
               alt={story.caption ?? "Story"}
-              className={mediaClassName}
+              className={`${mediaClassName} ${entryDirection === 1 ? "dare-story-entering" : "dare-story-entering-prev"}`}
               draggable={false}
               onLoad={() => {
                 if (mediaKey) {
@@ -892,7 +943,8 @@ export function StoryViewer({
 
           {story.storyText?.text && (
             <div
-              className="pointer-events-none absolute z-[25] max-w-[86%] text-center"
+              key={`text-${story.id}`}
+              className="dare-story-overlay-entering pointer-events-none absolute z-[25] max-w-[86%] text-center"
               style={{
                 left: `${story.storyText.xPct ?? 50}%`,
                 top: `${story.storyText.yPct ?? 50}%`,
@@ -922,8 +974,9 @@ export function StoryViewer({
 
           {story.storyDrawPaths?.length ? (
             <svg
+              key={`drawing-${story.id}`}
               data-story-drawing="true"
-              className="pointer-events-none absolute inset-0 z-[24] h-full w-full"
+              className="dare-story-overlay-entering pointer-events-none absolute inset-0 z-[24] h-full w-full"
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
             >
@@ -943,6 +996,18 @@ export function StoryViewer({
             </svg>
           ) : null}
 
+          {story.pollId ? (
+            <div className="absolute bottom-[142px] left-1/2 z-[29] w-[min(86%,330px)] -translate-x-1/2">
+              <HostedPollCard pollId={story.pollId} />
+            </div>
+          ) : null}
+
+          {previewMode && story.caption && (
+            <p key={`caption-${story.id}`} className="dare-story-overlay-entering pointer-events-none absolute bottom-[calc(var(--safe-area-bottom,0px)+132px)] left-5 right-5 z-[29] max-w-[32ch] text-[17px] font-semibold leading-snug text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+              {story.caption}
+            </p>
+          )}
+
           <div
             className="pointer-events-none absolute inset-0 z-20"
             style={{
@@ -953,7 +1018,8 @@ export function StoryViewer({
         </div>
 
         <div
-          className="pointer-events-none absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-3 pb-6"
+          key={`header-${story.id}`}
+          className="dare-story-overlay-entering pointer-events-none absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-3 pb-6"
           style={{ paddingTop: "calc(var(--safe-area-top) + 28px)" }}
         >
           <div className="pointer-events-auto flex items-center gap-2.5">
@@ -1094,17 +1160,22 @@ export function StoryViewer({
                 aria-label={`View story viewers, ${story.viewCount} ${
                   story.viewCount === 1 ? "person" : "people"
                 }`}
-                className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[linear-gradient(180deg,rgba(25,31,26,0.88),rgba(9,12,10,0.9))] text-[#a8f0bf] shadow-[0_16px_34px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition-all active:scale-95"
+                className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition-all active:scale-95"
               >
                 <Users
                   size={17}
-                  className="transition-colors group-hover:text-[#c7f8d4]"
+                  className="transition-colors"
                 />
               </button>
+              <div className="flex items-center gap-2">
+                {onDiscussStory && <button type="button" aria-label="Discuss story in group chat" onClick={(event) => { event.stopPropagation(); setIsPaused(true); setShowDiscuss(true); }} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"><MessageCircle size={18} /></button>}
+                <button type="button" aria-label="View story likes" onClick={(event) => { event.stopPropagation(); void openAudienceSheet("likes"); }} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"><Heart size={19} /></button>
+                {onMakeCard && <button type="button" aria-label="Open wand actions for this story" onClick={(event) => { event.stopPropagation(); onMakeCard(story); }} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"><Wand2 size={21} /></button>}
+              </div>
             </div>
           ) : (
             <div
-              className="pointer-events-auto flex items-center gap-2"
+              className="pointer-events-auto flex w-full min-w-0 items-center gap-2"
               onClick={(event) => event.stopPropagation()}
               onMouseDown={(event) => event.stopPropagation()}
               onMouseUp={(event) => event.stopPropagation()}
@@ -1119,55 +1190,55 @@ export function StoryViewer({
                   void handleReact("like");
                 }}
                 disabled={reactionPending}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm transition-all active:scale-90 disabled:opacity-70"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm transition-all active:scale-90 disabled:opacity-70"
                 style={{
                   background:
                     reaction === "like"
-                      ? "rgba(0,255,136,0.18)"
+                      ? "rgba(255,255,255,0.2)"
                       : "rgba(255,255,255,0.10)",
                   borderColor:
                     reaction === "like"
-                      ? "rgba(0,255,136,0.55)"
+                      ? "rgba(255,255,255,0.55)"
                       : "rgba(255,255,255,0.18)",
                   boxShadow:
                     reaction === "like"
-                      ? "0 0 12px rgba(0,255,136,0.4)"
+                      ? "none"
                       : "none",
                 }}
               >
                 <Heart
                   size={18}
-                  fill={reaction === "like" ? "#00ff88" : "none"}
+                  fill={reaction === "like" ? "#f4f6f2" : "none"}
                   stroke={
-                    reaction === "like" ? "#00ff88" : "rgba(255,255,255,0.85)"
+                    reaction === "like" ? "#f4f6f2" : "rgba(255,255,255,0.85)"
                   }
                   strokeWidth={2}
                 />
               </button>
 
               <div
-                className="flex flex-1 items-center gap-2 rounded-full border px-4 py-2.5 backdrop-blur-sm transition-all"
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-full border px-3 py-2.5 backdrop-blur-sm transition-all"
                 style={{
                   background:
                     replySendStatus === "sent"
-                      ? "rgba(0,255,136,0.16)"
+                      ? "rgba(167,237,206,0.16)"
                       : replyFocused
                     ? "rgba(0,0,0,0.65)"
                     : "rgba(255,255,255,0.10)",
                   borderColor:
                     replySendStatus === "sent"
-                      ? "rgba(0,255,136,0.55)"
+                      ? "rgba(167,237,206,0.55)"
                       : replyFocused
-                    ? "rgba(0,255,136,0.55)"
+                    ? "rgba(255,255,255,0.4)"
                     : "rgba(255,255,255,0.18)",
                   boxShadow: replyFocused || replySendStatus === "sent"
-                    ? "0 0 0 1px rgba(0,255,136,0.25)"
+                    ? "0 0 0 1px rgba(255,255,255,0.12)"
                     : "none",
                 }}
               >
                 {replySendStatus === "sent" ? (
                   <div className="min-w-0 flex-1 text-sm font-semibold text-[#bbf7d0]">
-                    Sent
+                    {previewMode ? "Preview reply" : "Sent"}
                   </div>
                 ) : replySendStatus === "sending" ? (
                   <div className="min-w-0 flex-1 text-sm font-semibold text-[#bbf7d0]">
@@ -1193,7 +1264,7 @@ export function StoryViewer({
                         void handleSendReply();
                       }
                     }}
-                    placeholder="Send message..."
+                    placeholder="Reply..."
                     className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/45"
                   />
                 )}
@@ -1211,100 +1282,55 @@ export function StoryViewer({
                     <Send
                       size={16}
                       style={{
-                        color: "#00ff88",
-                        filter: "drop-shadow(0 0 4px rgba(0,255,136,0.6))",
+                        color: "#f4f6f2",
                       }}
                     />
                   </button>
                 )}
               </div>
 
-              <button
-                type="button"
-                aria-label={reaction === "hate" ? "Remove story dislike" : "Dislike story"}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void handleReact("hate");
-                }}
-                disabled={reactionPending}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm transition-all active:scale-90 disabled:opacity-70"
-                style={{
-                  background:
-                    reaction === "hate"
-                      ? "rgba(255,68,68,0.18)"
-                      : "rgba(255,255,255,0.10)",
-                  borderColor:
-                    reaction === "hate"
-                      ? "rgba(255,68,68,0.55)"
-                      : "rgba(255,255,255,0.18)",
-                  boxShadow:
-                    reaction === "hate"
-                      ? "0 0 12px rgba(255,68,68,0.4)"
-                      : "none",
-                }}
-              >
-                <ThumbsDown
-                  size={18}
-                  fill={reaction === "hate" ? "#ff4444" : "none"}
-                  stroke={
-                    reaction === "hate" ? "#ff4444" : "rgba(255,255,255,0.85)"
-                  }
-                  strokeWidth={2}
-                />
-              </button>
+              {onDiscussStory && <button type="button" aria-label="Discuss story in group chat" onClick={(event) => { event.stopPropagation(); setIsPaused(true); setShowDiscuss(true); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm active:scale-95"><MessageCircle size={19} /></button>}
+              {(onMakeCard || previewMode) && <button type="button" aria-label="Open wand actions for this story" onClick={(event) => { event.stopPropagation(); if (previewMode) setPreviewWandOpen(true); else { setIsPaused(true); onMakeCard?.(story); } }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm active:scale-95"><Wand2 size={21} /></button>}
             </div>
           )}
         </div>
 
+        {showDiscuss && onDiscussStory && <StoryDiscussSheet story={story} onClose={() => { setShowDiscuss(false); setIsPaused(false); }} onContinue={() => onDiscussStory(story)} />}
+        {previewWandChoice && <div role="status" className="pointer-events-none absolute bottom-28 left-1/2 z-[65] max-w-[90%] -translate-x-1/2 rounded-full border border-white/25 bg-[#0d0f10]/95 px-4 py-2 text-center text-xs font-semibold text-white">{previewWandChoice} selected</div>}
+        {previewWandOpen && <FeedPostInteractionSheet input={{ source: { kind: "story", id: story.id, circleId: "preview" }, caption: story.caption || undefined, mediaUrl: story.media.url, mediaType: story.media.type }} previewMode onClose={() => setPreviewWandOpen(false)} onSelect={(kind) => { setPreviewWandChoice(kind.charAt(0).toUpperCase() + kind.slice(1)); setPreviewWandOpen(false); window.setTimeout(() => setPreviewWandChoice(""), 2200); }} />}
+
         {showAudienceSheet && isOwner && (
           <div
-            className="app-modal-backdrop absolute inset-0 z-[70] flex items-end bg-black/78 backdrop-blur-[2px]"
+            className="app-modal-backdrop story-audience-backdrop absolute inset-0 z-[70] flex items-end bg-black/78 backdrop-blur-[2px]"
             onClick={() => setShowAudienceSheet(false)}
           >
             <div
-              className="app-modal-sheet flex max-h-[78dvh] w-full flex-col rounded-t-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(16,20,17,0.98),rgba(7,9,8,0.99))] shadow-[0_-30px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.04)]"
+              className="app-modal-sheet story-audience-sheet flex max-h-[78dvh] w-full flex-col rounded-t-[34px] border border-white/8 bg-[linear-gradient(180deg,rgba(16,20,17,0.98),rgba(7,9,8,0.99))] shadow-[0_-30px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.04)]"
               onClick={(event) => event.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label="Story viewers"
+              aria-label="Story activity"
             >
               <div className="mx-auto mt-3 h-1 w-12 shrink-0 rounded-full bg-white/15" />
               <div className="app-modal-sheet-content relative px-4 pb-[calc(var(--safe-area-bottom)+16px)] pt-4">
-                <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.82),rgba(74,222,128,0))]" />
-                <div className="pointer-events-none absolute left-1/2 top-16 h-36 w-36 -translate-x-1/2 rounded-full bg-[#4ade80]/10 blur-3xl" />
-
-                <div className="relative z-10 mb-4 flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[20px] border border-white/8 bg-white/[0.04] text-[#4ade80] shadow-[0_18px_44px_rgba(0,0,0,0.32)]">
-                      <Eye size={21} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#4ade80]/20 bg-[#4ade80]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#86efac]">
-                        <Sparkles size={11} />
-                        Story activity
-                      </div>
-                      <p className="truncate text-xl font-black leading-none text-white">
-                        Viewers
-                      </p>
-                    </div>
-                  </div>
+                <div className="story-audience-header relative z-10 mb-4 flex items-center justify-between gap-3">
+                  <h2 className="truncate text-white">{audienceTab === "likes" ? "Likes" : "Viewers"}</h2>
                   <button
                     type="button"
                     onClick={() => setShowAudienceSheet(false)}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[18px] border border-white/8 bg-white/[0.04] text-[#94a3b8] shadow-[0_18px_44px_rgba(0,0,0,0.26)] transition-colors active:scale-95"
-                    aria-label="Close story viewers"
+                    aria-label="Close story activity"
                   >
                     <X size={18} />
                   </button>
                 </div>
 
                 <div className="relative z-10 mb-4 overflow-hidden rounded-[28px] border border-white/8 bg-[linear-gradient(180deg,rgba(21,27,21,0.92),rgba(10,14,10,0.96))] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.05)]">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {(
                       [
                         ["views", "Views", audienceCounts.views, <Users size={13} key="views" />],
                         ["likes", "Likes", audienceCounts.likes, <Heart size={13} key="likes" />],
-                        ["hates", "Hates", audienceCounts.hates, <ThumbsDown size={13} key="hates" />],
                       ] as Array<[AudienceTab, string, number, React.ReactNode]>
                     ).map(([tabKey, label, count, icon]) => {
                       const active = audienceTab === tabKey;
@@ -1318,13 +1344,13 @@ export function StoryViewer({
                           }}
                           className={`rounded-[22px] border px-3 py-3 text-left transition-all ${
                             active
-                              ? "border-[#4ade80]/35 bg-[#4ade80]/12 text-white shadow-[0_12px_30px_rgba(74,222,128,0.14)]"
-                              : "border-white/8 bg-white/[0.04] text-[#94a3b8]"
+                              ? "border-white/30 bg-white/10 text-white"
+                              : "border-white/8 bg-white/[0.04] text-[#a7afb0]"
                           }`}
                         >
                           <div
                             className={`mb-2 flex items-center gap-2 ${
-                              active ? "text-[#86efac]" : "text-[#64748b]"
+                              active ? "text-white" : "text-[#a7afb0]"
                             }`}
                           >
                             {icon}
@@ -1341,9 +1367,9 @@ export function StoryViewer({
                   </div>
 
                   {audienceTab === "views" && audienceCounts.views > 0 && (
-                    <div className="mt-3 flex items-center justify-between rounded-[22px] border border-[#4ade80]/18 bg-[#4ade80]/10 px-3.5 py-3">
+                    <div className="mt-3 flex items-center justify-between rounded-[22px] border border-white/10 bg-white/[0.04] px-3.5 py-3">
                       <div>
-                        <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#86efac]">
+                        <p className="text-[11px] font-black uppercase tracking-[0.16em] text-white/75">
                           Total opens
                         </p>
                         <p className="mt-0.5 text-xs font-semibold text-[#94a3b8]">
@@ -1390,7 +1416,7 @@ export function StoryViewer({
                             userId={entry.userId}
                             username={entry.username}
                             size="sm"
-                            className="ring-1 ring-[#4ade80]/16"
+                            className="ring-1 ring-white/15"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-black text-white">
@@ -1401,12 +1427,12 @@ export function StoryViewer({
                             </p>
                           </div>
                           {audienceTab === "views" ? (
-                            <div className="shrink-0 rounded-full border border-[#4ade80]/20 bg-[#4ade80]/10 px-3 py-1 text-xs font-black text-[#86efac]">
+                            <div className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-black text-white/80">
                               {Math.max(1, entry.viewCount || 1)}x
                             </div>
                           ) : (
                             <div className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-bold text-[#94a3b8]">
-                              {audienceTab === "likes" ? "Liked" : "Hated"}
+                              Liked
                             </div>
                           )}
                         </div>
@@ -1424,7 +1450,7 @@ export function StoryViewer({
                                 : storyAudience.reactionsNextCursor,
                             )
                           }
-                          className="w-full rounded-[22px] border border-[#4ade80]/20 bg-[#4ade80]/10 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-[#86efac] disabled:opacity-50"
+                          className="w-full rounded-[22px] border border-white/20 bg-white/10 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-white disabled:opacity-50"
                         >
                           {audienceLoading ? "Loading..." : "Load more " + audienceTab}
                         </button>

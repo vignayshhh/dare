@@ -1,0 +1,172 @@
+/* One mobile canvas and one spacing rhythm across all three chapters. */
+.events-design {
+  --event-type-title:2rem;
+  --event-type-section:1.375rem;
+  --event-type-body:1rem;
+  --event-type-meta:.8125rem;
+  --event-space:16px;
+  font-size:var(--event-type-body);
+  line-height:1.5;
+}
+.events-design .event-add-story.event-party-action {
+  min-height:72px;
+  font-size:16px;
+  line-height:1.4;
+}
+.events-design .event-add-story.event-party-action > svg { flex-shrink:0; width:20px; height:20px; }
+.events-design .event-action-sheet { max-width:480px; padding-inline:18px; }
+.events-design .event-action-sheet h2 { font-size:24px; line-height:1.25; }
+.events-design .event-action-sheet > header > button { min-width:44px; min-height:44px; display:grid; place-items:center; }
+.events-design .event-action-tile { padding:16px; min-height:140px; }
+.events-design .event-action-tile strong { font-size:15px; line-height:1.35; }
+.events-design .event-action-tile small { font-size:13px; line-height:1.5; }
+.events-design .event-voice-recorder button { min-height:44px; font-size:14px; }
+.events-design .event-media-composer textarea { font-size:16px; line-height:1.5; }
+.events-design .event-wrapup-inner { max-width:480px; }
+.events-design .event-wrapup-hero h1 { font-size:36px; line-height:1.1; padding:24px 20px; }
+.events-design .event-wrapup-subtitle { font-size:15px; line-height:1.6; }
+.events-design .event-wrapup-highlights p { font-size:16px; line-height:1.5; }
+.events-design .ea-section-title button,.events-design .ea-result button:not(.ea-proof-media) { min-height:44px; font-size:14px; }
+.events-design.event-detail-screen {
+  padding: max(12px,env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
+}
+.events-design .event-detail-inner { max-width:480px; }
+.events-design .event-detail-nav { margin-bottom:12px; gap:12px; }
+.events-design .event-detail-nav > button { font-size:15px; gap:10px; }
+.events-design .event-detail-hero { min-height:300px; border-radius:24px; }
+.events-design .event-detail-hero-copy { padding:100px 20px 22px; }
+.events-design .event-detail-hero h1 { font-size:32px; line-height:1.08; }
+.events-design .event-detail-status { margin-bottom:10px; font-size:11px; line-height:1.5; }
+.events-design .event-detail-original-title { font-size:16px; line-height:1.4; margin-top:8px; }
+.events-design .event-detail-meta { gap:8px 14px; margin-top:14px; font-size:13px; line-height:1.45; }
+.events-design .event-detail-meta span { min-width:0; }
+.events-design .event-chapter-tabs { margin:12px 0; padding:4px; }
+.events-design .event-chapter-tabs button { min-height:44px; font-size:14px; }
+.events-design .event-add-story { min-height:52px; border-radius:18px; font-size:16px; padding:12px 16px; gap:10px; }
+.events-design .chapter-section-heading { margin:28px 0 14px; }
+.events-design .chapter-section-heading h2 { font-size:22px; line-height:1.25; }
+.events-design .chapter-section-heading p { font-size:13px; line-height:1.55; margin-top:6px; }
+.events-design .chapter-prep-strip { align-items:flex-start; gap:12px; padding-bottom:4px; }
+.events-design .chapter-prep-strip .chapter-moment { flex:0 0 144px; min-width:0; }
+.events-design .chapter-prep-strip .chapter-moment img,
+.events-design .chapter-prep-strip .chapter-moment video { height:160px; aspect-ratio:auto; border-radius:16px; }
+.events-design .chapter-prep-strip .chapter-upload { flex:0 0 112px; height:160px; min-height:160px; margin:0; }
+.events-design .chapter-prep-strip .chapter-moment-caption { margin:10px 0 0; }
+.events-design .chapter-prep-strip .chapter-moment-caption h3 { font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.events-design .chapter-prep-strip .chapter-moment-caption p { font-size:12px; line-height:1.5; margin-top:4px; }
+.events-design .chapter-readiness { gap:10px; margin-top:20px; }
+.events-design .chapter-readiness button { min-height:44px; font-size:14px; padding:8px; }
+.events-design .chapter-live-moments { gap:20px; }
+.events-design .chapter-moment-caption { margin:12px 0 0; }
+.events-design .chapter-moment-caption h3 { font-size:19px; line-height:1.3; }
+.events-design .chapter-threads { gap:16px; }
+.events-design .chapter-build-up-action { margin-bottom:16px; }
+.events-design .chapter-build-up-action--cinematic { min-height:210px; padding:22px; border-radius:25px; }
+.events-design .chapter-thread { padding:18px; border-radius:20px; }
+.events-design .chapter-thread header { align-items:flex-start; flex-wrap:wrap; gap:8px 12px; }
+.events-design .chapter-kind { font-size:11px; line-height:1.5; gap:7px; }
+.events-design .chapter-kind svg { width:18px; height:18px; flex-shrink:0; }
+.events-design .chapter-author { font-size:12px; line-height:1.5; }
+.events-design .chapter-thread h3 { font-size:20px; line-height:1.3; margin:12px 0 10px; overflow-wrap:anywhere; }
+.events-design .chapter-thread-body > p { font-size:14px; line-height:1.6; }
+.events-design .chapter-thread--completed { padding:0; }
+.events-design .chapter-thread--completed .chapter-thread-body { padding:18px; }
+.events-design .chapter-voice { margin:24px 0; padding:16px; gap:14px; }
+.events-design .chapter-empty-copy { padding:12px 0 0; line-height:1.6; }
+.events-design .event-after { gap:28px; margin-top:24px; }
+.events-design .ea-stats { padding:0; gap:8px; }
+.events-design .ea-stats strong { font-size:28px; }
+.events-design .ea-stats span { font-size:12px; line-height:1.5; }
+.events-design .ea-section h3 { font-size:22px; line-height:1.25; margin-bottom:14px; }
+.events-design .ea-result-list { gap:16px; }
+.events-design .ea-result-body { padding:18px; }
+.events-design .ea-result h4 { font-size:22px; line-height:1.25; }
+.events-design .ea-gallery { gap:12px; }
+.events-design .ea-gallery > button > span { padding:10px 12px; line-height:1.45; }
+.events-design .ea-section-title { align-items:baseline; flex-wrap:wrap; gap:10px; }
+@media(max-width:359px) {
+  .events-design.event-detail-screen { padding-inline:12px; }
+  .events-design .event-detail-hero-copy { padding-inline:16px; }
+  .events-design .event-detail-hero h1 { font-size:28px; }
+  .events-design .event-detail-hero { min-height:280px; }
+  .events-design .event-detail-meta { font-size:13px; }
+}
+
+/* Discovery, creation and review use the same mobile scale as chapters. */
+.events-design .event-discovery-inner,.events-design.event-create-page,.events-design.event-review-page { max-width:480px; }
+.events-design.event-discovery { padding-inline:16px; }
+.events-design .event-discovery-title { margin:24px 0; gap:16px; }
+.events-design .event-discovery-title h1,.events-design .event-form-body > h1 { font-size:var(--event-type-title); line-height:1.1; font-weight:800; }
+.events-design .event-discovery-card h2 { font-size:24px; line-height:1.2; margin:12px 0 8px; }
+.events-design .event-discovery-cards { gap:28px; }
+.events-design .event-discovery-card p { font-size:15px; line-height:1.5; }
+.events-design .event-card-footer { font-size:13px; line-height:1.5; }
+.events-design .event-card-status,.events-design .event-eyebrow { font-size:11px; letter-spacing:.08em; }
+.events-design .event-new-button { width:48px; height:48px; }
+.events-design .event-filter-row { gap:24px; margin-bottom:20px; }
+.events-design .event-filter-row button { min-height:44px; font-size:15px; }
+.events-design .event-empty { min-height:340px; }
+.events-design .event-empty h2 { font-size:30px; }
+.events-design .event-page-bar { padding:12px 16px; gap:12px; font-size:17px; }
+.events-design .event-wordmark { font-size:20px; }
+.events-design .event-form-body { padding:8px 16px 32px; }
+.events-design .event-intro { font-size:16px; line-height:1.5; margin:12px 0 24px; }
+.events-design .event-form-field { border-radius:16px; padding:16px; gap:12px; margin-bottom:12px; }
+.events-design .event-form-field > span > span { font-size:13px; line-height:1.4; margin-bottom:8px; }
+.events-design .event-form-field input,.events-design .event-form-field select,.events-design .event-form-field textarea { font-size:16px; line-height:1.5; font-weight:600; }
+.events-design .event-field-pair { gap:12px; }
+.events-design .event-field-pair .event-form-field { padding-inline:12px; }
+.events-design .event-cover-editor > label,.events-design .event-cover-remove { min-height:44px; min-width:44px; display:flex; align-items:center; justify-content:center; }
+.events-design .event-review-hero { min-height:360px; }
+.events-design .event-review-title { padding:100px 20px 24px; }
+.events-design .event-review-title h1 { font-size:32px; line-height:1.15; }
+.events-design .event-review-title > p:not(.event-eyebrow) { font-size:15px; line-height:1.5; flex-wrap:wrap; }
+.events-design .event-review-row { padding:20px 0; gap:12px; }
+.events-design .event-review-row p { font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.events-design .event-review-row > button { min-height:44px; min-width:44px; font-size:14px; }
+.events-design .event-primary { min-height:52px; font-size:16px; margin-top:24px; }
+.events-design .event-form-note,.events-design .event-form-field small { font-size:13px; line-height:1.5; }
+
+/* Secondary surfaces keep ordinary reading sizes, even inside a bottom sheet. */
+.events-design .chapter-management summary { min-height:56px; font-size:16px; gap:12px; }
+.events-design .chapter-management summary > span:last-child { font-size:13px; }
+.events-design .chapter-attendance-groups { gap:16px; }
+.events-design .chapter-attendance-groups h4,.events-design .chapter-attendance-groups p { font-size:14px; line-height:1.5; }
+.events-design .chapter-rsvp-label { font-size:15px; gap:12px; flex-wrap:wrap; }
+.events-design .chapter-rsvp-label select { font-size:16px; min-height:44px; }
+.events-design .chapter-history time,.events-design .chapter-history p,.events-design .chapter-about { font-size:14px; line-height:1.6; }
+.events-design .chapter-manager-actions button { min-height:44px; font-size:14px; }
+.events-design .event-action-grid { margin-top:20px; gap:12px; }
+.events-design .event-action-tile { min-height:132px; border-radius:18px; }
+.events-design .event-action-icon { margin-bottom:12px; }
+.events-design .event-action-icon svg { width:24px; height:24px; }
+.events-design .event-action-sheet > header div > span { font-size:14px; line-height:1.5; }
+.events-design .event-action-sheet > header p { font-size:11px; line-height:1.5; letter-spacing:.08em; }
+.events-design .event-options-sheet > button { min-height:48px; font-size:16px; padding-block:14px; }
+.events-design .chapter-viewer { max-width:480px; padding:16px; }
+.events-design .chapter-viewer-close { width:44px; height:44px; display:grid; place-items:center; }
+.events-design .chapter-viewer h2,.events-design .chapter-moment-replies h3 { font-size:22px; line-height:1.3; }
+.events-design .chapter-moment-replies article > p { font-size:14px; gap:12px; flex-wrap:wrap; }
+.events-design .chapter-moment-replies time { font-size:13px; }
+.events-design .ea-dialog { max-width:480px; }
+.events-design .ea-recap-hero { min-height:360px; }
+.events-design .ea-recap-hero > div { padding:120px 20px 24px; }
+.events-design .ea-recap-hero h2 { font-size:32px; line-height:1.15; }
+.events-design .ea-dialog-content { padding:20px 16px 32px; gap:20px; }
+.events-design .ea-dialog-content h3 { font-size:22px; line-height:1.25; }
+.events-design .ea-shortcuts { gap:8px; }
+.events-design .ea-shortcuts button { font-size:13px; line-height:1.4; padding:12px 8px; min-height:88px; }
+.events-design .ea-chapter-select { font-size:14px; }
+.events-design .ea-chapter-select select { font-size:16px; min-height:48px; }
+.events-design .ea-recap-slide p { font-size:14px; line-height:1.5; padding:12px; }
+.events-design .ea-result p:not(.ea-eyebrow) { font-size:16px; line-height:1.5; }
+.events-design .event-wrapup-screen { padding-inline:16px; }
+.events-design .event-wrapup-inner > header button { min-width:44px; min-height:44px; }
+.events-design .event-wrapup-open { align-items:flex-start; gap:12px; padding:16px; }
+.events-design .event-wrapup-open > svg { flex-shrink:0; }
+.events-design .event-wrapup-open p { font-size:14px; line-height:1.5; }
+@media(max-width:359px) {
+  .events-design .event-field-pair { grid-template-columns:1fr; gap:0; }
+  .events-design .event-review-title h1,.events-design .event-discovery-title h1 { font-size:30px; }
+  .events-design .event-review-row { flex-wrap:wrap; }
+}

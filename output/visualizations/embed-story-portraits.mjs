@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const directory=path.dirname(fileURLToPath(import.meta.url));
+const people={'Your story':'you',Maya:'maya',Leo:'leo',Zoe:'zoe',Amir:'amir',Nia:'nia'};
+const portraits=Object.fromEntries(Object.entries(people).map(([name,file])=>[name,'data:image/jpeg;base64,'+fs.readFileSync(path.join(directory,'story-rail-assets',file+'.jpg')).toString('base64')]));
+const filename=path.join(directory,'dare-mobile-story-rail.html');
+const fragment=fs.readFileSync(filename,'utf8');
+const bundled=fragment.replace(/const portraitData = [^\n]*;/,'const portraitData = '+JSON.stringify(portraits)+';');
+if(Buffer.byteLength(bundled)>1000000)throw new Error('Fragment exceeds limit');
+fs.writeFileSync(filename,bundled);
+console.log(JSON.stringify({portraits:Object.keys(portraits),bytes:Buffer.byteLength(bundled)}));

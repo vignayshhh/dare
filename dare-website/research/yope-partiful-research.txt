@@ -1,0 +1,87 @@
+DARE WEBSITE — OFFICIAL REFERENCE RESEARCH
+Research date: 30 October 2026, Asia/Calcutta
+
+SOURCES AND EVIDENCE
+Yope official canonical homepage: https://yope.app/
+Alternate official domain surfaced in search: https://yope.tv/
+Partiful official homepage: https://partiful.com/
+Primary evidence: downloaded public homepage HTML, embedded CSS, markup structure and declared animation behavior. The pages were also opened with the web research tool to verify official destinations and readable content.
+Two Partiful homepage image assets were downloaded and visually inspected: the invitation customization illustration and the Text Blast phone screenshot. Exact source URLs are below.
+Browser verification limit: the browser access host was unavailable. Native Windows Computer Use then stopped because it could not determine the current browser URL with enough confidence. No live desktop/mobile screenshot, scrolling experience or animation execution is claimed. CSS declarations describe intended behavior; they do not establish flawless rendered behavior.
+Local evidence snapshots live in research/source/. They are research references, not DARE production assets. Do not include competitor HTML, fonts, photos, screenshots or code in the published DARE website bundle.
+
+1. YOPE: THE SITE BEHAVES LIKE A SMALL TOY
+
+SOURCE-VERIFIED VISUAL SYSTEM
+The default theme is almost black, not a generic blue-black dashboard: background #050505, primary ink #fafafa, secondary ink #9a9a9a, card surface #101010. Its identifying accent is acidic lime #c8ff2e. Borders use white at 12% opacity. The optional light theme uses #faf9f5 background, #151410 ink, #605e56 secondary text, white cards and #478400 for lime-colored text that needs contrast. The bright lime remains inside a dark painted shape for the emphasized headline segment on light mode.
+Unbounded is the display family; Space Grotesk is the body family. The headline uses weight 900, line-height 1.05, tracking -0.01em, and clamp(24px,3.8vw,46px). The header logo is only 26px tall, keeping the central interactive product larger than the brand label. Supporting copy is 12–15px with a 600px measure. Eyebrows are 11px, uppercase, heavily tracked, thin bordered capsules. The main CTA is a lime pill with dark text, 14px bold text, 11px/20px padding and a fully rounded silhouette.
+
+COMPOSITION
+This current version is not a conventional long scrolling feature page. Body is fixed to the viewport and overflow is hidden. Header, centered headline, flexible stage and compact footer occupy one screen. A central phone rig is absolutely centered inside the remaining stage. Four smaller friend phones sit around it, creating a spatial model of one person sending something to known people. This is the most useful lesson: the visual arrangement itself describes a social relationship.
+The main phone height is min(57vh,540px), width 47.8% of height, corner radius 36px, with a 3px variable accent border. The starting accent fallback is pink #ff2e7e. Its shadow combines physical depth with a colored rim glow. Smaller phones are 138px wide, 9:18.5 in aspect, have 22px corners, and lean at individual angles. Their wallpapers are darkened to keep interface elements legible.
+Background decoration is subordinate: a 70vmin blurred color field, a huge low-contrast outlined wordmark at the lower edge, and 5%-opacity grain. These are supporting atmosphere behind a product stage, not independent marketing tiles.
+
+CONTENT AND INTERACTION
+The message focuses on sharing with people someone already knows. The website then lets visitors alter a profile, choose a face, change wallpaper and color, randomize a look, switch to a camera and trigger a simulated snap. The friend phones and reaction bubbles explain delivery. A recap/download overlay supplies QR and platform links after engagement. A video styled as a television, theme control, sound toggle, and hidden surprises extend the playful world.
+The important hierarchy is identity, immediately understandable action, visible response, then download. The interactive demonstration gives the audience a tiny piece of the emotional payoff instead of asking them to imagine it from bullet points.
+
+MOTION DECLARATIONS
+The easing token cubic-bezier(.2,1.5,.3,1) intentionally overshoots. Buttons scale and slightly rotate on hover, compress on press. The phone tabs shift 26px and fade during transitions. Friend phones bob between -5px and +7px over 4.6 seconds. Camera shutter feedback contracts to .86 scale. Incoming notification treatments use fades, vertical movement, pulses and a pointing hand. The custom fine-pointer cursor is a lime dot plus expanding ring. These details express a toy-like website personality.
+Do not assume all this motion should be copied. Some attention effects repeat continuously. DARE should reserve motion for a stickman action, a vote response and a celebratory Multilike threshold, with reduced-motion behavior and no delay before the core CTA works.
+
+RESPONSIVE SOURCE RULES
+At 900px and below, navigation links move into a compact menu. The logo becomes 20px; CTA type becomes 12.5px; heading becomes clamp(22px,6.6vw,30px). Central phone height derives from the remaining viewport after a 344px allowance, with a 238px floor. Peripheral phones shrink to 72px and move to the corners. On short screens below 640px high, secondary hero copy is hidden. This is an intentional compact stage, but fitting DARE's many mechanics into the same fixed viewport would be a poor fit. Keep DARE scrollable and make a single hero interaction legible at small sizes.
+Reduced-motion rules stop several repeating animations and remove notification transforms. The page has a no-script fallback with the download overlay visible.
+
+2. PARTIFUL: AN EDITED STORY WITH LARGE VISUAL PROOF
+
+SOURCE-VERIFIED TYPOGRAPHY AND PALETTE
+Partiful's main headline family is its own Partiful Janky Inter Display Regular, not plain Inter. It uses uppercase transformation, weight 400, 100% line-height and 0.02em tracking. The desktop hero preset is 6.8rem; lower breakpoints reduce it to 4.6rem, 4rem and 3.6rem. The family name and large all-caps treatment matter: personality comes from distinctive glyphs, scale and rhythm, not ornamental effects on ordinary typography.
+Body and navigation declarations repeatedly use TWK Lausanne Pan 300 and 400, with additional weights available. Other fonts in the document belong to embedded samples or components; their presence does not make them the primary site typography.
+The hero's actual declared background is black and headline is white. Recurring neutral tokens include #111111, #FDFDFB, #5F5F5B, #30302F and #777772. The page alternates neutral/light and dark settings around colorful invitation artwork and phone examples. Orange rgb(254,130,7) occurs in rating stars, so it should not be misreported as the universal CTA or hero accent. Blue rgb(0,153,255) appears in link-related declarations and is likewise not evidence of a dominant blue brand scheme.
+
+HERO AND SPACING
+The desktop hero has 180px top, 112px horizontal and 153px bottom padding. Its content row is capped at 1116px with a 50px gap. Copy is left-aligned with a 48px internal separation between groups. A product conversation stage occupies the other side; its source dimensions are 548 by 565px and it scales to its container. This balances oversized promise, brief practical explanation and a concrete social artifact.
+The hero offers both creation and app-download routes. Visitors who already understand the product can act immediately; visitors needing explanation can keep reading. The navigation groups invite creation, discovery, product capabilities, organizer use and company information, with login distinct from creation.
+The how-it-works section uses 96px top, 64px horizontal and 128px bottom padding, with a 56px gap. Its introduction centers a short benefit before a three-step explanation. Mobile reduces this section's gaps to 32px and uses 96px vertical padding. Generous spacing separates ideas; the content is not one dense dashboard.
+
+NARRATIVE ORDER
+First comes an emotional social promise with an immediately practical task. Next is the simple invitation/response/update sequence. Then occasion examples show breadth without making the visitor learn new mechanics. Local discovery adds relevance. A dedicated feature sequence explains messaging, collecting details and participation. Organizer features follow once the everyday value is understood. Testimonials/social proof appear after product proof. A final download invitation closes the page, followed by a comprehensive utility footer.
+This order earns attention. It does not begin with an exhaustive index of every feature. The progressively deeper sections answer: What is it? Can I do this? Does it fit my situation? What makes it better? Can I trust it? What should I do now?
+
+PHONE STAGE AND MOBILE ADAPTATION
+The source explicitly names a pinned phone stage with moving text, a stationary phone column, a fixed silhouette and fixed screen clipping. It layers three feature descriptions in the desktop stage. The phone mask has 40px radii and an initial .82 scale. These are source declarations, not a claim that live scrolling was watched.
+Mobile variants replace the layered stage with sequential stacked phone demos. This is a strong transferable engineering choice: maintain a coherent desktop story, but use straightforward document flow where screen width cannot support a side-by-side explanation. The hero also becomes columnar on mobile, with 112px top padding and a viewport-bound height.
+Other named components indicate an event artwork wave gallery, a fan of nearby event cards and a final spiral CTA. Their exact runtime movement and visual polish were not observed; the document supports their existence and role, not specific velocity or easing claims.
+
+VISUALLY INSPECTED OFFICIAL ASSETS
+Invitation customization asset:
+https://framerusercontent.com/images/j1DaL0gSyV90ZyN2tkwDevWw21o.png?height=1756&width=1653
+Observed: a square neon party artwork sits inside a pale cyan, confetti-filled surface with rounded corners. A large translucent rounded toolbar below it exposes three customization controls. The image explains a real editing action through a vivid outcome, rather than substituting an abstract decorative graphic. Interface framing is calm enough that the event artwork can be exuberant.
+Text Blast phone asset:
+https://framerusercontent.com/images/xaRjoUjIgDKuRgsgUof3Jw59Q.jpg?height=1559&width=720
+Observed: a pale cyan phone UI contains three practical example messages, separated by fine rules inside one soft panel. Each message has quiet recipient/time metadata and overlapping real avatar circles. The examples span preparing, arriving and following up, teaching the lifecycle through recognizable friend language. Rounded avatars, generous text size and a simple plus control give product evidence rather than an illustration of an imaginary dashboard.
+
+3. WHAT DARE SHOULD TAKE FROM THESE REFERENCES
+
+DESIGN INTERPRETATION, NOT COPIED SITE CONTENT
+Use Yope's participatory demonstration and Partiful's editorial sequencing. DARE has a broader product than either reference and needs room to explain its specific social loop. A scrollable site with a strong initial interactive scene is the appropriate synthesis.
+Lead with the friend group and the consequence of a conversation. The opening should communicate that an ordinary chat, photo or inside joke can become a shared vote, dare or plan. It should not imply that DARE is only a challenge app or a public creator feed.
+The hero can show an authentic Prediction card surrounded by avatar-headed DARE stickmen. An intentional vote tap should change the split and stickman pose. Label the example as a demo so invented friends and totals are not presented as actual users or live activity.
+Then introduce the Circle as the familiar home for people and moments. Follow with everyday Feed/Stories and Multilike so the foundation is clear. Let a visitor tap a heart repeatedly and see bounded, progressively richer feedback; that directly teaches a distinctive behavior.
+Explain Play through one selectable card stage rather than six repeated marketing boxes. Each type needs its own actual semantics: answering a Truth precedes voting, a Prediction needs a human outcome, a Deal requires terms and agreement, a Promise is a commitment, and a Rumour's votes are not evidence.
+Give Dares a clear start/accept/proof/completion story. Then show plans, birthdays and Jail as the world's deeper social scenes. Jail deserves a playful visual but precise mechanics, not a hostile tone. Do not promote Court/Roast samples as finished shared rooms.
+End with a clear next action and concise answers to practical questions. Use verified app access destinations; do not fabricate App Store badges, reviews, member counts or waitlist submission success.
+
+VISUAL RULES TO IMPLEMENT
+1. Preserve DARE's own colors, font choices and actual stickman construction. The reference brands' lime, cyan and proprietary fonts are not DARE assets.
+2. Use one dominant composition per section. Alternate scale and structure: hero scene, group home, hands-on reaction, card stage, cinematic room, closing CTA.
+3. Make the avatars recognizably human heads on thin animated bodies. Stickmen should play functional roles, not become unrelated decorations.
+4. Keep text cards large enough to read; select a few representative moments instead of shrinking an entire screen into an unreadable screenshot collage.
+5. Connect motion to cause: vote changes balance, heart tap creates burst, room entry changes scene. Ambient motion should be restrained and stoppable.
+6. Preserve normal scroll and native focus behavior. Mobile should stack content, allow horizontally scrollable card-type tabs if necessary, and retain touch targets of at least 44px.
+7. Use actual product boundaries in copy. A visually theatrical room can still be a preview. Current signup is 18+; claims of guaranteed privacy, automatic permanent memories or platform-enforced stakes would need evidence.
+8. Keep the page's delight independent of permissions, signup or sound. A visitor should understand the product without giving camera access, hearing audio or completing a form.
+
+VERIFICATION STILL REQUIRED
+The DARE implementation should be checked at narrow phone, small laptop and large desktop widths; for keyboard navigation, motion reduction, no horizontal document overflow and actual CTA destinations. This research does not substitute for a live rendered review of the final site. Competitor live rendering could not be inspected because Computer Use was blocked; the exact tokens, declared dimensions and semantic structure above were verified from official source.

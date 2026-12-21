@@ -1,0 +1,96 @@
+DARE WEBSITE: IMPLEMENTATION DECISIONS AND ASSET PROVENANCE
+30 October 2026
+
+SCOPE
+Standalone, additive website at the repository root: dare-website/.
+No existing application files were changed for this website. No external deployment,
+account creation, social messages, posts or votes were performed.
+
+DESIGN READ
+A playful consumer marketing site for close-friend groups, grounded in DARE's dark
+surfaces, green identity, human avatar heads and category-specific card colors.
+Design variance 8, motion intensity 5, visual density 3. Native HTML/CSS/JavaScript
+fits a static marketing page with browser-local examples; no framework is needed.
+Display typography uses Arial and the interface uses Segoe UI/system fonts, consistent
+with the app's current fallback families. No competitor fonts or assets are shipped.
+
+NARRATIVE
+1. Explain the product in one sentence: Your group chat, with a plot.
+2. Establish the familiar social unit: your Circle.
+3. Demonstrate a chat line becoming a card. Offer six card types without six repeated
+   feature boxes. Votes are explicitly local examples; they do not imply a real tally.
+4. Make an everyday difference tangible: Multilike and its 50-tap milestone.
+5. Show a Dare's invitation, proof and reaction loop.
+6. Give Jail its distinctive theatrical scene and its precise majority/time rules.
+7. Show an Event through Before/During/After.
+8. Answer practical questions and offer an honest route to the existing public app.
+
+The current local product and older public deployment differ. CTA disclosure makes
+that clear before leaving. No unsupported App Store badges, waitlist form, review
+counts, testimonials or guaranteed permanent memory claims are included.
+
+EXISTING IMAGES USED, COPIED WITHOUT ALTERATION
+assets/night-friends.webp <- public/images/circle/night-friends.webp
+  Current FriendCircleScreen cinematic cover; used in Circle and hero Feed example.
+assets/rooftop-plans.webp <- public/images/circle/rooftop-plans.webp
+  Existing Circle/Events imagery; used for plans and the local Multilike example.
+assets/karaoke.png <- public/images/dare-previews/karaoke.png
+  Existing Dare preview photo; used in the completed Dare example.
+assets/{maya,leo,zoe,amir,nia}.jpg <- output/visualizations/story-rail-assets/
+  Existing sample avatar assets. These are demonstration people, not testimonials
+  or authenticated users. No personal account photos were obtained.
+assets/favicon.ico <- public/favicon.ico
+assets/icons.js <- SVG markup rendered from the repository's installed lucide-react
+  package (Bell, MessageCircle, Heart, Send, PanelsTopLeft, CirclePlay, Plus,
+  UsersRound and Check). No independently drawn replacement icon set.
+
+No new generated image was made. No Yope or Partiful assets enter the production build.
+Existing app photos are reused as supplied; this record does not invent their original
+photographic authorship or claim that the website creator photographed them.
+
+EXISTING COMPONENTS PORTED FOR A STANDALONE MARKETING CONTEXT
+stickmen.js / stickmen.css:
+  StickmanBody.tsx + stickman.css; FeedScreen.tsx FeedStickman and Story rail styles.
+  Preserve original head/body dimensions, alternating hanging/peeking arrangement,
+  rings, thin limbs and status poses. Names/avatars are local sample props.
+product-previews.js / product-previews.css:
+  TextCardHeading.tsx, TextCardDeclaration, PromiseTugFigures.tsx/promise-tug.css,
+  PredictionFeedScreen.tsx category treatment and MainScreen Truth presentation.
+  CircleJailScreen.tsx wall/window/lamp/bars and CourtStickman geometry.
+app.js / styles.css:
+  LikeMilestoneStickman: 46px avatar, 58px body, 33px spine, 22px arms, 26px legs.
+  Exact feedHeartColor palette, 15-tap stages and five-tap blend copied from
+  src/utils/feedLikeEffects.ts. Local celebration starts at 50 taps.
+  Feed author/media/actions and Circle cover/member/event layout use current sources.
+
+These are presentation ports with local sample state, not the full authenticated
+React components or screenshots. Database hooks, permission systems, navigation,
+uploads and social writes are intentionally absent from the marketing examples.
+The full app's particle simulation, haptics, audio, hold-to-undo gesture and prisoner
+activity simulation are not reproduced. Marketing controls use explicit accessible
+buttons and a visible Change your vote action. No invented live social activity.
+
+MOTION AND ACCESSIBILITY
+Short press feedback; single-entry hero and section reveals; original character
+motion paused offscreen or when the document is hidden. Reduced motion disables
+decorative animation. Native buttons, tabs with arrow/Home/End keys, disclosure
+FAQs, dialog with native Escape/focus semantics, visible focus, skip link and
+semantic headings. Light theme changes the marketing shell while retaining the
+app's authentic dark previews. No audio autoplay, camera or notification prompts.
+
+VERIFICATION
+Static integrity covers production file references, anchor targets and unique IDs.
+281 jsdom assertions cover normal/reduced motion/unavailable storage, six card tabs,
+keyboard navigation, vote/reset/focus, bounded Multilike, Event chapters, themes,
+dialog calls, offscreen/hidden motion and zero social API calls.
+Direct Node syntax checks pass. The standalone production build excludes research,
+scripts, tests, downloaded reference sources and all existing application secrets.
+HTTP checks verify local HTML/assets MIME and reject traversal/research access.
+
+LIMIT: LIVE VISUAL QA
+The browser access host was unavailable. A native browser attempt could not establish
+URL confidence; no unsupported workaround was used. Local DOM tests do not certify
+pixel rendering, actual native dialog focus trapping, responsive overflow or Lighthouse
+scores. CSS breakpoints and layout were source-reviewed, including the fixed-width
+hero grid minimum, scrollable tabs, mobile stacking and light-theme contrast.
+Final browser checks remain necessary before public launch.

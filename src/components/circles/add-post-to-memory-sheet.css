@@ -1,0 +1,21 @@
+.circle-memory-sheet-backdrop { position: fixed; z-index: 170; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: #000b; }
+.circle-memory-sheet { width: min(100%, 520px); max-height: 85dvh; overflow-y: auto; padding: 20px 20px calc(var(--safe-area-bottom, 0px) + 22px); border: 1px solid #ffffff20; border-radius: 27px 27px 0 0; background: #111516; color: #f7f7f4; box-shadow: 0 -20px 60px #0007; }
+.circle-memory-sheet header { display: flex; align-items: start; justify-content: space-between; }
+.circle-memory-sheet header small { color: #a7edce; font-size: 10px; font-weight: 850; letter-spacing: .13em; }
+.circle-memory-sheet header h2 { margin: 4px 0; font-size: 27px; letter-spacing: -.045em; }
+.circle-memory-sheet header button { width: 35px; height: 35px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #ffffff17; color: white; }
+.circle-memory-sheet > p { color: #aeb9b3; font-size: 13px; line-height: 1.4; }
+.circle-memory-sheet-list { display: grid; gap: 6px; margin: 15px 0; }
+.circle-memory-sheet-list > button { display: flex; align-items: center; gap: 11px; min-height: 66px; width: 100%; padding: 6px; border: 1px solid #ffffff18; border-radius: 14px; background: #1a2020; color: white; text-align: left; }
+.circle-memory-sheet-list > button:disabled { opacity: .5; }
+.circle-memory-sheet-list .cover { width: 50px; height: 50px; flex: none; overflow: hidden; border-radius: 10px; background: #27312d; }
+.circle-memory-sheet-list .cover img { width: 100%; height: 100%; object-fit: cover; }
+.circle-memory-sheet-list > button > span:nth-child(2) { flex: 1; }
+.circle-memory-sheet-list strong { display: block; font-size: 14px; }
+.circle-memory-sheet-list small { display: block; margin-top: 4px; color: #aeb8b2; font-size: 11px; }
+.circle-memory-sheet-new { display: flex; align-items: center; gap: 7px; width: 100%; padding: 14px; border: 1px dashed #a7edce85; border-radius: 14px; background: #a7edce14; color: #b5ebcf; font-size: 13px; font-weight: 800; }
+.circle-memory-sheet-create label { display: block; color: #b6c6bc; font-size: 12px; }
+.circle-memory-sheet-create input { display: block; width: 100%; margin: 8px 0 12px; padding: 13px; border: 1px solid #ffffff30; border-radius: 12px; background: #202727; color: white; font: inherit; }
+.circle-memory-sheet-create button, .circle-memory-sheet-done { width: 100%; min-height: 44px; border: 0; border-radius: 13px; background: #dff4e5; color: #122119; font-weight: 850; }
+.circle-memory-sheet-done { margin-top: 14px; }
+.circle-memory-sheet-more { width: 100%; margin: 6px 0 13px; padding: 10px; border: 1px solid #ffffff26; border-radius: 12px; background: #1c2322; color: #e6f0e9; font-size: 12px; font-weight: 800; }

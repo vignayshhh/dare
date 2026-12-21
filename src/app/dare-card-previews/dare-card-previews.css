@@ -1,0 +1,8 @@
+.dare-card-preview-page{min-height:100dvh;background:#050606;color:#fff;overflow-x:hidden}
+.dare-card-preview-intro{padding:64px 20px 24px;max-width:720px;margin:auto}
+.dare-card-preview-intro a{color:#f5c4d1;text-decoration:none;font-size:14px}
+.dare-card-preview-intro h1{font-size:clamp(32px,6vw,64px);line-height:1.05;margin:20px 0 10px}
+.dare-card-preview-intro p{color:#aaa;margin:0}
+.dare-card-preview-deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),390px));justify-content:center;gap:28px;padding:20px}
+.dare-card-preview-item{height:min(85dvh,760px);min-height:580px;overflow:hidden;border-radius:28px}
+@media(max-width:600px){.dare-card-preview-intro{padding-top:64px}.dare-card-preview-deck{display:block;padding:0}.dare-card-preview-item{width:100%;height:100dvh;min-height:600px;border-radius:0;scroll-snap-align:start}.dare-card-preview-deck{scroll-snap-type:y proximity}}

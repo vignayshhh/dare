@@ -1,0 +1,332 @@
+/* Actual app component presentation port. Sources documented in product-previews.js.
+   Website layout controls size; sample statements and preview label are editorial. */
+.dws-product-card { position:relative; display:flex; flex-direction:column; width:100%; min-width:0; overflow:hidden; border:1px solid #ffffff24; border-radius:30px; padding:24px; background:#111315; color:#f7f7f4; box-shadow:0 28px 86px #0008,inset 0 1px 0 #ffffff12; font-family:"Cinematic Outfit","Segoe UI",sans-serif; box-sizing:border-box; }
+.dws-product-card * { box-sizing:border-box; }
+.dws-product-card--rumour,.dws-product-card--promise,.dws-product-card--deal,.dws-product-card--custom { background:#111315; border-color:#ffffff24; }
+.dws-card-heading { display:flex; gap:12px; align-items:flex-start; margin-bottom:16px; padding-top:4px; }
+.dws-card-avatar { flex:none; display:grid; place-items:center; width:48px; height:48px; overflow:hidden; border-radius:50%; background:#25272a; color:white; font-size:18px; font-weight:900; }
+.dws-card-avatar img { width:100%; height:100%; object-fit:cover; }
+.dws-card-byline { min-width:0; flex:1; }
+.dws-card-byline > div { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.dws-card-byline strong { font-size:17px; line-height:1.25; font-weight:800; }
+.dws-card-byline time { color:#ffffff80; font-size:10px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dws-card-byline p { margin:4px 0 0; color:#fff9; font-size:13px; line-height:1.5; }
+.dws-card-byline b { color:var(--card-accent); font-weight:800; }
+.dws-card-declaration { flex:1; margin:0 0 16px; padding:0 4px 12px; text-align:left; }
+.dws-card-quote { display:block; height:36px; font-family:Georgia,serif; font-size:64px; line-height:1; color:var(--card-accent); }
+.dws-card-declaration > p { margin:0; color:white; font-size:clamp(30px,3.4vw,46px); font-weight:900; line-height:1.08; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.dws-card-declaration > p span { color:var(--card-accent); }
+.dws-card-declaration.is-compact > p { font-size:34px; font-weight:700; line-height:1.16; letter-spacing:-.025em; }
+.dws-card-answer { margin-top:22px; padding:16px; border-left:2px solid var(--card-accent); color:#fff; font-size:19px; line-height:1.4; }
+.dws-card-stakes { margin-top:20px; font-size:15px; line-height:1.45; }
+.dws-card-stakes > b { display:block; margin-bottom:8px; color:var(--card-accent); text-transform:uppercase; font-size:11px; letter-spacing:.1em; }
+.dws-card-stakes p { margin:4px 0; }
+.dws-card-stats { margin-bottom:16px; overflow:hidden; padding:16px 8px; border:0; border-radius:0; background:transparent; }
+.dws-card-stats > p { margin:0 0 12px; color:#ffffff75; font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.14em; }
+/* The original neutral tug remains the stage; real voters accumulate on either side. */
+.dws-tug-stage {
+  --tug-height: 48px;
+  --tug-scale: .7;
+  --tug-slot: 29px;
+  --tug-swing: clamp(24px, 8vw, 32px);
+  position: relative;
+  padding-top: var(--tug-height);
+}
+.dws-tug-rope { position: relative; }
+.dws-tug-figures {
+  position: absolute;
+  z-index: 1;
+  inset: 0 12px auto;
+  height: var(--tug-height);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.dws-tug-team {
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  /* A fixed crew lane is independent of the vote split. */
+  max-width: 46%;
+}
+.dws-tug-team--keep { flex-direction: row; }
+.dws-tug-team--break { flex-direction: row-reverse; }
+.dws-tug-person {
+  --member-index: 0;
+  position: relative;
+  z-index: calc(8 - var(--member-index));
+  width: var(--tug-slot);
+  height: 100%;
+  flex: 0 0 var(--tug-slot);
+}
+.dws-tug-person + .dws-tug-person { margin-left: -7px; }
+.dws-tug-team--break .dws-tug-person + .dws-tug-person {
+  margin-left: 0;
+  margin-right: -7px;
+}
+.dws-tug-scale {
+  position: absolute;
+  /* Align the grip with the rail at every responsive figure scale. */
+  bottom: calc(var(--tug-scale) * -19px);
+  left: 50%;
+  margin-left: -28px;
+  width: 56px;
+  height: 76px;
+  transform: scale(var(--tug-scale));
+  transform-origin: bottom center;
+}
+.dws-tug-person--voter {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 220ms cubic-bezier(.23, 1, .32, 1), translate 220ms cubic-bezier(.23, 1, .32, 1);
+  transition-delay: calc((var(--member-index) - 1) * 28ms);
+}
+@starting-style {
+  .dws-tug-person--voter { opacity: 0; translate: 0 7px; }
+}
+
+.dws-tug-figures .dws-chat-stickman-motion {
+  animation: none !important;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+.dws-tug-figures .dws-chat-stickman-motion.is-compact {
+  --stick-head: 48px;
+  --stick-body: 56px;
+  --stick-line: 3px;
+  --stick-spine: 32px;
+  --stick-limb: 23px;
+}
+.dws-tug-figures .dws-chat-stickman-body { height: 28px; }
+.dws-tug-figures .dws-chat-presence-leg { display: none; }
+.dws-tug-team--break .dws-chat-stickman-body { transform: scaleX(-1); }
+.dws-tug-figures .dws-chat-stickman-head {
+  animation: none;
+  transform: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .3);
+}
+.dws-tug-figures .dws-chat-stickman-head img { display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:center 30%; }
+.dws-tug-figures .dws-chat-presence-arm {
+  left: 27px;
+  right: auto;
+  top: 5px;
+  width: 25px;
+  height: 14px;
+  border: 0;
+  border-radius: 0;
+  transform-origin: 1px 3px;
+  /* Elbow above the rail; the rounded hand grips its upper edge. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='25' height='14' viewBox='0 0 25 14'%3E%3Cpath d='M1 3 L10 1.5 L23 5' fill='none' stroke='%23efeeea' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='5' r='2' fill='%23efeeea'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.dws-tug-figures .dws-chat-presence-arm-right { opacity: .42; top: 5px; }
+
+/* One inherited clock restores the original alternating tug and moving colour seam. */
+@property --dws-tug-pull {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.dws-tug-stage:has(.dws-tug-figures[data-animated="true"]) {
+  animation: dwsSharedPull 2.8s ease-in-out -.7s infinite;
+}
+@keyframes dwsSharedPull {
+  0%, 12%, 100% { --dws-tug-pull: 1; }
+  50%, 62% { --dws-tug-pull: -1; }
+}
+.dws-tug-team--keep { --effort: max(0, calc(-1 * var(--dws-tug-pull))); --direction: -1; }
+.dws-tug-team--break { --effort: max(0, var(--dws-tug-pull)); --direction: 1; }
+.dws-tug-figures .dws-chat-stickman-motion {
+  /* Small outward shoulder lean, no hip thrust or vertical bounce. */
+  transform: translateX(calc(var(--direction) * var(--effort) * 2px))
+    rotate(calc(var(--direction) * var(--effort) * 3deg));
+}
+.dws-tug-figures .dws-chat-presence-arm {
+  transform: scaleX(calc(1 - var(--effort) * .12));
+}
+.dws-tug-figures .dws-chat-presence-arm-right {
+  transform: scaleX(calc(1 - var(--effort) * .1));
+}
+/* Give the colour seam a visible tug on each beat. The minimum widths stop
+   that larger swing from crowding the losing side; labels remain exact. */
+.dws-tug-stage:has([data-active="true"]) .dws-tug-rope > div {
+  display: block !important;
+  flex-basis: calc(16% + var(--dws-tug-pull) * var(--tug-swing));
+  flex-shrink: 0;
+  min-width: 16% !important;
+  transition: flex-grow 260ms cubic-bezier(.23, 1, .32, 1);
+}
+.dws-tug-stage:has([data-active="true"]) .dws-tug-rope > div + div {
+  flex-basis: calc(16% - var(--dws-tug-pull) * var(--tug-swing));
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .dws-tug-stage { animation: none !important; }
+  .dws-tug-person--voter { transition: opacity 160ms cubic-bezier(.23, 1, .32, 1); translate: none; }
+  .dws-tug-stage .dws-tug-rope > div { transition: none !important; }
+}
+
+/* Final current cinematic-card overrides, ported from cinematic-text-preview.css. */
+.dws-tug-stage { --tug-height:58px; --tug-scale:.8; --tug-slot:30px; top:-8px; }
+.dws-tug-rope { display:flex; height:25px; margin:0 0 13px; padding:0; gap:0; overflow:hidden; border:0; border-radius:999px; background:#302c38; box-shadow:none; }
+.dws-tug-rope > div { flex:1 1 50%; border-radius:0; opacity:1; background:var(--card-accent); }
+.dws-tug-rope > div + div { background:var(--card-opponent); }
+.dws-tug-stage + .dws-card-vote-labels { position:relative; top:-8px; }
+.dws-tug-person--viewer { display:none; }
+.dws-product-card[data-vote="positive"] .dws-tug-person[data-tug-vote="positive"],
+.dws-product-card[data-vote="negative"] .dws-tug-person[data-tug-vote="negative"] { display:block; }
+.dws-product-card[data-vote="positive"] .dws-tug-rope > div:first-child,
+.dws-product-card[data-vote="negative"] .dws-tug-rope > div:last-child { flex-grow:2; }
+/* The app's compact variant is a height-container override, not a viewport
+   breakpoint. This website card has intrinsic height, so keep the full rig. */
+
+.dws-card-vote-labels { display:flex; justify-content:space-between; gap:12px; margin-top:12px; font-size:10px; font-weight:900; line-height:1.4; text-transform:uppercase; letter-spacing:.1em; color:var(--card-accent); }
+.dws-card-vote-labels > :last-child { color:var(--card-opponent); text-align:right; }
+.dws-card-votes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.dws-card-vote { display:grid; place-items:center; min-width:0; min-height:64px; padding:14px 12px; border:1px solid color-mix(in srgb,currentColor 42%,transparent); border-radius:18px; color:var(--card-accent); background:color-mix(in srgb,currentColor 9%,#121315); box-shadow:inset 0 1px 0 #ffffff0f; font:600 16px/1.25 "Cinematic Outfit","Segoe UI",sans-serif; text-align:center; text-wrap:balance; overflow-wrap:anywhere; transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 180ms ease-out; }
+button.dws-card-vote { cursor:pointer; touch-action:manipulation; }
+.dws-card-vote:last-child { color:var(--card-opponent); }
+button.dws-card-vote:active { transform:scale(.98); }
+.dws-card-vote:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.dws-card-vote[aria-pressed="true"] { background:var(--card-accent); border-color:var(--card-accent); color:#141517; }
+.dws-card-vote:last-child[aria-pressed="true"] { background:var(--card-opponent); border-color:var(--card-opponent); color:#160605; }
+.dws-card-preview-note { margin:14px 0 0; color:#ffffff80; font:500 10px/1.4 "Cinematic Outfit","Segoe UI",sans-serif; text-align:center; }
+.dws-jail-scene { position:relative; width:100%; max-width:500px; height:490px; min-height:420px; overflow:hidden; border:1px solid #ffffff24; border-radius:32px; background:repeating-linear-gradient(0deg,#ffffff07 0 2px,transparent 2px 42px),repeating-linear-gradient(90deg,#ffffff05 0 2px,transparent 2px 72px),linear-gradient(180deg,#222326 0%,#151618 62%,#0d0e10 100%); box-shadow:0 30px 80px #0009,inset 0 1px 0 #ffffff0f; }
+.dws-jail-window { position:absolute; left:20px; top:20px; width:80px; height:60px; overflow:hidden; border:1px solid #64748b66; border-radius:10px; background:linear-gradient(180deg,#0a1424,#131f33 70%,#182a44); }
+.dws-jail-moon { position:absolute; left:8px; top:8px; width:16px; height:16px; border-radius:50%; background:#fef9c3; box-shadow:0 0 10px #fef9c3b3; }
+.dws-jail-window > div { position:absolute; inset:0; display:flex; justify-content:space-around; padding-inline:6px; }
+.dws-jail-window i { width:3px; height:100%; border-radius:999px; background:#475569cc; }
+.dws-jail-light { position:absolute; left:50%; top:0; transform:translateX(-50%); }
+.dws-jail-light i { display:block; width:1px; height:64px; margin:auto; background:#ffffff26; }
+.dws-jail-light span { display:block; width:12px; height:12px; margin-top:-4px; border-radius:50%; background:#fde68a; box-shadow:0 0 22px 10px #fde68a47; }
+.dws-jail-note { position:absolute; right:24px; top:20%; width:142px; padding:15px 12px 11px; border-radius:5px; color:#37312a; background:#e9ddc4; font:600 13px/1.4 "Cinematic Outfit","Segoe UI",sans-serif; transform:rotate(7deg); box-shadow:0 8px 18px #0008; }
+.dws-jail-note small { display:block; margin-top:4px; font-size:9px; }
+.dws-jail-prisoner { position:absolute; inset-inline:0; bottom:52px; z-index:1; display:flex; flex-direction:column; align-items:center; }
+.dws-jail-activity { position:relative; will-change:transform; }
+/* Current CourtStickman + circle-jail-refresh.css, with no redesigned limbs. */
+.dws-court-character { position:relative; display:flex; flex-direction:column; align-items:center; transform:scale(1.25); transform-origin:bottom center; transition:transform 300ms ease; }
+.dws-court-inner { position:relative; display:flex; flex-direction:column; align-items:center; }
+.dws-court-head { position:relative; padding:2px; border-radius:50%; background:#ff6969; box-shadow:0 12px 22px #00000057; }
+.dws-court-avatar { position:relative; display:flex; align-items:center; justify-content:center; width:73px; height:73px; overflow:hidden; border-radius:50%; color:white; background:#212326; font:600 26px "Cinematic Outfit",sans-serif; }
+.dws-court-avatar img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }
+.dws-court-body { position:relative; width:40px; height:40px; margin-top:-1px; }
+.dws-court-body i { position:absolute; height:3px; border-radius:999px; background:rgba(255,255,255,.72); }
+.dws-court-body .spine { left:50%; top:0; width:3px; height:22px; transform:translateX(-50%); background:rgba(255,255,255,.78); }
+.dws-court-body .arm { top:8px; width:16px; }
+.dws-court-body .arm.left { left:7px; transform-origin:right; transform:rotate(10deg); }
+.dws-court-body .arm.right { right:7px; transform-origin:left; transform:rotate(-10deg); }
+.dws-court-body .leg { bottom:2px; width:17px; }
+.dws-court-body .leg.left { left:13px; transform-origin:left; transform:rotate(54deg); }
+.dws-court-body .leg.right { right:13px; transform-origin:right; transform:rotate(-54deg); }
+.dws-jail-scene:is([data-activity="read"],[data-activity="pushup"]) .dws-court-body .arm.left { transform:rotate(-30deg); }
+.dws-jail-scene:is([data-activity="read"],[data-activity="pushup"]) .dws-court-body .arm.right { transform:rotate(30deg); }
+.dws-court-mood { position:absolute; top:-4px; right:-4px; z-index:20; font-size:14px; line-height:20px; filter:drop-shadow(0 2px 6px #0008); }
+.dws-court-name { display:block; max-width:120px; margin:13px auto 0; overflow:hidden; color:#fff; font:800 12px/1.15 "Cinematic Outfit",sans-serif; text-align:center; text-overflow:ellipsis; white-space:nowrap; }
+.dws-jail-prop-book { display:none; position:absolute; bottom:20px; left:50%; transform:translateX(-50%); font-size:18px; line-height:1; }
+.dws-jail-prop-zzz { display:none; position:absolute; top:-4px; right:0; color:#ffffffcc; font-size:15px; line-height:1; }
+.dws-jail-scene[data-activity="read"] .dws-jail-prop-book,.dws-jail-scene[data-activity="sleep"] .dws-jail-prop-zzz { display:block; }
+.dws-jail-prisoner-shadow { width:64px; height:8px; margin-top:5px; border-radius:50%; background:#00000073; filter:blur(3px); }
+.dws-jail-bars { position:absolute; inset:8px 12px; z-index:2; display:flex; justify-content:space-between; pointer-events:none; }
+.dws-jail-bars > i { height:100%; width:5px; border-radius:999px; background:linear-gradient(180deg,#e2e8f0d9,#64748b80 50%,#94a3b8b3); box-shadow:0 0 10px #0008,inset 0 0 2px #ffffff80; }
+.dws-jail-bars > span { position:absolute; left:0; right:0; top:18%; height:4px; border-radius:999px; background:linear-gradient(90deg,#94a3b88c,#e2e8f0b3,#94a3b88c); }
+.dws-jail-bench { position:absolute; bottom:30px; left:19%; width:62%; height:10px; border-top:1px solid #ffffff26; border-radius:5px; background:linear-gradient(180deg,#4a3a28,#2a2014); box-shadow:0 6px 16px #0008; }
+@media (prefers-reduced-motion:reduce) { .dws-product-card *, .dws-jail-scene * { animation:none !important; transition:none !important; } }
+
+/* Circle Wall: the real app's prints and original character geometry. The
+   composition changes with available space, without scaling readable copy. */
+.showcase-wall {
+  position:relative;
+  isolation:isolate;
+  container-type:inline-size;
+  width:100%;
+  aspect-ratio:11/6;
+  color:#fffaf0;
+}
+.showcase-wall-print {
+  position:absolute;
+  padding:3px;
+  background:#eadbc8;
+  box-shadow:0 18px 32px #0003;
+  transform:rotate(var(--print-angle));
+  clip-path:polygon(.4% .9%,13% .35%,25% .7%,36% .08%,49% .55%,61% .12%,74% .5%,89% 0,99.6% .45%,99.9% 16%,99.6% 38%,100% 59%,99.65% 82%,100% 99.4%,88% 99.9%,75% 99.5%,62% 100%,52% 99.5%,40% 99.9%,31% 99.5%,19% 100%,.3% 99.65%,0 83%,.35% 64%,0 47%,.3% 30%,0 16%);
+}
+.showcase-wall-print img { display:block; width:100%; height:100%; object-fit:cover; }
+.showcase-wall-print--chai { --print-angle:-9deg; z-index:1; left:1%; top:4%; width:27%; height:36%; }
+.showcase-wall-print--rooftop { --print-angle:3deg; z-index:2; left:25%; top:12%; width:48%; height:61%; }
+.showcase-wall-print--rooftop img { object-position:center 48%; }
+.showcase-wall-print--karaoke { --print-angle:-6deg; z-index:3; left:1%; top:48%; width:34%; height:43%; }
+.showcase-wall-print--taxi { --print-angle:7deg; z-index:4; right:1%; top:43%; width:35%; height:46%; }
+.showcase-wall-figure { position:absolute; z-index:5; width:9%; color:#fffaf0; filter:drop-shadow(0 2px 2px #13131166); }
+.showcase-wall-figure[data-pose="sitting"] { left:15%; top:27%; --head-rest:3deg; --head-turn:5deg; }
+.showcase-wall-figure[data-pose="climbing"] { left:36%; top:62%; --head-rest:9deg; --head-turn:6deg; --head-delay:-2.4s; }
+.showcase-wall-figure[data-pose="cheering"] { right:14%; top:19%; --head-rest:-3deg; --head-turn:0deg; --head-delay:-.9s; }
+.showcase-wall-figure[data-pose="skipping"] { right:4%; top:61%; --head-rest:-9deg; --head-turn:-12deg; --head-delay:-3.3s; }
+.showcase-wall-head { position:relative; z-index:1; width:100%; aspect-ratio:1; overflow:hidden; border:2px solid; border-radius:50%; background:#212326; transform:rotate(var(--head-rest)); transform-origin:50% 94%; }
+.showcase-wall-head img { display:block; width:100%; height:100%; object-fit:cover; transform:scale(1.86); transform-origin:50% 39%; }
+.showcase-wall-limbs { display:block; width:100%; height:auto; margin-top:-14%; overflow:visible; }
+:root[data-theme="light"] .showcase-wall-figure { color:#37393d; filter:drop-shadow(0 1px 1px #fff9); }
+
+.circle-home-cast { position:relative; z-index:2; display:flex; align-items:flex-start; justify-content:center; gap:12px; width:100%; margin-top:-44px; padding:0 12px 8px; }
+.circle-home-cast-person { display:flex; justify-content:center; flex:0 1 76px; min-width:0; --crew-cycle:4.6s; --crew-phase:-.9s; --crew-sway:3.4deg; --crew-lift:-6px; }
+.circle-home-cast-person:nth-child(2) { padding-top:6px; --crew-cycle:5.5s; --crew-phase:-3.2s; --crew-sway:-3deg; --crew-lift:-4px; }
+.circle-home-cast-person:nth-child(3) { --crew-cycle:5.1s; --crew-phase:-4.3s; --crew-sway:2.8deg; --crew-lift:-5px; }
+.circle-home-cast-person:nth-child(4) { padding-top:6px; --crew-cycle:6.1s; --crew-phase:-1.7s; --crew-sway:-3.8deg; --crew-lift:-5px; }
+.circle-home-cast .dws-chat-stickman-motion { --stick-head:clamp(54px,5.8vw,76px); --stick-body:56px; --stick-line:2.5px; --stick-spine:32px; --stick-limb:23px; --stick-arm-x:5px; --stick-arm-y:11px; }
+.circle-home-cast .dws-chat-stickman-head { border-width:2px; box-shadow:0 3px 15px #00000038; }
+.circle-home-cast .dws-chat-stickman-head img { object-position:center 42%; }
+.circle-home-cast .dws-chat-stickman-body { height:39px; }
+.circle-home-cast .dws-chat-presence-leg { display:none; }
+.circle-home-cast .dws-chat-presence-arm,.circle-home-cast .dws-chat-stickman-spine { background:#d9d9dc; }
+:root[data-theme="light"] .circle-home-cast .dws-chat-presence-arm,
+:root[data-theme="light"] .circle-home-cast .dws-chat-stickman-spine { background:#37393d; }
+
+@media(prefers-reduced-motion:no-preference) {
+  .dws-jail-scene[data-animated="true"][data-activity="pace"] .dws-jail-activity { animation:dwsJailPace 9s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"][data-activity="sit"] .dws-jail-activity { transform-origin:50% 100%; animation:dwsJailSit 4.2s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"][data-activity="read"] .dws-jail-activity { transform-origin:50% 92%; animation:dwsJailRead 3.4s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"][data-activity="sleep"] .dws-jail-activity { transform-origin:62% 100%; animation:dwsJailSleep 5.4s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"][data-activity="pushup"] .dws-jail-activity { transform-origin:50% 100%; animation:dwsJailPushup .95s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"] .dws-jail-prisoner-shadow { animation:dwsJailShadow 6.5s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"] .dws-jail-prop-book { animation:dwsJailBookTurn 3.4s ease-in-out infinite; }
+  .dws-jail-scene[data-animated="true"] .dws-jail-prop-zzz { animation:dwsJailZzz 3s ease-in-out infinite; }
+  .showcase-wall-head { animation:showcaseWallHeadTilt 4.8s ease-in-out var(--head-delay,0s) infinite; }
+  .circle-home-cast .dws-chat-stickman-motion[data-animated="true"] { animation:showcaseCrewGreeting var(--crew-cycle) cubic-bezier(.45,0,.3,1) var(--crew-phase) infinite; }
+  .circle-home-cast .dws-chat-presence-arm-right { animation:showcaseCrewRightWave var(--crew-cycle) cubic-bezier(.45,0,.3,1) var(--crew-phase) infinite; }
+  .circle-home-cast-person:nth-child(2n) .dws-chat-presence-arm-right { animation:none; }
+  .circle-home-cast-person:nth-child(2n) .dws-chat-presence-arm-left { animation:showcaseCrewLeftWave var(--crew-cycle) cubic-bezier(.45,0,.3,1) var(--crew-phase) infinite; }
+}
+/* Verbatim idle transforms/durations from CircleJailScreen.tsx. The activity
+   wrapper owns motion; CourtStickman's 1.25 screen scale remains independent. */
+@keyframes dwsJailPace { 0% { transform:translateX(-18px) translateY(0) rotate(-1deg); } 8% { transform:translateX(-18px) translateY(-2px) rotate(-1deg); } 46% { transform:translateX(18px) translateY(-2px) rotate(1deg); } 54% { transform:translateX(18px) translateY(0) rotate(1deg); } 92% { transform:translateX(-18px) translateY(-2px) rotate(-1deg); } 100% { transform:translateX(-18px) translateY(0) rotate(-1deg); } }
+@keyframes dwsJailSit { 0%,100% { transform:translateY(11px) scaleY(.9); } 50% { transform:translateY(10px) scaleY(.915); } }
+@keyframes dwsJailRead { 0%,100% { transform:translateY(9px) rotate(-1.6deg); } 50% { transform:translateY(9px) rotate(1.6deg); } }
+@keyframes dwsJailSleep { 0%,100% { transform:translateY(12px) rotate(-13deg) scaleY(.93); } 50% { transform:translateY(13px) rotate(-13deg) scaleY(.9); } }
+@keyframes dwsJailPushup { 0%,100% { transform:translateY(4px) scaleY(1); } 42% { transform:translateY(15px) scaleY(.84); } 80% { transform:translateY(4px) scaleY(1); } }
+@keyframes dwsJailShadow { 0%,100% { transform:scaleX(1); opacity:.45; } 50% { transform:scaleX(1.18); opacity:.3; } }
+@keyframes dwsJailBookTurn { 0%,100% { transform:translateX(-50%) rotate(-4deg); } 50% { transform:translateX(-50%) rotate(4deg); } }
+@keyframes dwsJailZzz { 0% { opacity:0; transform:translateY(4px) scale(.7); } 40% { opacity:.9; } 100% { opacity:0; transform:translateY(-14px) scale(1.05); } }
+@keyframes showcaseWallHeadTilt { 0%,45%,100% { transform:rotate(var(--head-rest)); } 70% { transform:rotate(var(--head-turn)); } }
+@keyframes showcaseCrewGreeting { 0%,53%,100% { transform:translateY(0) rotate(0); } 21%,34% { transform:translateY(var(--crew-lift)) rotate(var(--crew-sway)); } 43% { transform:translateY(1px) rotate(calc(var(--crew-sway) * -.25)); } 77% { transform:translateY(-2px); } }
+@keyframes showcaseCrewRightWave { 0%,51%,100% { transform:rotate(30deg); } 19%,33% { transform:rotate(-39deg); } 26%,39% { transform:rotate(-16deg); } }
+@keyframes showcaseCrewLeftWave { 0%,51%,100% { transform:rotate(-8deg); } 19%,33% { transform:rotate(45deg); } 26%,39% { transform:rotate(21deg); } }
+@media(max-width:700px) {
+  .dws-jail-scene { height:440px; }
+  .dws-jail-note { right:20px; top:19%; width:134px; font-size:12px; }
+  .dws-jail-prisoner { bottom:52px; }
+  .showcase-wall { aspect-ratio:7/10; }
+  .showcase-wall-print { padding:2px; }
+  .showcase-wall-print--chai { left:3%; top:3%; width:51%; height:23%; }
+  .showcase-wall-print--rooftop { --print-angle:-4deg; left:1%; top:24%; width:96%; height:39%; }
+  .showcase-wall-print--karaoke { --print-angle:3deg; left:2%; top:60%; width:69%; height:25%; }
+  .showcase-wall-print--taxi { --print-angle:-6deg; right:1%; top:79%; width:65%; height:19%; }
+  .showcase-wall-figure { width:18%; }
+  .showcase-wall-figure[data-pose="sitting"] { left:63%; top:9%; }
+  .showcase-wall-figure[data-pose="climbing"] { left:0; top:55%; }
+  .showcase-wall-figure[data-pose="cheering"] { right:3%; top:53%; }
+  .showcase-wall-figure[data-pose="skipping"] { right:auto; left:12%; top:78%; }
+  .circle-home-cast { gap:8px; margin-top:-35px; }
+  .circle-home-cast .dws-chat-stickman-motion { --stick-head:clamp(54px,16vw,76px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .showcase-wall *, .circle-home-cast * { animation:none !important; transition:none !important; }
+}

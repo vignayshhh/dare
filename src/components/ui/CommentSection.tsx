@@ -391,7 +391,7 @@ export function CommentSection({
       {/* ── Comments list ── */}
       <div
         ref={listRef}
-        className="app-modal-sheet-scroll flex-1 px-4 pb-5 pt-4"
+        className="app-modal-sheet-scroll scrollbar-hide flex-1 px-4 pb-5 pt-4"
       >
         <style>{`
           @keyframes commentFadeIn {

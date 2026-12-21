@@ -1,0 +1,175 @@
+.ranking {
+  --ranking-heart: #ff8994;
+  color: #f7f5f5;
+}
+
+.leader {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 132px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  background: #121415;
+}
+
+.leaderBackdrop {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  right: 0;
+  width: 66%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: .46;
+  filter: saturate(.72) brightness(.72);
+  mask-image: linear-gradient(90deg, transparent, #000 76%);
+  pointer-events: none;
+}
+
+.leaderCopy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.leaderLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #c9cfcd;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.leaderLabel svg {
+  flex: none;
+  color: var(--ranking-heart);
+}
+
+.leaderCopy strong {
+  color: #f7f7f4;
+  font-size: clamp(19px, 5.8vw, 26px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+
+.leaderScore {
+  color: #fff;
+  font-size: clamp(31px, 9vw, 41px);
+  font-weight: 840;
+  line-height: .95;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderPortraits {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+
+.leaderPortrait {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid #ffffff5c;
+  border-radius: 50%;
+  background: #181b1c;
+  box-shadow: 0 8px 20px #0008;
+}
+
+.leaderPortraits[data-tied="true"] .leaderPortrait + .leaderPortrait {
+  margin-left: -14px;
+}
+
+.list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(1.25em, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 8px 2px;
+}
+
+.row + .row {
+  border-top: 1px solid #ffffff13;
+}
+
+.rank {
+  color: #a3aaab;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ranking .profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.avatar {
+  flex: none;
+}
+
+.ranking button.profile:focus-visible {
+  outline: 2px solid var(--ranking-heart);
+  outline-offset: 2px;
+}
+
+.line {
+  color: #c1c6c6;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.line strong {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 780;
+}
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #ff899415;
+  color: #ffc2c9;
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.score svg {
+  color: var(--ranking-heart);
+}

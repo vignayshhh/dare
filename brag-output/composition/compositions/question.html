@@ -1,0 +1,24 @@
+<template><style>
+#root{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:#0a0f0a;color:#fff;font-family:Inter,'Segoe UI',sans-serif}
+#question-photo{position:absolute;inset:0 0 auto;width:1080px;height:970px;object-fit:cover;object-position:center 42%}
+#question-shade{position:absolute;inset:0;background:linear-gradient(180deg,#0a0f0a88 0%,transparent 25%,#0a0f0a 55%,#0a0f0a 100%)}
+#question-top{position:absolute;top:104px;left:72px;font-size:34px;font-weight:700;letter-spacing:.02em}
+#question-top span{color:#4ade80}
+#question-wand{position:absolute;top:790px;right:90px;width:144px;height:144px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#0a0f0a;font-size:76px;box-shadow:0 15px 50px #0008}
+#question-card{position:absolute;top:970px;left:62px;width:956px;height:700px;padding:62px;background:#1a1a1a;border:2px solid #3a443c;border-radius:52px;box-shadow:0 28px 80px #0008}
+#question-type{font-size:29px;font-weight:900;letter-spacing:.14em;color:#4ade80}
+#question-line{margin-top:40px;font-size:66px;line-height:1.08;letter-spacing:-.04em;font-weight:800}
+#question-source{margin-top:50px;border-top:1px solid #3c423e;padding-top:30px;font-size:32px;line-height:1.25;color:#b8c3bb}
+#question-bottom{position:absolute;bottom:118px;left:82px;right:82px;font-size:30px;color:#aeb8b0}
+</style><div id="root" data-composition-id="question" data-width="1080" data-height="1920">
+<img id="question-photo" class="clip" data-start="0" data-duration="5" src="assets/images/leo-story.webp" alt="">
+<div id="question-shade" aria-hidden="true"></div><div id="question-top">STORY <span>→</span> PLAY</div>
+<div id="question-wand" class="clip" data-start=".25" data-duration="1.6">✦</div>
+<div id="question-card" class="clip" data-start="1.2" data-duration="3.7"><div id="question-type">PREDICTION · PREVIEW</div><div id="question-line">Will Arjun actually pay for everyone's chaat tonight?</div><div id="question-source">From Leo's Story · a moment becomes a question</div></div>
+<div id="question-bottom">One tap on the wand starts something.</div>
+</div><script>
+const tl=gsap.timeline({paused:true});
+tl.fromTo('#question-wand',{opacity:0,scale:.5},{opacity:1,scale:1,duration:.55,ease:'back.out(1.5)'},.25);
+tl.fromTo('#question-card',{opacity:0,y:180,scale:.92},{opacity:1,y:0,scale:1,duration:.7,ease:'expo.out'},1.2);
+window.__timelines['question']=tl;
+</script></template>

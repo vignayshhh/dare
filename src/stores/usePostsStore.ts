@@ -99,6 +99,7 @@ interface PostsStore {
   failPendingUpload: (error: string) => void;
   completePendingUpload: () => void;
   loadPosts: (userId?: string) => Promise<void>;
+  loadSourcePost: (postId: string) => Promise<boolean>;
   loadUserPosts: (userId: string) => Promise<void>;
   loadMorePosts: () => Promise<void>;
   subscribeToFeed: (userId: string) => void;
@@ -520,6 +521,19 @@ export const usePostsStore = create<PostsStore>()(
         }
       },
 
+      loadSourcePost: async (postId) => {
+        if (get().posts.some(post => post.id === postId)) return true;
+        const { getActiveCircleId } = await import('@/lib/circleContext');
+        const circle = getActiveCircleId();
+        const post = await feedService.getSourcePost(postId);
+        if (!post || circle !== getActiveCircleId()) return false;
+        const item: FeedPost = { id: post.id, author: { id: post.author_id, name: post.author.display_name || post.author.username, username: post.author.username, avatar: post.author.avatar_url || '' },
+          content: getPostCaption(post), media: post.media_url ? { type: post.media_type === 'VIDEO' ? 'video' : post.media_type === 'AUDIO' ? 'audio' : 'image', url: post.media_url } : undefined,
+          media_urls: post.media_urls, stats: { views: 0 }, likesByUser: {}, likes_count: post.likes_count || 0,
+          comments: [], comments_count: post.comments_count || 0, timestamp: post.created_at };
+        set(state => ({ posts: [item, ...state.posts.filter(row => row.id !== postId)] }));
+        return true;
+      },
       loadPosts: async (userId?: string) => {
         console.log("🔄 loadPosts called for user:", userId);
 
@@ -813,7 +827,7 @@ export const usePostsStore = create<PostsStore>()(
           );
           const existingTapCount =
             post?.likesByUser[current.userId]?.tapCount ?? 0;
-          const newTapCount = existingTapCount + 1;
+          if (existingTapCount >= 50_000) return;
           const wasAlreadyLiked = existingTapCount > 0;
 
           set((state) =>

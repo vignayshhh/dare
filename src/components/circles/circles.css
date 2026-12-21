@@ -4,7 +4,7 @@
   margin: auto;
   padding: calc(env(safe-area-inset-top, 0px) + 22px) 22px
     calc(env(safe-area-inset-bottom, 0px) + 36px);
-  background: linear-gradient(180deg, #141414, #0e0e0e 52%, #0a0a0a);
+  background: #0d0f10;
   color: #f8fafc;
   font-family: var(--font-ui);
   overflow: auto;
@@ -536,3 +536,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.darren-settings{margin:20px 0 26px;padding:18px;border:1px solid #645375;border-radius:16px;background:#201b29;color:#f7effc}
+.darren-settings h3{font-size:16px;margin:0 0 8px}.darren-settings p{font-size:12px;line-height:1.5;color:#cfc1d7;margin:8px 0}.darren-settings small{display:block;color:#aa9bb3;font-size:11px;margin:4px 0 12px}
+.darren-settings-switch{display:flex;justify-content:space-between;gap:15px;align-items:center;padding:12px 0;border-top:1px solid #4b4056;font-size:13px;font-weight:700}
+.darren-settings-switch input{width:20px;height:20px;accent-color:#a46dbd}.darren-settings-mutes{display:flex;flex-wrap:wrap;gap:7px}.darren-settings-mutes button{background:#352b40;border:1px solid #695578;border-radius:20px;color:#eaddef;padding:5px 9px;text-transform:capitalize}

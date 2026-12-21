@@ -268,6 +268,7 @@ export const useVerdictsStore = create<VerdictsStore>((set, get) => ({
   },
 
   vote: async (verdictId, choice) => {
+    if (get().votingById[verdictId]) return;
     const allVerdicts = [...get().friends, ...get().topics];
     const current = allVerdicts.find((item) => item.id === verdictId);
     if (!current || current.my_vote === choice) return;
@@ -317,6 +318,7 @@ export const useVerdictsStore = create<VerdictsStore>((set, get) => ({
   },
 
   removeVote: async (verdictId) => {
+    if (get().votingById[verdictId]) return;
     const allVerdicts = [...get().friends, ...get().topics];
     const current = allVerdicts.find((item) => item.id === verdictId);
     if (!current || !current.my_vote) return;

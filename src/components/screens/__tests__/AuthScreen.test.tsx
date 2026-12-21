@@ -40,3 +40,29 @@ describe("AuthScreen signup", () => {
     });
   });
 });
+
+describe("AuthScreen investor walkthrough", () => {
+  it("keeps normal sign-in and selects the walkthrough without entering guest mode", async () => {
+    const user = userEvent.setup();
+    const onStartInvestorWalkthrough = jest.fn();
+    const onContinueAsGuest = jest.fn();
+
+    render(
+      <AuthScreen
+        onLogin={jest.fn()}
+        onContinueAsGuest={onContinueAsGuest}
+        onStartInvestorWalkthrough={onStartInvestorWalkthrough}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Open the guided investor walkthrough" }),
+    );
+
+    expect(onStartInvestorWalkthrough).toHaveBeenCalledTimes(1);
+    expect(onContinueAsGuest).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Opening investor walkthrough" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+});

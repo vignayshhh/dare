@@ -34,6 +34,7 @@ import { usePostsStore } from "../../stores/usePostsStore";
 import { useUserProfileStore } from "../../stores/useUserProfileStore";
 import { useDareStore } from "../../stores/useDareStore";
 import { PostsScreen } from "./PostsScreen";
+import { ProfileSettingsScreen } from "./ProfileSettingsScreen";
 import { ProfileEditScreen } from "./ProfileEditScreen";
 import { FriendsScreen } from "./FriendsScreen";
 import { Avatar } from "../ui/Avatar";
@@ -183,6 +184,7 @@ async function buildTruthPost(truth: TruthEntity): Promise<TruthPost | null> {
 
     return {
       id: truth.id,
+      sourceRef: truth.sourceRef,
       challengerId: truth.challengerId,
       receiverId: truth.receiverId,
       challenger: {
@@ -271,6 +273,9 @@ export function ProfileScreen({
   const { sentDares, receivedDares, loadUserDares } = useDareStore();
   const [showPostsScreen, setShowPostsScreen] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showProfileSettings, setShowProfileSettings] = useState(false);
+  const returnToSettings = useRef(false);
+  const restoreSettings = () => { if (returnToSettings.current) { returnToSettings.current = false; setShowProfileSettings(true); } };
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [showFriendsScreen, setShowFriendsScreen] = useState(false);
@@ -710,6 +715,7 @@ export function ProfileScreen({
       <PostsScreen
         onBack={() => {
           setShowPostsScreen(false);
+          restoreSettings();
         }}
         posts={sortedPosts}
         onNavigateToProfile={onNavigateToProfile}
@@ -725,6 +731,7 @@ export function ProfileScreen({
         userId={user?.id}
         onBack={() => {
           setShowTruthsListScreen(false);
+          restoreSettings();
           setInitialTruthId(undefined);
         }}
         truthPosts={approvedUserTruthPosts}
@@ -746,6 +753,7 @@ export function ProfileScreen({
         userId={user?.id}
         onBack={() => {
           setShowDaresListScreen(false);
+          restoreSettings();
           setInitialDareId(undefined);
         }}
         darePosts={completedUserDarePosts}
@@ -1348,10 +1356,9 @@ export function ProfileScreen({
         onOpenAura={openAuraSheet}
         onOpenAvatar={handleAvatarTap}
         onChangeAvatar={() => avatarFileInputRef.current?.click()}
-        onOpenMenu={() => setShowEditProfile(true)}
+        onOpenMenu={() => setShowProfileSettings(true)}
         onSearch={onNavigateToSearch}
-        onLogout={handleLogout}
-        topbarAccessory={<AppearanceToggleInline />}
+        actions={<button type="button" className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white" onClick={() => setShowEditProfile(true)}>Edit profile</button>}
         isOwnProfile
         friendFaces={(friends || []).map((friend: any) => ({
           id: friend.userId || friend.id,
@@ -1367,10 +1374,11 @@ export function ProfileScreen({
             name={displayName}
             avatarUrl={avatarPreviewSrc}
             initialCustomization={stickmanCustomization}
-            onBack={() => setShowStickmanCustomization(false)}
+            onBack={() => { setShowStickmanCustomization(false); restoreSettings(); }}
             onSaved={(next) => {
               setStickmanCustomization(next);
               setShowStickmanCustomization(false);
+              restoreSettings();
             }}
           />
         </div>
@@ -2927,6 +2935,22 @@ export function ProfileScreen({
         </div>
       )}
 
+      {showProfileSettings && <ProfileSettingsScreen
+        onBack={() => setShowProfileSettings(false)}
+        onLogout={handleLogout}
+        onNavigate={(target) => {
+          setShowProfileSettings(false);
+          returnToSettings.current = true;
+          if (target === "edit") setShowEditProfile(true);
+          if (target === "stickman") setShowStickmanCustomization(true);
+          if (target === "friends") handleFriendsClick();
+          if (target === "posts") setShowPostsScreen(true);
+          if (target === "truths") setShowTruthsListScreen(true);
+          if (target === "dares") setShowDaresListScreen(true);
+          if (target === "aura") { returnToSettings.current = false; openAuraSheet(); }
+        }}
+      />}
+
       {/* Show ProfileEditScreen if settings is clicked */}
       {showEditProfile && (
         <div
@@ -2944,6 +2968,7 @@ export function ProfileScreen({
           <ProfileEditScreen
             onBack={() => {
               setShowEditProfile(false);
+              restoreSettings();
             }}
           />
         </div>
@@ -2965,7 +2990,7 @@ export function ProfileScreen({
           }}
         >
           <FriendsScreen
-            onBack={() => setShowFriendsScreen(false)}
+            onBack={() => { setShowFriendsScreen(false); restoreSettings(); }}
             onNavigateToProfile={onNavigateToProfile}
           />
         </div>

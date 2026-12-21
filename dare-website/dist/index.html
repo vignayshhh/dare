@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f10">
+  <meta name="description" content="Social media specifically for your friend group. Meet DARE: Multilikes, dares, predictions and a home for everything that starts in your group chat.">
+  <meta property="og:title" content="DARE · Social media for your friend group.">
+  <meta property="og:description" content="The photos. The hype. The you-wouldn'ts. A whole social world for your people.">
+  <meta property="og:type" content="website">
+  <title>DARE · Social media for your friend group.</title>
+  <link rel="icon" href="./assets/favicon.ico">
+  <link rel="preload" as="font" type="font/ttf" href="./assets/Outfit-Variable.ttf" crossorigin>
+  <link rel="preload" as="image" href="./assets/friends-hero-poster.webp">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./stickmen.css">
+  <link rel="stylesheet" href="./product-previews.css">
+  <link rel="stylesheet" href="./assets/event-preview.css">
+  <link rel="stylesheet" href="./assets/feed-milestone.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="#main" aria-label="DARE home">dare</a>
+    <nav id="main-nav" aria-label="Main navigation"><a href="#sharing">Photos</a><a href="#wall">Circle Wall</a><a href="#moments">Multilikes</a><a href="#chat">Group chat</a><a href="#dares">Dares</a><a href="#play">Predictions &amp; Truths</a><a href="#circle">Your Circle</a><a href="#jail">Friendship Jail</a><a href="#plans">Events</a></nav>
+    <button class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false">Menu <span aria-hidden="true">☰</span></button>
+    <div class="header-actions"><button class="button button-small" data-wishlist>Add to wishlist</button></div>
+  </header>
+  <main id="main">
+    <section class="hero hero-cinematic" aria-labelledby="hero-title">
+      <div class="hero-video-ambient" aria-hidden="true"></div>
+      <video class="hero-video" id="hero-video" poster="./assets/friends-hero-poster.webp" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"><source src="./assets/friends-hero.mp4" type="video/mp4"></video>
+      <div class="hero-video-shade" aria-hidden="true"></div>
+      <div class="hero-copy wrap">
+        <h1 id="hero-title">Social media<br>specifically for<br><em>your friend group.</em></h1>
+        <p class="hero-description">A private place for the photos, plans and inside jokes only your friends understand.</p>
+        <div class="hero-actions"><button class="button" data-wishlist>Add to wishlist</button><a class="text-link" href="#sharing">See what you can share <span aria-hidden="true">↓</span></a></div>
+      </div>
+    </section>
+    <section class="sharing-section wrap" id="sharing" aria-labelledby="sharing-title">
+      <div class="section-copy reveal">
+        <p class="eyebrow">A PRIVATE SPACE FOR YOUR FRIEND GROUP</p>
+        <h2 id="sharing-title">Some photos are<br><em>just for your people.</em></h2>
+        <p>The blurry group selfie. The outfit check. All twelve photos from the same chai break. Share the everyday stuff with the friends who get it.</p>
+        <div class="sharing-details"><p><strong>Post a moment.</strong> Give your friends something to react to.</p><p><strong>Keep a Story close.</strong> Choose your Close Friends audience.</p><p><strong>Save the group photos.</strong> Make them part of your Circle Wall.</p></div>
+      </div>
+      <div class="sharing-gallery reveal" role="group" aria-label="Everyday photos shared with friends">
+        <div class="sharing-gallery-heading"><span class="sharing-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg></span><span>The Backbenchers<small>Your Circle. Your memories.</small></span><span class="sharing-member-count">5 friends</span></div>
+        <figure class="shared-photo shared-photo--main"><img src="./assets/rooftop-selfie.webp" alt="Friends squeezing into the same rooftop selfie" width="1000" height="1250" loading="lazy"><figcaption>the one where everyone made it.</figcaption></figure>
+        <figure class="shared-photo shared-photo--chai"><img src="./assets/chai-toast.webp" alt="Friends raising their chai cups together" width="1000" height="1000" loading="lazy"><figcaption>one more chai?</figcaption></figure>
+        <figure class="shared-photo shared-photo--outtake"><img src="./assets/taxi-home.webp" alt="A blurred city street through the taxi window on the ride home" width="1000" height="1000" loading="lazy"><figcaption>and the ride home.</figcaption></figure>
+        <div class="sharing-reaction"><img src="./assets/priya-feed.webp" width="30" height="30" alt=""><p><strong>Priya</strong> send every single one 😂</p></div>
+      </div>
+    </section>
+    <section class="wall-section" id="wall" aria-labelledby="wall-title"><div class="wrap"><div class="section-heading reveal"><h2 id="wall-title">Your group photos.<br><em>On your own Wall.</em></h2><p>Add photos to your Circle Wall and build a shared collage with your friends. The chai stop, the terrible karaoke, the ride home — together in one place.</p></div><div id="circle-wall-preview" class="reveal"></div><p class="wall-caption">Your photos. Your friends. A wall that could only be yours.</p></div></section>
+    <section class="moments-section wrap" id="moments" aria-labelledby="moments-title">
+      <div class="section-copy reveal"><p class="eyebrow">MEET MULTILIKES</p><h2 id="moments-title">Like their post.<br><em>More than once.</em></h2><p>One friend. One post. As many likes as you mean. Multilikes let you keep showing love instead of stopping at a single heart.</p><p>Double-tap the photo for a like, then do it again. Or keep tapping the heart. Its colour changes as you go, and every 50 likes brings the app’s stickman celebration.</p><button class="text-link milestone-link" id="hype-milestone" type="button">Preview the 100-like celebration <span aria-hidden="true">↗</span></button><p class="small-copy">Up to 50,000 likes per person, per post. Yes, really.</p></div>
+      <div class="hype-demo product-surface reveal">
+        <div class="feed-author"><img data-feed-author-avatar src="./assets/maya-feed.webp" alt="" width="38" height="38"><strong>Maya</strong><span>your friend</span></div>
+        <div class="hype-image-wrap" id="hype-media" data-feed-post-media role="button" tabindex="0" aria-label="Double-tap to like this example photo. Press Enter or Space to add a like."><img src="./assets/circle-cover.webp" alt="Friends laughing together on a rooftop" width="1000" height="1000" loading="lazy"><div class="heart-particles" aria-hidden="true"></div></div>
+        <div class="like-milestone-layer" id="hype-celebration-layer" aria-hidden="true"><div class="like-milestone-shower" id="hype-heart-shower"></div><div class="like-milestone-stickman" id="hype-stickman"></div></div>
+        <div class="hype-toolbar"><button id="hype-button" aria-label="Hype this example post" class="hype-button"><span data-icon="heart"></span><span id="hype-count">0</span></button><span class="hype-instruction" id="hype-instruction" aria-live="polite">Double-tap the photo. Or tap the heart.</span></div>
+        <p class="feed-caption">“just one photo” turned into this.</p><p class="demo-note">Try it here. A little preview, just for you.</p>
+      </div>
+    </section>
+    <section class="chat-intro wrap" id="chat" aria-labelledby="chat-title">
+      <div class="section-heading reveal"><h2 id="chat-title">Your group chat.<br><em>With more to do.</em></h2><p>Chat with your Circle, see what your friends are up to, and turn a message into a dare, prediction or plan.</p></div>
+      <div class="chat-scene reveal"><div class="chat-scene-heading"><span class="chat-group-avatar"><img src="./assets/circle-cover.webp" alt="" width="50" height="50"></span><div><strong>The Backbenchers</strong><span>Group chat · where the stories start</span></div><span class="chat-scene-icon" data-icon="message"></span></div><div id="chat-presence" role="group" aria-label="Examples of friends’ stickman statuses"></div><div class="chat-lines"><p class="chat-bubble"><span>Maya</span>Sing the chorus. Yes, with the spoon as your mic.</p><p class="chat-bubble chat-bubble--reply"><span>Arjun</span>Bet.</p><a class="chat-action" href="#dares">This sounds like a dare <span aria-hidden="true">↘</span></a></div></div>
+    </section>
+    <section class="dare-section wrap" id="dares" aria-labelledby="dares-title">
+      <div class="dare-proof reveal"><img src="./assets/spoon-karaoke.webp" alt="A friend singing into a spoon while the group cheers" width="1000" height="1000" loading="lazy"><div class="proof-caption"><span class="proof-check" data-icon="check"></span><p>DARE COMPLETED · ARJUN</p><h3>“Sing the chorus.<br>Spoon mic only.”</h3></div></div>
+      <div class="section-copy reveal"><h2 id="dares-title">Dare your friend.<br><em>Get the video.</em></h2><p>Send a challenge straight from the chat. Your friend can accept or pass. When they do it, a photo or video gives the whole group the proof.</p><ol class="dare-steps"><li><strong>Say it. Send it.</strong><span>Pick your friend and set the challenge.</span></li><li><strong>Go through with it.</strong><span>A photo or video proves the moment happened.</span></li><li><strong>Let the group have its moment.</strong><span>Reactions, comments and a story you’ll hear again.</span></li></ol></div>
+    </section>
+    <section class="play-section" id="play" aria-labelledby="play-title"><div class="wrap">
+      <div class="section-heading reveal"><p class="eyebrow">PREDICTIONS, TRUTHS &amp; MORE</p><h2 id="play-title">Predict what happens.<br><em>Let your friends pick a side.</em></h2><p>“Kabir will be late. Again.” Put it to the group, watch the sides pull, and come back for the result. Explore what else a message can become.</p></div>
+      <div class="play-layout"><div class="play-controls reveal"><div class="type-tabs" role="tablist" aria-label="Explore DARE card types" aria-orientation="vertical">
+        <button role="tab" id="tab-prediction" aria-controls="card-demo" aria-selected="true" data-type="prediction"><span>Predictions</span><span aria-hidden="true">↗</span></button>
+        <button role="tab" id="tab-truth" aria-controls="card-demo" aria-selected="false" tabindex="-1" data-type="truth"><span>Truths</span><span aria-hidden="true">↗</span></button>
+        <button role="tab" id="tab-deal" aria-controls="card-demo" aria-selected="false" tabindex="-1" data-type="deal"><span>Deals</span><span aria-hidden="true">↗</span></button>
+        <button role="tab" id="tab-promise" aria-controls="card-demo" aria-selected="false" tabindex="-1" data-type="promise"><span>Promises</span><span aria-hidden="true">↗</span></button>
+        <button role="tab" id="tab-rumour" aria-controls="card-demo" aria-selected="false" tabindex="-1" data-type="rumour"><span>Rumours</span><span aria-hidden="true">↗</span></button>
+        <button role="tab" id="tab-custom" aria-controls="card-demo" aria-selected="false" tabindex="-1" data-type="custom"><span>Your own question</span><span aria-hidden="true">↗</span></button>
+      </div><p class="type-description" id="type-description">Call it before it happens. Let the group pick a side. Come back for the result.</p><p class="demo-note">Try an example. Votes stay on this page.</p></div><div class="play-stage reveal"><div class="source-message" id="source-message"><span>FROM THE GROUP CHAT</span><strong>Kabir</strong><p>I’ll be there in five.</p><small>↳ Turn it into a prediction</small></div><div class="card-demo" id="card-demo" role="tabpanel" aria-labelledby="tab-prediction" tabindex="0"></div><p class="vote-feedback" id="vote-feedback" aria-live="polite">Go on. Pick a side.</p><button class="reset-vote" id="reset-vote" hidden>Change your vote</button></div></div>
+    </div></section>
+    <section class="circle-section wrap" id="circle" aria-labelledby="circle-title"><div class="section-copy reveal"><h2 id="circle-title">One Circle.<br><em>Your whole group.</em></h2><p>Create a Circle and invite your friends. Your group gets a shared chat, Events and a Wall for your photos, all in one place.</p><p>Give everyone a little personality. Their photo becomes a stickman, with activities like listening to music, having coffee or taking a nap.</p><a class="text-link" href="#wall">Revisit the Circle Wall <span aria-hidden="true">↑</span></a></div><div class="circle-preview reveal"><div class="circle-preview-title"><h3>The Backbenchers</h3><span data-icon="circle"></span></div><div class="circle-cover"><img src="./assets/circle-cover.webp" alt="A group of friends together on their Circle cover" width="1000" height="1000" loading="lazy"></div><div id="circle-home-cast"></div><div class="circle-below"><span data-icon="plus"></span><strong>Make a plan</strong><span aria-hidden="true">↗</span></div></div></section>
+    <section class="jail-section wrap" id="jail" aria-labelledby="jail-title"><p class="jail-lead reveal"><strong>Kabir is in Friendship Jail.</strong> He ignored the group’s video calls, then said his phone was “on silent.”</p><div class="jail-layout"><div class="jail-preview reveal" id="jail-preview"></div><div class="section-copy reveal"><h2 id="jail-title">Put your friend<br><em>in Friendship Jail.</em></h2><p>Said “on my way”. Still at home. Open a case and let the Circle vote: Send or Forgive. If the majority sends them in, they can read the Circle chat for an hour, but can’t reply.</p><div class="jail-rules"><div><strong>24h</strong><span>for the Circle to vote</span></div><div><strong>1h</strong><span>of read-only Circle chat</span></div></div><p class="small-copy">A strict majority decides. Then they’re back, probably with an explanation.</p></div></div></section>
+    <section class="events-section wrap" id="plans" aria-labelledby="plans-title">
+      <div class="section-heading reveal"><p class="eyebrow">CIRCLE EVENTS</p><h2 id="plans-title">Make the plan.<br><em>Keep the whole story.</em></h2><p>One Event for the plans, the photos, the dares and the predictions. Follow it from the first “who’s in?” to the morning-after recap.</p></div>
+      <div class="event-story reveal">
+        <div class="event-topline"><span>ROOFTOP FRIDAY</span><span>One night. Three chapters.</span></div>
+        <div class="event-chapters" role="tablist" aria-label="Event stages"><button role="tab" id="event-before" aria-controls="event-description" aria-selected="true" data-chapter="before"><span>01</span> Before</button><button role="tab" id="event-during" aria-controls="event-description" aria-selected="false" tabindex="-1" data-chapter="during"><span>02</span> During</button><button role="tab" id="event-after" aria-controls="event-description" aria-selected="false" tabindex="-1" data-chapter="after"><span>03</span> After</button></div>
+        <div id="event-description" class="event-description" role="tabpanel" aria-labelledby="event-before" tabindex="0"><div class="event-phase-copy"><span>BEFORE THE NIGHT</span><h3>First, get everyone there.</h3><p>Set the plan, see who’s coming, and make a few predictions before the night begins.</p></div><div id="event-stage"></div></div>
+      </div>
+    </section>
+    <section class="faq-section wrap" id="questions" aria-labelledby="faq-title"><h2 id="faq-title">A few good questions.</h2><div class="faq-list"><details><summary>What actually is DARE?<span aria-hidden="true">+</span></summary><p>Social media specifically for your friend group. Share posts and Stories, give Multilikes, chat in your Circle, make plans, and turn a joke into a Prediction, Truth, Deal or Dare.</p></details><details><summary>What’s a Circle?<span aria-hidden="true">+</span></summary><p>A named group of friends with its own chat, Events and shared activity. Create a Circle, invite your people and switch between groups. Your Circle, personal friend list and Close Friends Story audience are distinct.</p></details><details><summary>Do I have to do every dare?<span aria-hidden="true">+</span></summary><p>No. You can accept or pass on a direct Dare, and answer or decline a Truth. You can also just post a photo, watch a Story or hype a friend. Play is an invitation.</p></details><details><summary>Who can join?<span aria-hidden="true">+</span></summary><p>The current DARE signup is for people aged 18 and over. Bring people you know, make a Circle, and decide which moments you want to share.</p></details><details><summary>Are these real posts and reactions?<span aria-hidden="true">+</span></summary><p>These are sample moments showing how DARE works. The Multilikes and votes on this website are interactive previews and don’t send reactions to anyone.</p></details></div></section>
+    <section class="final-cta wrap" aria-labelledby="cta-title"><div class="closing-cast" id="closing-cast" aria-hidden="true"></div><h2 id="cta-title">You already have<br><em>the right people.</em></h2><p>Give your photos, plans and inside jokes a place together.</p><button class="button" data-open-app>Explore DARE <span aria-hidden="true">↗</span></button></section>
+  </main>
+  <footer class="site-footer wrap"><a href="#main" class="wordmark" aria-label="DARE home">dare</a><p>Social, for your people.</p><div><a href="#questions">FAQs</a><button class="footer-link" data-open-app>Open the app ↗</button><span>18+</span></div></footer>
+  <dialog id="wishlist-dialog" aria-labelledby="wishlist-title"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><span class="wordmark">dare</span><h2 id="wishlist-title">Your people belong here.</h2><p id="wishlist-status">Express your interest in DARE and keep it on your wishlist on this device.</p><button class="button" id="wishlist-confirm" type="button">Express your interest</button><p class="small-copy">This preview saves your interest in this browser. To join the current app, <a href="https://dare-web-app.vercel.app" target="_blank" rel="noopener noreferrer">open DARE</a>.</p></dialog>
+  <dialog id="app-dialog" aria-labelledby="app-dialog-title"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><span class="wordmark">dare</span><h2 id="app-dialog-title">Bring the<br>Backbenchers.</h2><p>Explore the existing DARE web app. This website showcases the latest local version; the public app may look different.</p><a class="button" href="https://dare-web-app.vercel.app" target="_blank" rel="noopener noreferrer">Continue to DARE <span aria-hidden="true">↗</span></a><p class="small-copy">For ages 18 and over.</p></dialog>
+  <noscript><p class="noscript">Turn on JavaScript to try the interactive examples. <a href="https://dare-web-app.vercel.app">Open the DARE web app</a>.</p></noscript>
+</body>
+</html>

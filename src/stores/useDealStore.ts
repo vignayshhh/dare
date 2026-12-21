@@ -13,6 +13,8 @@ export type DealScope = "self" | "friend" | "group" | "crew";
 export type DealResult = "won" | "lost" | "progress";
 
 export type DealPost = {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   confirmations?: import("@/components/circles/InteractionConfirmation").InteractionConfirmationState[];
   id: string;
   scope: DealScope;
@@ -25,6 +27,7 @@ export type DealPost = {
   creator: PredictionParticipant;
   votes: Record<string, PredictionVote>;
   voters: Record<string, PredictionParticipant>;
+  comments?: import("./usePredictionStore").PredictionComment[];
   result?: DealResult;
   resolvedAt?: string;
   proofUrl?: string;
@@ -33,6 +36,7 @@ export type DealPost = {
 };
 
 type CreateDealInput = {
+  photoUrl?: string;
   scope: DealScope;
   subject: PredictionSubject;
   event: string;
@@ -88,6 +92,7 @@ export const useDealStore = create<DealStore>()((set) => ({
       .toString(36)
       .slice(2, 8)}`;
     const deal: DealPost = {
+      photoUrl: input.photoUrl,
       id: tempId,
       scope: input.scope,
       subject: input.subject,
@@ -107,6 +112,7 @@ export const useDealStore = create<DealStore>()((set) => ({
       method: "POST",
       body: JSON.stringify({
         kind: "deal",
+        photoUrl: deal.photoUrl,
         scope: deal.scope,
         subject: deal.subject,
         event: deal.event,

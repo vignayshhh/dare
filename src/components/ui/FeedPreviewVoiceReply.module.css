@@ -1,0 +1,111 @@
+.voice {
+  min-width: 0;
+  max-width: 266px;
+}
+
+.player {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid #ffffff14;
+  border-radius: 18px;
+  background: #1a2020;
+}
+
+.player[data-playing="true"] {
+  border-color: #b6e9cc40;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #dbece2;
+  color: #111d16;
+  cursor: pointer;
+}
+
+.play:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.play:focus-visible,
+.transcript summary:focus-visible {
+  outline: 2px solid #f5faf7;
+  outline-offset: 2px;
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  height: 25px;
+  overflow: hidden;
+}
+
+.wave > span {
+  flex: 1 1 3px;
+  max-width: 4px;
+  border-radius: 99px;
+  background: #586c63;
+}
+
+.wave > span[data-played="true"] {
+  background: #b6e9cc;
+}
+
+.time {
+  min-width: 3ch;
+  color: #dce6e0;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.error {
+  margin: 5px 0 0;
+  color: #ffc5c5;
+  font-size: 12px;
+}
+
+.transcript {
+  color: #a6b4ae;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.transcript summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 27px;
+  padding: 1px 3px 1px 0;
+  border-radius: 4px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.transcript summary::-webkit-details-marker {
+  display: none;
+}
+
+.transcript[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.transcript p {
+  margin: 0 0 4px;
+  color: #d5dfd9;
+}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, Send, Share2, Sparkles, Trophy, Users, X } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore-v2";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
 import { Avatar } from "../ui/Avatar";
 
 /* ────────────────────────────────────────────────────────────
@@ -295,6 +296,7 @@ function RoastRoomRig({
 }
 
 export function RoastJailScreen({ onClose }: { onClose: () => void }) {
+  const showcaseMode = useShowcaseMode();
   const { user } = useAuthStore();
 
   const me: Member = useMemo(
@@ -760,7 +762,7 @@ export function RoastJailScreen({ onClose }: { onClose: () => void }) {
   );
 
   if (!mounted || typeof document === "undefined") return null;
-  return createPortal(overlay, document.body);
+  return createPortal(showcaseMode ? overlay : <div className="fixed inset-0 z-[12000] flex flex-col bg-[#0d0f10] p-6 pt-[calc(var(--safe-area-top)+20px)] text-white"><button type="button" className="self-start" onClick={onClose} aria-label="Back"><ChevronLeft size={24}/></button><div className="m-auto text-center"><h1 className="text-3xl font-black">Roast Room</h1><p className="mt-3 text-sm text-white/60">No live room is active in your Circle.</p></div></div>, document.body);
 }
 
 /* ────────────────────────── sub-views ────────────────────────── */

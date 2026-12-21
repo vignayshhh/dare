@@ -13,10 +13,24 @@ type State = {
   ready: boolean;
   error: string;
   pickerOpen: boolean;
+  restore: (userId: string) => void;
   load: (userId: string) => Promise<void>;
   select: (id: string) => Promise<void>;
   showPicker: (open: boolean) => void;
 };
+const cacheKey = (userId: string) => `dare-circles-cache:${userId}`;
+
+function saveCircles(userId: string, circles: Circle[], activeId: string | null) {
+  try {
+    localStorage.setItem(
+      cacheKey(userId),
+      JSON.stringify({ circles, activeId }),
+    );
+  } catch {
+    // Browsers with disabled or full storage can still load Circles normally.
+  }
+}
+
 export const useCirclesStore = create<State>((set, get) => ({
   userId: null,
   circles: [],
@@ -24,6 +38,32 @@ export const useCirclesStore = create<State>((set, get) => ({
   ready: false,
   error: "",
   pickerOpen: false,
+  restore(userId) {
+    if (get().userId === userId && get().ready) return;
+    let cached: { circles?: Circle[]; activeId?: string | null } | null = null;
+    try {
+      cached = JSON.parse(localStorage.getItem(cacheKey(userId)) || "null");
+    } catch {
+      return;
+    }
+    const circles = cached?.circles;
+    const activeId = cached?.activeId;
+    if (
+      !Array.isArray(circles) ||
+      !circles.every(
+        (circle) =>
+          circle &&
+          typeof circle.id === "string" &&
+          Array.isArray(circle.members),
+      ) ||
+      typeof activeId !== "string" ||
+      !circles.some((circle) => circle.id === activeId)
+    ) return;
+    // Restored settings can be stale after an owner changes Darren while this
+    // device is away. Wait for the normal Circle refresh before analyzing chat.
+    setActiveCircleId(activeId);
+    set({ userId, circles: circles.map(circle => ({ ...circle, darrenEnabled: false })), activeId, ready: true, error: "" });
+  },
   async load(userId) {
     if (get().userId !== userId) {
       setActiveCircleId(null);
@@ -46,10 +86,12 @@ export const useCirclesStore = create<State>((set, get) => ({
       }
       setActiveCircleId(activeId);
       set({ circles, activeId, ready: true, error: "" });
+      saveCircles(userId, circles, activeId);
     } catch (e) {
+      if (get().userId !== userId) return;
       set({
         error: e instanceof Error ? e.message : "Could not load your Circles.",
-        ready: false,
+        ready: get().ready,
       });
     }
   },
@@ -63,6 +105,8 @@ export const useCirclesStore = create<State>((set, get) => ({
       localStorage.setItem(`dare-active-circle:${get().userId}`, id);
     } catch {}
     set({ activeId: id, pickerOpen: false, ready: true });
+    const userId = get().userId;
+    if (userId) saveCircles(userId, get().circles, id);
   },
   showPicker: (pickerOpen) => set({ pickerOpen }),
 }));

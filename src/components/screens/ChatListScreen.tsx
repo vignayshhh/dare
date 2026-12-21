@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
 import {
-  ArrowRight,
+  ArrowLeft,
   BedDouble,
-  Bell,
   BookOpen,
   Bus,
   Check,
-  Clock3,
   Coffee,
   Dumbbell,
   Gamepad2,
@@ -19,12 +18,12 @@ import {
   Music2,
   PartyPopper,
   Plus,
+  MoreVertical,
+  Send,
   Soup,
-  Sparkles,
   Tv,
   X,
   User,
-  Users,
 } from "lucide-react";
 import { useMessagingStore } from "../../stores/useMessagingStore";
 import { useAuthStore } from "../../stores/useAuthStore-v2";
@@ -34,8 +33,6 @@ import { Avatar } from "../ui/Avatar";
 import { useProfileDataStore } from "../../stores/profileDataStore";
 import { friendsService } from "../../middleware/services/service-factory";
 import { primeResolvedUserProfile } from "../../utils/profileResolver";
-import { chatInviteService } from "../../middleware/services/chat-invite.service";
-import { CantSleepRoomScreen } from "./CantSleepRoomScreen";
 import {
   DEFAULT_STICKMAN_STATUS,
   STICKMAN_STATUS_OPTIONS,
@@ -47,8 +44,64 @@ import {
 
 import { CircleChatEntry } from "../circles/CircleChatScreen";
 import { StickmanBody } from "../circles/StickmanBody";
+import { ChatDayPreview, type DayPreviewFriend } from "../chat/ChatDayPreview";
+import { MoodStickFigure, MOOD_FIGURE_DETAILS } from "../chat/MoodStickFigure";
+import { useCirclesStore } from "../../stores/useCirclesStore";
+import "../chat/chat-presentation.css";
+import "./chat-list-previews.css";
+import "./chat-list-paired-stickmen.css";
 
 const CHAT_LIST_DEBUG = false;
+const SAMPLE_GAME_ROUNDS = [
+  ["Late night", "Early morning"],
+  ["Show up", "Stay home"],
+  ["Say it", "Leave it unsaid"],
+] as const;
+const SAMPLE_MOODS = ["Angry", "Sad", "Irritated", "Drained"] as const;
+type SampleMood = (typeof SAMPLE_MOODS)[number];
+const MOOD_DETAILS = MOOD_FIGURE_DETAILS;
+
+type PreviewChat = {
+  name: string;
+  avatar: string;
+  source: string;
+  activity: StickmanStatusId;
+  messages: { mine: boolean; text: string }[];
+};
+type PairedScene = "off" | "rock" | "bump" | "boop" | "dance";
+const PAIRED_SCENES: { id: PairedScene; label: string }[] = [
+  { id: "off", label: "Off" }, { id: "rock", label: "Rock toss" },
+  { id: "bump", label: "Shoulder bump" }, { id: "boop", label: "Boop prank" },
+  { id: "dance", label: "Dance together" },
+];
+
+const PREVIEW_CHATS: PreviewChat[] = [
+  { name: "Maya", avatar: "/images/feed-avatars/maya.webp", source: "feed", activity: "music", messages: [
+    { mine: false, text: "Nobody knew the steps. Everyone joined in." },
+    { mine: true, text: "That dance floor photo is staying in the feed 😂" },
+    { mine: false, text: "Only if you send me the one from the roof first." },
+  ] },
+  { name: "Arjun", avatar: "/images/friend-circle-previews/arjun.webp", source: "friend circle", activity: "coffee", messages: [
+    { mine: false, text: "The late-night chai stop nobody wanted to end." },
+    { mine: true, text: "Same spot after the rooftop plans?" },
+    { mine: false, text: "Absolutely. I'm bringing the whole crew." },
+  ] },
+  { name: "Priya", avatar: "/images/feed-avatars/priya.webp", source: "feed", activity: "partying", messages: [
+    { mine: false, text: "He asked for a quiet birthday. We tried." },
+    { mine: true, text: "The surprise photo says otherwise." },
+    { mine: false, text: "Wait until you see the video 😂" },
+  ] },
+  { name: "Mira", avatar: "/images/friend-circle-previews/mira.webp", source: "friend circle", activity: "studying", messages: [
+    { mine: false, text: "We stayed on the roof until the city went quiet." },
+    { mine: true, text: "That might be my favourite memory of us." },
+    { mine: false, text: "I saved the photo for our Circle." },
+  ] },
+  { name: "Tara", avatar: "/images/friend-circle-previews/tara.webp", source: "friend circle", activity: "gaming", messages: [
+    { mine: false, text: "I still have the group photo from that night." },
+    { mine: true, text: "Put it in the Circle archive!" },
+    { mine: false, text: "Sending it over now." },
+  ] },
+];
 
 function formatConversationTime(timestamp: unknown): string {
   if (!timestamp) return "";
@@ -84,298 +137,12 @@ function formatConversationTime(timestamp: unknown): string {
   }).toLowerCase();
 }
 
-function DailyChallengeChatCard({ onClick }: { onClick: () => void }) {
-  return (
-    <>
-      <style>{`
-        @keyframes dailyChatSweep {
-          0% { transform: translateX(-125%); }
-          42% { transform: translateX(125%); }
-          100% { transform: translateX(125%); }
-        }
-        @keyframes dailyChatHalo {
-          0% { transform: rotate(0deg); opacity: 0.5; }
-          50% { opacity: 0.95; }
-          100% { transform: rotate(360deg); opacity: 0.5; }
-        }
-        @keyframes dailyChatPulse {
-          0%, 100% { opacity: 0.58; transform: scale(1); }
-          50% { opacity: 1; transform: scale(1.08); }
-        }
-        .daily-chat-entry::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
-          animation: dailyChatSweep 6.8s ease-in-out infinite;
-          pointer-events: none;
-        }
-        .daily-chat-orb::before {
-          content: "";
-          position: absolute;
-          inset: -2px;
-          border-radius: 24px;
-          background: conic-gradient(from 180deg, rgba(74,222,128,0), rgba(74,222,128,0.9), rgba(14,165,233,0.62), rgba(74,222,128,0));
-          animation: dailyChatHalo 3.6s linear infinite;
-        }
-        .daily-chat-dot {
-          animation: dailyChatPulse 2.2s ease-in-out infinite;
-        }
-      `}</style>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onClick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onClick();
-          }
-        }}
-        aria-label="Daily Challenge"
-        className="daily-chat-entry chat-inbox-special-row group relative overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(circle at 18% -18%, rgba(74,222,128,0.18), transparent 34%), radial-gradient(circle at 92% 16%, rgba(14,165,233,0.12), transparent 32%), linear-gradient(180deg, rgba(22,28,23,0.98), rgba(8,12,9,0.98))",
-          borderRadius: "28px",
-          padding: "14px 16px",
-          minHeight: "90px",
-          width: "100%",
-          boxSizing: "border-box",
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          cursor: "pointer",
-          marginBottom: "2px",
-          flexShrink: 0,
-          border: "1px solid rgba(74,222,128,0.28)",
-          boxShadow:
-            "0 18px 44px rgba(0,0,0,0.34), 0 0 28px rgba(74,222,128,0.08), inset 0 1px 0 rgba(255,255,255,0.05)",
-          transition:
-            "background 0.15s ease, border-color 0.15s ease, transform 0.15s ease",
-        }}
-        onMouseEnter={(event) => {
-          event.currentTarget.style.transform = "translateY(-1px)";
-          event.currentTarget.style.borderColor = "rgba(74,222,128,0.42)";
-        }}
-        onMouseLeave={(event) => {
-          event.currentTarget.style.transform = "translateY(0)";
-          event.currentTarget.style.borderColor = "rgba(74,222,128,0.28)";
-        }}
-      >
-        <div className="pointer-events-none absolute inset-x-8 top-0 z-[1] h-px bg-[linear-gradient(90deg,rgba(74,222,128,0),rgba(74,222,128,0.82),rgba(74,222,128,0))]" />
-        <div className="daily-chat-orb relative z-[1] flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-[24px] p-[2px] shadow-[0_14px_34px_rgba(74,222,128,0.12)]">
-          <div className="relative z-[1] flex h-full w-full items-center justify-center overflow-hidden rounded-[22px] border border-white/8 bg-[linear-gradient(180deg,rgba(18,24,18,0.98),rgba(7,10,8,0.98))] text-[#86efac] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-14px_28px_rgba(74,222,128,0.06)]">
-            <span className="absolute left-3 right-3 top-1/2 h-px bg-[linear-gradient(90deg,transparent,rgba(134,239,172,0.72),rgba(14,165,233,0.52),transparent)] shadow-[0_0_14px_rgba(74,222,128,0.18)]" />
-            <Sparkles size={24} strokeWidth={2.5} />
-          </div>
-        </div>
-        <div className="relative z-[1] min-w-0 flex-1">
-          <div className="mb-[3px] flex items-center justify-between gap-2">
-            <span className="truncate text-[16px] font-extrabold text-white">
-              Daily Challenge
-            </span>
-            <span className="shrink-0 text-[12px] font-semibold text-[#86efac]">
-              Today
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#94a3b8]">
-              Match Hour is waiting
-            </p>
-            <span className="daily-chat-dot h-2 w-2 shrink-0 rounded-full bg-[#4ade80] shadow-[0_0_14px_rgba(74,222,128,0.55)]" />
-          </div>
-        </div>
-        <div className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-[16px] border border-white/8 bg-white/[0.055] text-[#cbd5e1] transition-colors group-hover:border-[#4ade80]/30 group-hover:text-white">
-          <ArrowRight size={18} strokeWidth={2.6} />
-        </div>
-      </div>
-    </>
-  );
-}
-
-function DarrenChatCard({ onClick }: { onClick: () => void }) {
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onClick();
-        }
-      }}
-      aria-label="Darren AI"
-      className="chat-inbox-special-row group relative overflow-hidden"
-      style={{
-        background:
-          "radial-gradient(circle at 18% -18%, rgba(34,211,238,0.16), transparent 34%), radial-gradient(circle at 92% 18%, rgba(74,222,128,0.16), transparent 32%), linear-gradient(180deg, rgba(18,24,22,0.98), rgba(8,12,10,0.98))",
-        borderRadius: "28px",
-        padding: "14px 16px",
-        minHeight: "90px",
-        width: "100%",
-        boxSizing: "border-box",
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        cursor: "pointer",
-        marginBottom: "2px",
-        flexShrink: 0,
-        border: "1px solid rgba(34,211,238,0.2)",
-        boxShadow:
-          "0 18px 44px rgba(0,0,0,0.34), 0 0 28px rgba(34,211,238,0.06), inset 0 1px 0 rgba(255,255,255,0.05)",
-        transition:
-          "background 0.15s ease, border-color 0.15s ease, transform 0.15s ease",
-      }}
-      onMouseEnter={(event) => {
-        event.currentTarget.style.transform = "translateY(-1px)";
-        event.currentTarget.style.borderColor = "rgba(74,222,128,0.34)";
-      }}
-      onMouseLeave={(event) => {
-        event.currentTarget.style.transform = "translateY(0)";
-        event.currentTarget.style.borderColor = "rgba(34,211,238,0.2)";
-      }}
-    >
-      <div className="relative z-[1] flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-[24px] border border-[#22d3ee]/20 bg-[#07100b] text-[#a7f3d0] shadow-[0_14px_34px_rgba(34,211,238,0.1)]">
-        <img
-          src="/avatars/darren-soft-menace.svg"
-          alt="Darren"
-          className="h-full w-full object-cover"
-        />
-        <span className="absolute bottom-3 right-3 h-2.5 w-2.5 rounded-full bg-[#4ade80] shadow-[0_0_14px_rgba(74,222,128,0.72)]" />
-      </div>
-      <div className="relative z-[1] min-w-0 flex-1">
-        <div className="mb-[3px] flex items-center justify-between gap-2">
-          <span className="truncate text-[16px] font-extrabold text-white">
-            Darren
-          </span>
-          <span className="shrink-0 text-[12px] font-semibold text-[#67e8f9]">
-            AI
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#94a3b8]">
-            The app is watching with you
-          </p>
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#22d3ee] shadow-[0_0_14px_rgba(34,211,238,0.5)]" />
-        </div>
-      </div>
-      <div className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-[16px] border border-white/8 bg-white/[0.055] text-[#cbd5e1] transition-colors group-hover:border-[#4ade80]/30 group-hover:text-white">
-        <ArrowRight size={18} strokeWidth={2.6} />
-      </div>
-    </div>
-  );
-}
-
-function CantSleepChatCard({ onClick }: { onClick: () => void }) {
-  const now = new Date();
-  const isOpen = now.getHours() >= 2 && now.getHours() < 4;
-
-  return (
-    <>
-      <style>{`
-        @keyframes cantSleepCardGlow {
-          0%, 100% { opacity: 0.42; transform: scaleX(0.82); }
-          50% { opacity: 1; transform: scaleX(1); }
-        }
-        .cant-sleep-card-line {
-          animation: cantSleepCardGlow 3.2s ease-in-out infinite;
-        }
-      `}</style>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onClick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onClick();
-          }
-        }}
-        aria-label="Can't sleep room"
-        className="chat-inbox-special-row group relative overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(circle at 22% -18%, rgba(34,211,238,0.18), transparent 34%), radial-gradient(circle at 90% 18%, rgba(74,222,128,0.14), transparent 32%), linear-gradient(180deg, rgba(8,23,27,0.98), rgba(4,10,13,0.98))",
-          borderRadius: "28px",
-          padding: "14px 16px",
-          minHeight: "92px",
-          width: "100%",
-          boxSizing: "border-box",
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          cursor: "pointer",
-          marginBottom: "2px",
-          flexShrink: 0,
-          border: isOpen
-            ? "1px solid rgba(103,232,249,0.28)"
-            : "1px solid rgba(255,255,255,0.08)",
-          boxShadow: isOpen
-            ? "0 20px 50px rgba(0,0,0,0.38), 0 0 30px rgba(34,211,238,0.08), inset 0 1px 0 rgba(255,255,255,0.05)"
-            : "0 18px 44px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.04)",
-          transition:
-            "background 0.15s ease, border-color 0.15s ease, transform 0.15s ease",
-        }}
-        onMouseEnter={(event) => {
-          event.currentTarget.style.transform = "translateY(-1px)";
-          event.currentTarget.style.borderColor = isOpen
-            ? "rgba(74,222,128,0.38)"
-            : "rgba(103,232,249,0.18)";
-        }}
-        onMouseLeave={(event) => {
-          event.currentTarget.style.transform = "translateY(0)";
-          event.currentTarget.style.borderColor = isOpen
-            ? "rgba(103,232,249,0.28)"
-            : "rgba(255,255,255,0.08)";
-        }}
-      >
-        <div className="cant-sleep-card-line pointer-events-none absolute inset-x-8 top-0 h-px origin-center bg-[linear-gradient(90deg,rgba(34,211,238,0),rgba(103,232,249,0.82),rgba(74,222,128,0))]" />
-        <div className="relative z-[1] flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-[24px] border border-[#67e8f9]/18 bg-[#061317] text-[#a7f3d0] shadow-[0_14px_34px_rgba(34,211,238,0.1)]">
-          <Moon size={25} strokeWidth={2.5} />
-          <span
-            className="absolute bottom-3 right-3 h-2.5 w-2.5 rounded-full"
-            style={{
-              background: isOpen ? "#4ade80" : "#64748b",
-              boxShadow: isOpen
-                ? "0 0 14px rgba(74,222,128,0.72)"
-                : "none",
-            }}
-          />
-        </div>
-        <div className="relative z-[1] min-w-0 flex-1">
-          <div className="mb-[3px] flex items-center justify-between gap-2">
-            <span className="truncate text-[16px] font-extrabold text-white">
-              Can&apos;t sleep? Room
-            </span>
-            <span
-              className="shrink-0 text-[12px] font-semibold"
-              style={{ color: isOpen ? "#86efac" : "#67e8f9" }}
-            >
-              {isOpen ? "Open" : "2-4 AM"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#94a3b8]">
-              Quiet group room, vanishes after the slot
-            </p>
-            <Clock3 size={15} className="shrink-0 text-[#67e8f9]" />
-          </div>
-        </div>
-        <div className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-[16px] border border-white/8 bg-white/[0.055] text-[#cbd5e1] transition-colors group-hover:border-[#4ade80]/30 group-hover:text-white">
-          <ArrowRight size={18} strokeWidth={2.6} />
-        </div>
-      </div>
-    </>
-  );
-}
-
 interface RailFigure {
   id: string;
   label: string;
   avatar?: string;
   isOwn: boolean;
+  previewActivity?: StickmanStatusId;
 }
 
 function statusUpdatedAtMs(value: unknown) {
@@ -416,11 +183,15 @@ function ChatListStickFigure({
   figure,
   index,
   status,
+  interacting,
+  pairedScene,
   onActivate,
 }: {
   figure: RailFigure;
   index: number;
   status: StickmanStatusSnapshot;
+  interacting: boolean;
+  pairedScene: PairedScene;
   onActivate: () => void;
 }) {
   const colors = ["#4ade80", "#38bdf8", "#fb7185", "#facc15", "#c084fc"];
@@ -430,16 +201,24 @@ function ChatListStickFigure({
     <button
       type="button"
       className="chat-presence-figure flex w-[82px] shrink-0 select-none flex-col items-center"
+      data-pair-role={interacting && index < 5 ? index : undefined}
+      data-pair-scene={interacting ? pairedScene : undefined}
       style={{ animationDelay: `${index * 55}ms` }}
-      aria-label={figure.isOwn ? `Set your status. Current status: ${status.label}` : `View ${figure.label}'s status: ${status.label}`}
+      aria-label={figure.isOwn ? `Set your status. Current status: ${status.label}` : `${figure.previewActivity ? "Preview " : "View "}${figure.label}'s status: ${status.label}`}
       onClick={onActivate}
     >
       <StickmanBody
+        activityProps
         label={figure.label}
         avatar={figure.avatar}
         statusId={status.id}
         color={color}
       />
+      {interacting && pairedScene === "rock" && index === 0 && <span className="chat-pair-prop chat-pair-rock" aria-hidden="true" />}
+      {interacting && pairedScene === "rock" && index === 1 && <span className="chat-pair-impact" aria-hidden="true">✦</span>}
+      {interacting && pairedScene === "bump" && index === 1 && <span className="chat-pair-impact" aria-hidden="true">✦</span>}
+      {interacting && pairedScene === "boop" && index === 3 && <span className="chat-pair-impact chat-pair-boop-impact" aria-hidden="true">✳</span>}
+      {interacting && pairedScene === "dance" && index === 3 && <span className="chat-pair-dance-note" aria-hidden="true">♫</span>}
       <span className="mt-3 block w-full truncate text-center text-[11px] font-bold leading-none text-[#dbe3de]">
         {figure.label}
       </span>
@@ -466,6 +245,7 @@ function ChatPresenceRail({
 }) {
   const userProfiles = useProfileDataStore((state) => state.userProfiles);
   const userAvatars = useAvatarStore((state) => state.userAvatars);
+  const showcaseMode = useShowcaseMode();
 
   const figures = useMemo(() => {
     const next: RailFigure[] = [];
@@ -506,19 +286,43 @@ function ChatPresenceRail({
       });
       if (next.length >= 10) break;
     }
+    for (const friend of showcaseMode ? PREVIEW_CHATS : []) {
+      next.push({
+        id: `preview-chat:${friend.name.toLowerCase()}`,
+        label: friend.name,
+        avatar: friend.avatar,
+        isOwn: false,
+        previewActivity: friend.activity,
+      });
+    }
     return next;
-  }, [conversations, currentUser?.avatar, currentUser?.id, userAvatars, userProfiles]);
+  }, [conversations, currentUser?.avatar, currentUser?.id, userAvatars, userProfiles, showcaseMode]);
 
   const [statuses, setStatuses] = useState<
     Record<string, StickmanStatusSnapshot>
   >({});
+  const railRef = useRef<HTMLElement>(null);
   const [activeFigure, setActiveFigure] = useState<RailFigure | null>(null);
+  const [statusModalTab, setStatusModalTab] = useState<"solo" | "together">("solo");
   const [savingStatus, setSavingStatus] = useState<StickmanStatusId | null>(null);
   const [statusError, setStatusError] = useState("");
-  const statusIdsKey = figures.map((figure) => figure.id).join("|");
+  const [pairedScene, setPairedScene] = useState<PairedScene>("off");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("dare-chat-paired-stickman-scene");
+      if (saved && PAIRED_SCENES.some((scene) => scene.id === saved)) setPairedScene(saved as PairedScene);
+    } catch { /* Keep paired scenes off when storage is unavailable. */ }
+  }, []);
+  const choosePairedScene = (scene: PairedScene) => {
+    setPairedScene(scene);
+    try { window.localStorage.setItem("dare-chat-paired-stickman-scene", scene); } catch { /* Selection remains active for this session. */ }
+  };
+  const statusIdsKey = figures.filter((figure) => !figure.previewActivity).map((figure) => figure.id).join("|");
   const orderedFigures = useMemo(() => {
     return [...figures].sort((a, b) => {
       if (a.isOwn !== b.isOwn) return a.isOwn ? -1 : 1;
+      if (Boolean(a.previewActivity) !== Boolean(b.previewActivity)) return a.previewActivity ? 1 : -1;
+      if (a.previewActivity && b.previewActivity) return figures.indexOf(a) - figures.indexOf(b);
 
       const updatedDifference =
         statusUpdatedAtMs(statuses[b.id]?.updatedAt) -
@@ -527,6 +331,24 @@ function ChatPresenceRail({
       return a.id.localeCompare(b.id);
     });
   }, [figures, statuses]);
+
+  const statusForFigure = (figure: RailFigure): StickmanStatusSnapshot =>
+    figure.previewActivity
+      ? { ...getStickmanStatus(figure.previewActivity), updatedAt: null }
+      : statuses[figure.id] ?? { ...DEFAULT_STICKMAN_STATUS, updatedAt: null };
+  const railMotionKey = orderedFigures.map((figure) => `${figure.id}:${statusForFigure(figure).id}`).join("|");
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      railRef.current?.getAnimations({ subtree: true }).forEach((animation) => {
+        // A paired scene shares one timeline across bodies, props, and impacts.
+        // Slowing only the stickman subtree made reactions drift behind the hit.
+        const name = "animationName" in animation ? String(animation.animationName) : "";
+        animation.playbackRate = name.startsWith("chatPair") ? 1 : 0.7;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [railMotionKey, pairedScene, isActive]);
 
   useEffect(() => {
     const userIds = statusIdsKey.split("|").filter(Boolean);
@@ -564,30 +386,23 @@ function ChatPresenceRail({
     }
   };
 
-  const activeStatus = activeFigure
-    ? statuses[activeFigure.id] ?? {
-        ...DEFAULT_STICKMAN_STATUS,
-        updatedAt: null,
-      }
-    : null;
+  const activeStatus = activeFigure ? statusForFigure(activeFigure) : null;
 
   return (
     <>
-      <section className="chat-presence-rail" aria-label="Stickman statuses">
+      <section ref={railRef} className="chat-presence-rail" aria-label="Stickman statuses">
         <div className="chat-presence-scroll flex items-start gap-4 overflow-x-auto">
           {orderedFigures.map((figure, index) => (
             <ChatListStickFigure
               key={figure.id}
               figure={figure}
               index={index}
-              status={
-                statuses[figure.id] ?? {
-                  ...DEFAULT_STICKMAN_STATUS,
-                  updatedAt: null,
-                }
-              }
+              status={statusForFigure(figure)}
+              interacting={isActive && pairedScene !== "off" && index < 5 && orderedFigures.length >= 5}
+              pairedScene={pairedScene}
               onActivate={() => {
                 setStatusError("");
+                setStatusModalTab("solo");
                 setActiveFigure(figure);
               }}
             />
@@ -634,7 +449,11 @@ function ChatPresenceRail({
 
             {activeFigure.isOwn ? (
               <div className="max-h-[68dvh] overflow-y-auto px-4 pb-[calc(var(--safe-area-bottom)+18px)]">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="chat-status-mode-tabs" role="tablist" aria-label="Stickman animation type">
+                  <button type="button" role="tab" aria-selected={statusModalTab === "solo"} onClick={() => setStatusModalTab("solo")}>Solo activities</button>
+                  <button type="button" role="tab" aria-selected={statusModalTab === "together"} onClick={() => setStatusModalTab("together")}>Together</button>
+                </div>
+                {statusModalTab === "solo" ? <div className="grid grid-cols-3 gap-2">
                   {STICKMAN_STATUS_OPTIONS.map((option) => {
                     const selected = activeStatus.id === option.id;
                     return (
@@ -653,6 +472,7 @@ function ChatPresenceRail({
                           </span>
                         ) : null}
                         <StickmanBody
+                          activityProps
                           label={option.label}
                           statusId={option.id}
                           color={selected ? "#4ade80" : "#737d77"}
@@ -665,7 +485,16 @@ function ChatPresenceRail({
                       </button>
                     );
                   })}
-                </div>
+                </div> : <div className="chat-pair-modal-section" role="group" aria-label="Choose a paired stickman animation">
+                  <div className="chat-pair-modal-heading"><span>TOGETHER</span><h3>Pair up</h3><p>Pick a little scene with the stickman next to yours.</p></div>
+                  <div className="chat-pair-modal-options">
+                    {PAIRED_SCENES.map((scene) => <button key={scene.id} type="button" aria-pressed={pairedScene === scene.id} onClick={() => { choosePairedScene(scene.id); setActiveFigure(null); }}>
+                      <span className="chat-pair-modal-figures" aria-hidden="true"><i/><i/></span>
+                      <span>{scene.id === "off" ? "No pair scene" : scene.label}</span>
+                      {pairedScene === scene.id && <Check size={15} aria-hidden="true" />}
+                    </button>)}
+                  </div>
+                </div>}
                 {statusError ? (
                   <p className="px-2 pt-3 text-center text-[12px] font-semibold text-[#fb7185]">
                     {statusError}
@@ -676,6 +505,7 @@ function ChatPresenceRail({
               <div className="flex flex-col items-center px-6 pb-[calc(var(--safe-area-bottom)+28px)] pt-2 text-center">
                 <div className="chat-status-friend-preview flex h-[160px] w-[160px] items-center justify-center rounded-full border border-white/8 bg-black/35">
                   <StickmanBody
+                    activityProps
                     label={activeFigure.label}
                     avatar={activeFigure.avatar}
                     statusId={activeStatus.id}
@@ -703,9 +533,6 @@ export function ChatListScreen({
   isActive = true,
   onBack,
   onChatSelect,
-  onInviteAlertsClick,
-  onDailyChallengeClick,
-  onNavigateToCommunityDares,
   onCircleChatClick,
 }: {
   isActive?: boolean;
@@ -715,17 +542,28 @@ export function ChatListScreen({
     username: string,
     conversationId?: string,
   ) => void;
-  onInviteAlertsClick?: () => void;
-  onDailyChallengeClick?: () => void;
   onNavigateToCommunityDares?: () => void;
   onCircleChatClick?: () => void;
 }) {
   const searchQuery = "";
+  const showcaseMode = useShowcaseMode();
+  const [dayPreview, setDayPreview] = useState(false);
+  const [previewChat, setPreviewChat] = useState<PreviewChat | null>(null);
+  const [sampleMessages, setSampleMessages] = useState<PreviewChat["messages"]>([]);
+  const [sampleDraft, setSampleDraft] = useState("");
+  const [sampleMenuOpen, setSampleMenuOpen] = useState(false);
+  const [samplePanel, setSamplePanel] = useState<"games" | "mood" | null>(null);
+  const [sampleMood, setSampleMood] = useState<{ label: SampleMood; endsAt: number } | null>(null);
+  const [sampleMoodSelection, setSampleMoodSelection] = useState<SampleMood>("Angry");
+  const [sampleMoodDuration, setSampleMoodDuration] = useState<5 | 10 | 15>(5);
+  const [sampleMoodNow, setSampleMoodNow] = useState(() => Date.now());
+  const [sampleGameIndex, setSampleGameIndex] = useState(0);
+  const [sampleGameChoice, setSampleGameChoice] = useState<string | null>(null);
+  const sampleFeedRef = useRef<HTMLDivElement>(null);
+  const activeCircle = useCirclesStore(s => s.circles.find(circle => circle.id === s.activeId));
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [friendsList, setFriendsList] = useState<any[]>([]);
   const [loadingFriends, setLoadingFriends] = useState(false);
-  const [inviteAlertCount, setInviteAlertCount] = useState(0);
-  const [showCantSleepRoom, setShowCantSleepRoom] = useState(false);
   const {
     conversations,
     loading,
@@ -736,6 +574,22 @@ export function ChatListScreen({
   } = useMessagingStore();
 
   const { user } = useAuthStore();
+
+  useEffect(() => { if (!isActive) { setDayPreview(false); setPreviewChat(null); } }, [isActive]);
+  useEffect(() => {
+    if (previewChat && sampleFeedRef.current) {
+      sampleFeedRef.current.scrollTop = sampleFeedRef.current.scrollHeight;
+    }
+  }, [previewChat, sampleMessages.length]);
+  useEffect(() => {
+    if (!sampleMood) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setSampleMoodNow(now);
+      if (now >= sampleMood.endsAt) setSampleMood(null);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [sampleMood]);
 
   const userProfiles = useProfileDataStore((s) => s.userProfiles);
 
@@ -776,20 +630,6 @@ export function ChatListScreen({
       }),
     });
   }, [isActive, user?.id, conversations, onlineFriends, typingUsers]);
-
-  useEffect(() => {
-    if (!isActive || !user?.id) {
-      setInviteAlertCount(0);
-      return;
-    }
-    return chatInviteService.subscribeReceivedInvites(user.id, (invites) => {
-      setInviteAlertCount(
-        invites.filter((invite) =>
-          ["pending", "accepted"].includes(invite.status),
-        ).length,
-      );
-    });
-  }, [isActive, user?.id]);
 
   const filteredConversations = conversations
     .filter(
@@ -841,6 +681,18 @@ export function ChatListScreen({
 
       return timeB - timeA;
     });
+  const dayPreviewFriends = useMemo(() => {
+    const people = new Map<string, DayPreviewFriend>();
+    for (const conversation of conversations) {
+      const friend = conversation.other_user;
+      const id = friend?.user_id || friend?.id;
+      if (friend && id && id !== DARREN_USER_ID && id !== user?.id) {
+        people.set(id, { id, name: friend.display_name || friend.username || "Friend", avatar: friend.avatar_url });
+      }
+    }
+    return Array.from(people.values());
+  }, [conversations, user?.id]);
+
   const handleChatSelect = async (conversation: any) => {
     if (!user?.id) return;
 
@@ -1002,13 +854,86 @@ export function ChatListScreen({
   }, [showFriendsModal]);
 
   const showSpinner = loading && conversations.length === 0;
+  const openSampleChat = (friend: PreviewChat) => {
+    setSampleMessages(friend.messages);
+    setSampleDraft("");
+    setSampleMenuOpen(false);
+    setSamplePanel(null);
+    setSampleMood(null);
+    setSampleMoodSelection("Angry");
+    setSampleMoodDuration(5);
+    setSampleGameIndex(0);
+    setSampleGameChoice(null);
+    setPreviewChat(friend);
+  };
+  const sendSampleMessage = () => {
+    const text = sampleDraft.trim();
+    if (!text || sampleMood) return;
+    setSampleMessages((messages) => [...messages, { mine: true, text }]);
+    setSampleDraft("");
+  };
+  const sampleSecondsLeft = sampleMood ? Math.max(0, Math.ceil((sampleMood.endsAt - sampleMoodNow) / 1000)) : 0;
+  const sampleTimer = `${String(Math.floor(sampleSecondsLeft / 60)).padStart(2, "0")}:${String(sampleSecondsLeft % 60).padStart(2, "0")}`;
 
-  if (showCantSleepRoom) {
+  if (previewChat) {
     return (
-      <CantSleepRoomScreen
-        isActive={isActive}
-        onBack={() => setShowCantSleepRoom(false)}
-      />
+      <section className="chat-sample-screen dare-chat" aria-label={`${previewChat.name} temporary conversation`}>
+        <header className="chat-sample-header">
+          <button type="button" onClick={() => setPreviewChat(null)} aria-label="Back to chats"><ArrowLeft size={23} /></button>
+          <Avatar src={previewChat.avatar} alt={previewChat.name} size={48} disableRealtime />
+          <span className="chat-sample-header-copy"><strong>{previewChat.name}</strong><small>Temporary chat</small></span>
+          <div className="chat-sample-options">
+            <button type="button" aria-label="Chat options" aria-expanded={sampleMenuOpen} onClick={() => setSampleMenuOpen((open) => !open)}><MoreVertical size={22} /></button>
+            {sampleMenuOpen && <div className="chat-sample-menu" role="menu" aria-label="Chat options">
+              <button type="button" role="menuitem" onClick={() => { setSampleMenuOpen(false); setSamplePanel("games"); }}>Games</button>
+              <button type="button" role="menuitem" onClick={() => { setSampleMenuOpen(false); setSamplePanel("mood"); }}>Mood Block</button>
+              <button type="button" role="menuitem" onClick={() => setPreviewChat(null)}>Switch chat</button>
+              <button type="button" role="menuitem" onClick={() => { setSampleMessages([]); setSampleMenuOpen(false); }}>Clear temporary chat</button>
+            </div>}
+          </div>
+        </header>
+        <div className="chat-sample-messages" ref={sampleFeedRef}>
+          <p className="chat-sample-note">Only visible here · messages disappear when you leave</p>
+          {sampleMessages.map((message, index) => (
+            <div key={index} className={`chat-sample-message${message.mine ? " is-mine" : ""}`}>
+              {!message.mine && <Avatar src={previewChat.avatar} alt={previewChat.name} size={30} disableRealtime />}
+              <p className={`chat-text-bubble${message.mine ? " is-own" : ""}`}>{message.text}</p>
+            </div>
+          ))}
+        </div>
+        {sampleMood ? <div className="chat-sample-mood-status" data-mood={sampleMood.label.toLowerCase()} style={{ "--mood-accent": MOOD_DETAILS[sampleMood.label].accent } as React.CSSProperties}>
+          <div className="chat-sample-mood-main">
+            <MoodStickFigure mood={sampleMood.label} avatar={previewChat.avatar} name={previewChat.name} />
+            <span className="chat-sample-mood-copy"><strong>{previewChat.name} is {sampleMood.label.toLowerCase()}.</strong><small>Please wait for</small></span>
+            <span className="chat-sample-mood-time" role="timer">{sampleTimer}</span>
+          </div>
+          <button type="button" className="chat-sample-mood-cancel" onClick={() => setSampleMood(null)}>Cancel Mood Block</button>
+        </div> : <form className="chat-sample-composer" onSubmit={(event) => { event.preventDefault(); sendSampleMessage(); }}>
+          <input aria-label={`Message ${previewChat.name}`} placeholder="Message" value={sampleDraft} maxLength={4000} onChange={(event) => setSampleDraft(event.target.value)} />
+          <button type="submit" aria-label="Send temporary message" disabled={!sampleDraft.trim()}><Send size={19} /></button>
+        </form>}
+        {samplePanel && typeof document !== "undefined" && createPortal(<div className="chat-sample-panel-backdrop" onClick={() => setSamplePanel(null)}>
+          <section className="chat-sample-panel" role="dialog" aria-modal="true" aria-label={samplePanel === "games" ? "Games" : "Mood Block"} onClick={(event) => event.stopPropagation()}>
+            <header><button type="button" className="chat-sample-sheet-cancel" onClick={() => setSamplePanel(null)}>Cancel</button><div><small>{previewChat.name} · temporary chat</small><h2>{samplePanel === "games" ? "Games" : "Mood Block"}</h2></div><span aria-hidden="true" className="chat-sample-sheet-balance" /></header>
+            {samplePanel === "games" ? <>
+              <p>Play a local round of This or That.</p>
+              <div className="chat-sample-game-card"><Gamepad2 size={20} /><strong>This or That</strong><small>Round {sampleGameIndex + 1} of {SAMPLE_GAME_ROUNDS.length}</small></div>
+              <div className="chat-sample-choices">{SAMPLE_GAME_ROUNDS[sampleGameIndex].map((choice) => <button type="button" key={choice} aria-pressed={sampleGameChoice === choice} onClick={() => setSampleGameChoice(choice)}>{choice}</button>)}</div>
+              {sampleGameChoice && <button type="button" className="chat-sample-next" onClick={() => { setSampleGameIndex((index) => (index + 1) % SAMPLE_GAME_ROUNDS.length); setSampleGameChoice(null); }}>Next round</button>}
+            </> : <>
+              <div className="sample-mood-stage" style={{ "--mood-accent": MOOD_DETAILS[sampleMoodSelection].accent } as React.CSSProperties}>
+                <MoodStickFigure mood={sampleMoodSelection} avatar={previewChat.avatar} name={previewChat.name} hero />
+                <strong>{sampleMoodSelection === "Angry" ? "Let it cool." : sampleMoodSelection === "Sad" ? "Take your time." : sampleMoodSelection === "Irritated" ? "Reset the vibe." : "Recharge first."}</strong>
+                <p>{MOOD_DETAILS[sampleMoodSelection].line}</p>
+              </div>
+              <div className="sample-mood-picker" aria-label="Choose a mood">{SAMPLE_MOODS.map((mood) => <button type="button" key={mood} data-mood={mood.toLowerCase()} aria-pressed={sampleMoodSelection === mood} onClick={() => setSampleMoodSelection(mood)}><MoodStickFigure mood={mood} avatar={previewChat.avatar} name={previewChat.name} /><span>{mood}</span></button>)}</div>
+              <div className="sample-mood-duration" style={{ "--mood-accent": MOOD_DETAILS[sampleMoodSelection].accent } as React.CSSProperties}><strong>How long?</strong><div role="group" aria-label="Mood Block duration">{([5, 10, 15] as const).map((minutes) => <button type="button" key={minutes} aria-pressed={sampleMoodDuration === minutes} onClick={() => setSampleMoodDuration(minutes)}>{minutes} min</button>)}</div></div>
+              <p className="sample-mood-footnote">Only in this temporary chat. Nothing is sent to {previewChat.name}.</p>
+              <button type="button" className="sample-mood-start" style={{ "--mood-accent": MOOD_DETAILS[sampleMoodSelection].accent } as React.CSSProperties} onClick={() => { const now = Date.now(); setSampleMoodNow(now); setSampleMood({ label: sampleMoodSelection, endsAt: now + sampleMoodDuration * 60_000 }); setSamplePanel(null); }}>Start Mood Block <span>→</span></button>
+            </>}
+          </section>
+        </div>, document.body)}
+      </section>
     );
   }
 
@@ -1045,9 +970,9 @@ export function ChatListScreen({
                 className="chat-inbox-title"
                 style={{
                   fontSize: "34px",
-                  fontWeight: 900,
+                  fontWeight: 600,
                   color: "#ffffff",
-                  letterSpacing: "-0.04em",
+                  letterSpacing: "-0.025em",
                   lineHeight: 1,
                 }}
               >
@@ -1055,71 +980,30 @@ export function ChatListScreen({
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <button type="button" className="chat-day-preview-toggle" aria-label="Preview my day" title="Preview my day" aria-pressed={dayPreview} onClick={() => setDayPreview(value => !value)}><Moon size={18} /></button>
               <button
-                onClick={onNavigateToCommunityDares}
-                aria-label="Community dare hub"
+                type="button"
+                onClick={() => onChatSelect(DARREN_USER_ID, "Darren", DARREN_CONVERSATION_ID)}
+                aria-label="Chat with Darren"
                 className="chat-header-action"
                 style={{
                   width: "44px",
                   height: "44px",
-                  borderRadius: "50%",
+                  borderRadius: "14px",
                   background: "transparent",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   boxShadow: "none",
                   border: "none",
-                  color: "#94a3b8",
-                  cursor: onNavigateToCommunityDares ? "pointer" : "default",
-                  flexShrink: 0,
-                  position: "relative",
-                }}
-              >
-                <Users size={23} color="#c8d2cc" strokeWidth={2.1} />
-              </button>
-              <button
-                onClick={onInviteAlertsClick}
-                aria-label="Invite alerts"
-                className="chat-header-action"
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: "50%",
-                  background: "transparent",
-                  border: "none",
-                  color: "#c8d2cc",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
                   cursor: "pointer",
                   flexShrink: 0,
                   position: "relative",
                 }}
               >
-                <Bell size={22} strokeWidth={2.1} />
-                {inviteAlertCount > 0 && (
-                  <span
-                    style={{
-                    position: "absolute",
-                    top: 1,
-                    right: 0,
-                    minWidth: 18,
-                    height: 18,
-                    padding: "0 4px",
-                    borderRadius: 999,
-                    background: "#f5f5f5",
-                    color: "#061008",
-                    border: "2px solid #080b09",
-                    fontSize: 10,
-                    fontWeight: 900,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    }}
-                  >
-                    {inviteAlertCount > 9 ? "9+" : inviteAlertCount}
-                  </span>
-                )}
+                <span className="chat-darren-icon">
+                  <img src="/avatars/darren-soft-menace.svg" alt="" className="chat-darren-avatar" />
+                </span>
               </button>
               <button
                 onClick={handleNewChat}
@@ -1132,29 +1016,26 @@ export function ChatListScreen({
           </div>
         </div>
 
-        <ChatPresenceRail
-          conversations={filteredConversations}
-          currentUser={user}
-          isActive={isActive}
-        />
+        <ChatDayPreview
+          key={`${user?.id || "guest"}:${activeCircle?.id || "none"}`}
+          active={dayPreview && isActive}
+          onDismiss={() => setDayPreview(false)}
+          user={{ id: user?.id || "", name: user?.displayName || user?.username || "You", avatar: user?.avatar }}
+          circleName={activeCircle?.name}
+          friends={dayPreviewFriends}
+        >
+          <ChatPresenceRail
+            conversations={filteredConversations}
+            currentUser={user}
+            isActive={isActive && !dayPreview}
+          />
+        </ChatDayPreview>
 
         <div className="mt-5 flex items-center justify-between pb-2">
           <span className="chat-section-label">recent chats</span>
         </div>
 
         {onCircleChatClick && <CircleChatEntry onClick={onCircleChatClick} />}
-
-        {onDailyChallengeClick ? (
-          <DailyChallengeChatCard onClick={onDailyChallengeClick} />
-        ) : null}
-
-        <CantSleepChatCard onClick={() => setShowCantSleepRoom(true)} />
-
-        <DarrenChatCard
-          onClick={() =>
-            onChatSelect(DARREN_USER_ID, "Darren", DARREN_CONVERSATION_ID)
-          }
-        />
 
         {showSpinner ? (
           <div className="flex items-center justify-center h-32">
@@ -1163,18 +1044,6 @@ export function ChatListScreen({
         ) : error ? (
           <div className="flex items-center justify-center h-32">
             <p className="text-red-500">{error}</p>
-          </div>
-        ) : filteredConversations.length === 0 ? (
-          <div className="chat-inbox-empty flex min-h-[240px] flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[24px] border border-white/8 bg-[radial-gradient(circle_at_top,rgba(74,222,128,0.12),rgba(255,255,255,0.03)_55%,transparent_75%)]">
-              <MessageCircle size={28} className="text-[#86efac]" />
-            </div>
-            <p className="mb-2 text-lg font-bold text-white">
-              No conversations yet
-            </p>
-            <p className="max-w-xs text-sm leading-relaxed text-[#94a3b8]">
-              Start a new chat to get messaging!
-            </p>
           </div>
         ) : (
           filteredConversations.map((conversation) => {
@@ -1219,7 +1088,7 @@ export function ChatListScreen({
                 style={{
                   background: "transparent",
                   borderRadius: "0px",
-                  padding: "14px 2px",
+                  padding: "20px 2px",
                   display: "flex",
                   alignItems: "center",
                   cursor: "pointer",
@@ -1248,7 +1117,7 @@ export function ChatListScreen({
                       conversation.other_user.display_name ||
                       conversation.other_user.username
                     }
-                    size="lg"
+                    size={68}
                     userId={otherUserId}
                     showStatus={false}
                   />
@@ -1426,13 +1295,21 @@ export function ChatListScreen({
             );
           })
         )}
+
+        {showcaseMode && <div className="chat-preview-list-heading"><span>Friends</span><small>From the feed &amp; friend circle</small></div>}
+        {showcaseMode && PREVIEW_CHATS.map((friend) => (
+          <button type="button" className="chat-preview-row" key={friend.name} onClick={() => openSampleChat(friend)} aria-label={`Open temporary chat with ${friend.name}`}>
+            <Avatar src={friend.avatar} alt={friend.name} size={68} disableRealtime />
+            <span className="chat-preview-row-copy"><strong>{friend.name}</strong><small>{friend.messages[friend.messages.length - 1].text}</small></span>
+          </button>
+        ))}
       </div>
 
       <style>{`
         .chat-inbox-special-row {
-          min-height: 78px !important;
+          min-height: 102px !important;
           margin: 0 !important;
-          padding: 13px 2px !important;
+          padding: 18px 2px !important;
           border: 0 !important;
           border-bottom: 0 !important;
           border-radius: 0 !important;
@@ -1444,9 +1321,9 @@ export function ChatListScreen({
           display: none !important;
         }
         .chat-inbox-special-row > div[class*="h-[60px]"] {
-          width: 54px !important;
-          height: 54px !important;
-          border-radius: 18px !important;
+          width: 68px !important;
+          height: 68px !important;
+          border-radius: 21px !important;
           box-shadow: none !important;
         }
         .chat-inbox-special-row > div[class*="h-9"] {
@@ -1479,6 +1356,123 @@ export function ChatListScreen({
           cursor: pointer;
           transition: transform 160ms ease-out, background-color 160ms ease-out;
         }
+        .chat-darren-icon {
+          display: block;
+          width: 40px;
+          height: 40px;
+          overflow: hidden;
+          border-radius: 13px;
+          background: #1b1e1e;
+          transform: rotate(-3deg);
+        }
+        .chat-darren-avatar {
+          display: block;
+          width: 56px;
+          max-width: none;
+          height: 56px;
+          object-fit: cover;
+          transform: translate(-8px, -5px);
+        }
+        .chat-inbox-empty {
+          display: flex;
+          flex-direction: column;
+          flex: 1 0 auto;
+          align-items: center;
+          justify-content: center;
+          min-height: 280px;
+          padding: 24px 12px 36px;
+          text-align: center;
+        }
+        .chat-empty-art {
+          position: relative;
+          width: 94px;
+          height: 75px;
+          margin-bottom: 21px;
+        }
+        .chat-empty-bubble {
+          position: absolute;
+          display: block;
+          border-radius: 13px 13px 13px 4px;
+        }
+        .chat-empty-bubble-back {
+          top: 3px;
+          left: 10px;
+          width: 61px;
+          height: 43px;
+          background: #373b3a;
+          transform: rotate(-12deg);
+        }
+        .chat-empty-bubble-front {
+          right: 1px;
+          bottom: 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          width: 63px;
+          height: 46px;
+          border-radius: 13px 13px 4px 13px;
+          background: #f5f5f1;
+          transform: rotate(7deg);
+        }
+        .chat-empty-bubble-front i {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: #1b1e1e;
+        }
+        .chat-empty-spark {
+          position: absolute;
+          top: -9px;
+          right: -10px;
+          color: #f6cc72;
+          font-size: 22px;
+          line-height: 1;
+        }
+        .chat-empty-eyebrow {
+          margin: 0 0 5px;
+          color: #f6cc72;
+          font-size: 10px;
+          font-weight: 850;
+          letter-spacing: .14em;
+        }
+        .chat-inbox-empty h2 {
+          margin: 0;
+          color: #f7f7f4;
+          font-size: 28px;
+          font-weight: 600;
+          letter-spacing: -.035em;
+          line-height: 1.06;
+        }
+        .chat-inbox-empty h2 span { color: #f6cc72; }
+        .chat-empty-copy {
+          max-width: 285px;
+          margin: 9px 0 0;
+          color: #a9aeac;
+          font-size: 13px;
+          font-weight: 500;
+          line-height: 1.45;
+        }
+        .chat-empty-cta {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          min-height: 39px;
+          margin-top: 19px;
+          padding: 0 12px;
+          border: 1px solid rgba(255,255,255,.14);
+          border-radius: 12px;
+          background: #1b1e1e;
+          color: #f7f7f4;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: background-color 160ms ease, transform 160ms cubic-bezier(.23,1,.32,1);
+        }
+        .chat-empty-cta svg { color: #f6cc72; }
+        .chat-empty-cta:hover { background: #282b2a; }
+        .chat-empty-cta:active { transform: scale(.97); }
+        .chat-empty-cta:focus-visible { outline: 2px solid #f7f7f4; outline-offset: 2px; }
         .chat-presence-rail {
           margin-top: 10px;
           padding: 18px 0 20px;
@@ -1512,6 +1506,16 @@ export function ChatListScreen({
         }
         .chat-presence-figure:active {
           transform: scale(.96);
+        }
+        /* Give the chat rail slightly larger figures without resizing status sheets or other stickmen. */
+        .chat-presence-rail .chat-stickman-motion {
+          --stick-head: 53px;
+          --stick-body: 60px;
+          --stick-spine: 35px;
+          --stick-limb: 25px;
+          --stick-arm-y: 12px;
+          --stick-leg-x: 17px;
+          --stick-leg-y: 38px;
         }
         .chat-stickman-motion {
           --stick-head: 48px;

@@ -23,6 +23,8 @@ export type RumourVote = "believe" | "cap";
 export type RumourStatus = "open" | "confirmed" | "false";
 
 export type RumourPost = {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   id: string;
   statement: string;
   sourceLabel: string;
@@ -44,6 +46,8 @@ export type PromiseStatus = "open" | "kept" | "broken";
 export type PromiseAudience = "self" | "friend" | "crew";
 
 export type PromisePost = {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   confirmations?: import("@/components/circles/InteractionConfirmation").InteractionConfirmationState[];
   targetId?: string;
   id: string;
@@ -65,6 +69,8 @@ export type CustomVote = "choiceOne" | "choiceTwo";
 export type CustomScope = "friends" | "topics" | "community";
 
 export type CustomPost = {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   id: string;
   statement: string;
   choiceOneText: string;
@@ -73,22 +79,29 @@ export type CustomPost = {
   createdAt: string;
   creator: DramaParticipant;
   scope: CustomScope;
+  closesAt?: string;
+  closedAt?: string;
   votes: Record<string, CustomVote>;
   voters: Record<string, DramaParticipant>;
+  comments?: DramaComment[];
   darrenNote?: string;
   interactionSummary?: DramaInteractionSummary;
 };
 
 type CreateCustomInput = {
+  photoUrl?: string;
   statement: string;
   choiceOneText: string;
   choiceTwoText: string;
   toneLabel: string;
   creator: DramaParticipant;
   scope: CustomScope;
+  votingDurationSeconds?: number;
+  openUntilClosed?: boolean;
 };
 
 type CreateRumourInput = {
+  photoUrl?: string;
   statement: string;
   sourceLabel: string;
   heatLabel: string;
@@ -98,6 +111,7 @@ type CreateRumourInput = {
 };
 
 type CreatePromiseInput = {
+  photoUrl?: string;
   targetId?: string;
   promise: string;
   audience: PromiseAudience;
@@ -117,9 +131,9 @@ interface DramaStore {
     customs: CustomPost[],
   ) => void;
   mergeFromServer: (rumours: RumourPost[], promises: PromisePost[], customs: CustomPost[]) => void;
-  createRumour: (input: CreateRumourInput) => RumourPost;
+  createRumour: (input: CreateRumourInput) => Promise<RumourPost>;
   createPromise: (input: CreatePromiseInput) => Promise<PromisePost>;
-  createCustom: (input: CreateCustomInput) => CustomPost;
+  createCustom: (input: CreateCustomInput) => Promise<CustomPost>;
   voteRumour: (
     rumourId: string,
     voter: DramaParticipant,
@@ -242,6 +256,7 @@ export const useDramaStore = create<DramaStore>()((set) => ({
       .toString(36)
       .slice(2, 8)}`;
     const rumour: RumourPost = {
+      photoUrl: input.photoUrl,
       id: tempId,
       statement: input.statement.trim(),
       sourceLabel: input.sourceLabel.trim() || "heard around",
@@ -257,10 +272,11 @@ export const useDramaStore = create<DramaStore>()((set) => ({
 
     set((state) => ({ rumours: [rumour, ...state.rumours] }));
 
-    apiFetch<{ ok?: boolean; post?: RumourPost }>("/api/drama", {
+    return apiFetch<{ ok?: boolean; post?: RumourPost }>("/api/drama", {
       method: "POST",
       body: JSON.stringify({
         kind: "rumour",
+        photoUrl: rumour.photoUrl,
         statement: rumour.statement,
         sourceLabel: rumour.sourceLabel,
         heatLabel: rumour.heatLabel,
@@ -279,16 +295,18 @@ export const useDramaStore = create<DramaStore>()((set) => ({
       }),
     })
       .then((response) => {
-        if (!response.post) return;
+        if (!response.post) throw new Error("Creation returned no saved card");
         set((state) => ({
           rumours: state.rumours.map((r) =>
             r.id === tempId ? { ...response.post!, poster: r.poster } : r,
           ),
         }));
+        return response.post;
       })
-      .catch(warnSync("createRumour"));
-
-    return rumour;
+      .catch(error => {
+        set(state => ({ rumours: state.rumours.filter(post => post.id !== tempId) }));
+        throw error;
+      });
   },
 
   createPromise: (input) => {
@@ -296,6 +314,7 @@ export const useDramaStore = create<DramaStore>()((set) => ({
       .toString(36)
       .slice(2, 8)}`;
     const promise: PromisePost = {
+      photoUrl: input.photoUrl,
       id: tempId,
       promise: input.promise.trim(),
       audience: input.audience,
@@ -315,6 +334,7 @@ export const useDramaStore = create<DramaStore>()((set) => ({
       method: "POST",
       body: JSON.stringify({
         kind: "promise",
+        photoUrl: promise.photoUrl,
         promise: promise.promise,
         audience: promise.audience,
         dueAt: promise.dueAt,
@@ -343,6 +363,7 @@ export const useDramaStore = create<DramaStore>()((set) => ({
       .toString(36)
       .slice(2, 8)}`;
     const custom: CustomPost = {
+      photoUrl: input.photoUrl,
       id: tempId,
       statement: input.statement.trim(),
       choiceOneText: input.choiceOneText.trim(),
@@ -357,28 +378,33 @@ export const useDramaStore = create<DramaStore>()((set) => ({
 
     set((state) => ({ customs: [custom, ...(state.customs || [])] }));
 
-    apiFetch<{ ok?: boolean; post?: CustomPost }>("/api/drama", {
+    return apiFetch<{ ok?: boolean; post?: CustomPost }>("/api/drama", {
       method: "POST",
       body: JSON.stringify({
         kind: "custom",
+        photoUrl: custom.photoUrl,
         statement: custom.statement,
         choiceOneText: custom.choiceOneText,
         choiceTwoText: custom.choiceTwoText,
         toneLabel: custom.toneLabel,
         scope: custom.scope,
+        votingDurationSeconds: input.votingDurationSeconds,
+        openUntilClosed: input.openUntilClosed === true,
       }),
     })
       .then((response) => {
-        if (!response.post) return;
+        if (!response.post) throw new Error("Creation returned no saved card");
         set((state) => ({
           customs: (state.customs || []).map((c) =>
             c.id === tempId ? { ...response.post!, creator: c.creator } : c,
           ),
         }));
+        return response.post;
       })
-      .catch(warnSync("create"));
-
-    return custom;
+      .catch(error => {
+        set(state => ({ customs: state.customs.filter(post => post.id !== tempId) }));
+        throw error;
+      });
   },
 
   voteRumour: (rumourId, voter, vote) => {

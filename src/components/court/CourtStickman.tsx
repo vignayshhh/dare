@@ -19,9 +19,15 @@ export const COURT_PALETTE = [
 
 export type CourtStickmanProps = {
   name: string;
+  /** Hide the built-in name when a scene supplies its own caption. */
+  showName?: boolean;
+  /** Use the minimal eyes-and-smile artwork when no profile image exists. */
+  simpleFaceFallback?: boolean;
   /** role caption under the name (e.g. "accuser", "witness") */
   role?: string;
   avatarUrl?: string;
+  /** Render a known local photo immediately in the head ring. */
+  portraitUrl?: string;
   userId?: string;
   username?: string;
   /** explicit accent color; falls back to palette via colorSeed */
@@ -40,8 +46,11 @@ export type CourtStickmanProps = {
 
 export function CourtStickman({
   name,
+  showName = true,
+  simpleFaceFallback = false,
   role,
   avatarUrl,
+  portraitUrl,
   userId,
   username,
   color,
@@ -77,15 +86,16 @@ export function CourtStickman({
               : undefined,
           }}
         >
-          <Avatar
+          {portraitUrl ? <img src={portraitUrl} alt={`${name}'s profile photo`} width={Math.round(size * .94)} height={Math.round(size * .94)} className="rounded-full object-cover" /> : <Avatar
             src={avatarUrl}
             alt={name}
             fallbackText={name.charAt(0)}
+            fallbackArtwork={simpleFaceFallback ? "simple-face" : "profile"}
             size={size}
             userId={userId}
             username={username}
             disableRealtime
-          />
+          />}
         </div>
 
         {/* body: spine + 2 arms + 2 legs (PartyStickman geometry) */}
@@ -106,9 +116,9 @@ export function CourtStickman({
         </div>
       </div>
 
-      <div className="mt-[-3px] max-w-[72px] truncate rounded-full border border-white/8 bg-black/45 px-2 py-0.5 text-[9px] font-black text-white shadow-[0_8px_18px_rgba(0,0,0,0.26)]">
+      {showName && <div className="mt-[-3px] max-w-[72px] truncate rounded-full border border-white/8 bg-black/45 px-2 py-0.5 text-[9px] font-black text-white shadow-[0_8px_18px_rgba(0,0,0,0.26)]">
         {name}
-      </div>
+      </div>}
       {role && (
         <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-wider text-white/45">
           {role}

@@ -1,33 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
-import { CourtStickman } from "../court/CourtStickman";
-
-function DareAuthCast({ mode }: { mode: "signin" | "signup" }) {
-  const joining = mode === "signup";
-
-  return (
-    <div className={`auth-cast auth-cast--${mode}`} aria-hidden="true">
-      <div className="auth-cast-orbit auth-cast-orbit--left" />
-      <div className="auth-cast-orbit auth-cast-orbit--right" />
-      <CourtStickman
-        name={joining ? "you" : "dare"}
-        role={joining ? "main character" : "your crew"}
-        color={joining ? "#fb7185" : "#67e8f9"}
-        mood={joining ? "✦" : "!"}
-        size={50}
-        active
-      />
-      <div className="auth-cast-friend auth-cast-friend--left">
-        <CourtStickman name="mika" color="#facc15" size={27} />
-      </div>
-      <div className="auth-cast-friend auth-cast-friend--right">
-        <CourtStickman name="rio" color="#5eead4" size={27} />
-      </div>
-    </div>
-  );
-}
+import Image from "next/image";
+import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { CircleCrewFigure } from "../circles/CircleCrewFigure";
+import "./AuthScreen.css";
 
 type AuthAction =
   | {
@@ -46,11 +23,13 @@ type AuthAction =
 export function AuthScreen({
   onLogin,
   onContinueAsGuest,
+  onStartInvestorWalkthrough,
 }: {
   onLogin: (action: AuthAction) => Promise<{
     requiresEmailConfirmation?: boolean;
   } | void>;
   onContinueAsGuest?: () => void;
+  onStartInvestorWalkthrough?: () => void;
 }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -62,6 +41,7 @@ export function AuthScreen({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [investorWalkthroughSelected, setInvestorWalkthroughSelected] = useState(false);
 
   const validateForm = () => {
     const errors: Record<string, string> = {};
@@ -174,37 +154,36 @@ export function AuthScreen({
   };
 
   return (
-    <div className={`auth-screen auth-screen--${mode} app-viewport safe-area-top safe-area-bottom relative flex min-h-0 flex-col overflow-hidden bg-[#090909] px-4 py-5 text-white`}>
-      <div className="auth-atmosphere pointer-events-none absolute inset-0" />
-      <div className="auth-grid pointer-events-none absolute inset-0" />
-
-      <div className="auth-shell relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center">
-        <header className="auth-hero text-center">
-          <div className="auth-hero-mark"><DareAuthCast mode={mode} /></div>
-          <p className="auth-kicker">
-            {mode === "signin" ? "Your crew is waiting" : "Start your Dare era"}
-          </p>
-          <h1 className="auth-title">
-            {mode === "signin" ? "Back in the" : "Get in the"} <span>room.</span>
-          </h1>
-          <p className="auth-subtitle">
-            {mode === "signin"
-              ? "Pick up conversations, dares, and stories exactly where you left them."
-              : "Build your profile first. Your people and every bold opinion come next."
-            }
-          </p>
-          <div className="auth-ritual" aria-label="How Dare works">
-            <span><i>01</i> pick a side</span>
-            <span><i>02</i> make a move</span>
-            <span><i>03</i> own the story</span>
-          </div>
+    <div className={`auth-screen auth-screen--${mode} app-viewport safe-area-top safe-area-bottom`}>
+      <div className="auth-shell">
+        <header className="auth-brand" aria-label="Dare">
+          <span className="auth-brand-word">dare<span aria-hidden="true">.</span></span>
+          <span className="auth-brand-note">made for your people</span>
         </header>
 
-        <div className="auth-panel mt-6">
-          <div className="auth-panel-heading">
-            <span>{mode === "signin" ? "01 / return" : "01 / claim your spot"}</span>
-            <b>{mode === "signin" ? "Welcome home" : "Make it yours"}</b>
+        <section className="auth-hero" aria-label="Welcome to Dare">
+          <Image
+            className="auth-hero-photo"
+            src={mode === "signin" ? "/images/friend-circle-previews/circle-cover.webp" : "/images/friend-circle-previews/memory-rooftop-v2.webp"}
+            alt="Close friends laughing together on a rooftop at night"
+            fill
+            priority
+            sizes="(max-width: 480px) 100vw, 460px"
+          />
+          <div className="auth-hero-shade" />
+          <div className="auth-hero-crew" aria-hidden="true">
+            <div className="circle-crew-person"><CircleCrewFigure name="Mira" avatar="/images/friend-circle-previews/mira.webp" index={0} /></div>
+            <div className="circle-crew-person"><CircleCrewFigure name="Rohan" avatar="/images/friend-circle-previews/rohan.webp" index={1} /></div>
+            <div className="circle-crew-person"><CircleCrewFigure name="Tara" avatar="/images/friend-circle-previews/tara.webp" index={2} /></div>
           </div>
+          <div className="auth-hero-copy">
+            <p className="auth-kicker">{mode === "signin" ? "THE CIRCLE IS STILL HERE" : "THE STORY STARTS WITH YOU"}</p>
+            <h1 className="auth-title">{mode === "signin" ? <>Back with <em>your people.</em></> : <>Find <em>your people.</em></>}</h1>
+            <p className="auth-subtitle">{mode === "signin" ? "The jokes, dares and nights worth remembering." : "A place for the friends who just get it."}</p>
+          </div>
+        </section>
+
+        <main className="auth-panel">
           <div className="auth-mode-switch">
             <button
               type="button"
@@ -250,7 +229,7 @@ export function AuthScreen({
             {mode === "signup" && (
               <>
                 <label className="auth-field">
-                  <span>your @</span>
+                  <span>Username</span>
                 <div className="auth-input-wrap">
                   <User size={18} className="auth-input-icon" />
                   <input
@@ -281,7 +260,7 @@ export function AuthScreen({
                 )}
 
                 <label className="auth-field">
-                  <span>display name</span>
+                  <span>Display name</span>
                 <div className="auth-input-wrap">
                   <User size={18} className="auth-input-icon" />
                   <input
@@ -309,7 +288,7 @@ export function AuthScreen({
             )}
 
             <label className="auth-field">
-              <span>email</span>
+              <span>Email</span>
             <div className="auth-input-wrap">
               <Mail size={18} className="auth-input-icon" />
               <input
@@ -334,7 +313,7 @@ export function AuthScreen({
             )}
 
             <label className="auth-field">
-              <span>{mode === "signup" ? "make a password" : "password"}</span>
+              <span>Password</span>
             <div className="auth-input-wrap">
               <Lock size={18} className="auth-input-icon" />
               <input
@@ -381,11 +360,28 @@ export function AuthScreen({
                   {mode === "signin" ? "Signing in" : "Creating account"}
                 </>
               ) : mode === "signin" ? (
-                "Enter Dare"
+                <>Enter Dare <ArrowRight size={19} aria-hidden="true" /></>
               ) : (
-                "Create my profile"
+                <>Create my profile <ArrowRight size={19} aria-hidden="true" /></>
               )}
             </button>
+
+            {mode === "signin" && onStartInvestorWalkthrough ? (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setInvestorWalkthroughSelected(true);
+                  onStartInvestorWalkthrough();
+                }}
+                className="auth-investor-button"
+                aria-pressed={investorWalkthroughSelected}
+              >
+                {investorWalkthroughSelected
+                  ? "Opening investor walkthrough"
+                  : "Open the guided investor walkthrough"}
+              </button>
+            ) : null}
 
             {onContinueAsGuest ? (
               <button
@@ -398,11 +394,7 @@ export function AuthScreen({
               </button>
             ) : null}
           </form>
-        </div>
-
-        <p className="auth-footer-copy">
-          Private sign-in. Your profile starts with you.
-        </p>
+        </main>
       </div>
     </div>
   );

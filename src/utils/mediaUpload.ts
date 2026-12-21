@@ -6,6 +6,8 @@ import { createUuid } from "@/utils/uuid";
 export type MediaUploadContext =
   | "avatar"
   | "feed"
+  | "card"
+  | "event"
   | "verdict"
   | "story"
   | "dare-proof"
@@ -66,6 +68,20 @@ const CONTEXT_CONSTRAINTS: Record<MediaUploadContext, MediaConstraints> = {
     },
   },
   feed: {
+    maxInputBytes: 100 * MB,
+    allowedKinds: ["image", "video", "audio"],
+    image: {
+      maxDimension: 2160,
+      quality: 0.86,
+      preferredType: "image/webp",
+    },
+  },
+  card: {
+    maxInputBytes: 12 * MB,
+    allowedKinds: ["image"],
+    image: { maxDimension: 1600, quality: 0.82, preferredType: "image/webp" },
+  },
+  event: {
     maxInputBytes: 100 * MB,
     allowedKinds: ["image", "video", "audio"],
     image: {
@@ -298,6 +314,10 @@ const makeStoragePath = (
       ? "avatars"
       : context === "feed"
         ? "feed-media"
+      : context === "card"
+        ? "card-media"
+      : context === "event"
+        ? "event-media"
         : context === "verdict"
           ? "verdict-media"
           : context === "story"

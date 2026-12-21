@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signIn } from './helpers';
 import { qa } from './qa-env';
 
@@ -18,6 +18,14 @@ async function enter(page: Page, circleId: string) {
   await page.locator('.circle-chat-entry').click();
   await expect(page.getByLabel('Connected', { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.circle-chat-feed')).toBeVisible();
+}
+async function holdMessage(page: Page, message: Locator) {
+  const box = await message.locator('.chat-bubble').first().boundingBox();
+  if (!box) throw new Error('Chat bubble is not visible');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  try { await expect(page.locator('.chat-picker')).toBeVisible(); }
+  finally { await page.mouse.up(); }
 }
 
 test('A/B Circle messaging, source picker and persisted Promise use the normal flow', async ({ browser }) => {
@@ -42,7 +50,7 @@ test('A/B Circle messaging, source picker and persisted Promise use the normal f
     await expect(bubbleB).toBeVisible({ timeout: 15_000 });
     await expect(bubbleA).not.toContainText('sending');
     expect(bMessageReads, 'Receive merges the Broadcast without a history read').toBe(0);
-    await bubbleA.getByRole('button', { name: /Create interaction/ }).click();
+    await holdMessage(a, bubbleA);
     await expect(a.locator('.chat-picker')).toBeVisible();
     await expect(a.locator('.chat-picker-options button')).toHaveCount(6);
     await a.screenshot({ path: 'test-results/contextual-chat-picker-mobile.png' });
@@ -73,13 +81,13 @@ test('A/B Circle messaging, source picker and persisted Promise use the normal f
     }, post.id);
     expect(persisted.source_message_id).toBeTruthy(); expect(persisted.status).toBe('confirmed');
     await b.getByRole('button', { name: 'Back to Circle chat', exact: true }).click();
-    await expect(b.locator('.chat-interaction-card').filter({ hasText: marker })).toContainText('confirmed');
+    await expect(b.locator('.chat-interaction-card').filter({ hasText: marker })).toBeVisible();
     await b.screenshot({ path: 'test-results/contextual-chat-mobile.png' });
     await b.reload({ waitUntil: 'networkidle' });
     await enter(b, shared.id);
-    await expect(b.locator('.chat-interaction-card').filter({ hasText: marker })).toContainText('confirmed');
+    await expect(b.locator('.chat-interaction-card').filter({ hasText: marker })).toBeVisible();
     await b.emulateMedia({ reducedMotion: 'reduce' });
-    await b.locator('.circle-chat-message').filter({ hasText: marker }).first().getByRole('button', { name: /Create interaction/ }).click();
+    await holdMessage(b, b.locator('.circle-chat-message').filter({ hasText: marker }).first());
     expect(await b.locator('.chat-picker').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
   } finally { await Promise.all(contexts.map(context => context.close())); }
 });

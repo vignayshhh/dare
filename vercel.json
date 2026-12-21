@@ -62,6 +62,8 @@
   ],
   "crons": [
     { "path": "/api/jobs/maintenance/cache", "schedule": "17 3 * * *" },
-    { "path": "/api/jobs/maintenance/media", "schedule": "47 3 * * *" }
+    { "path": "/api/jobs/maintenance/media", "schedule": "47 3 * * *" },
+    { "path": "/api/jobs/play-lifecycle", "schedule": "17 4 * * *" },
+    { "path": "/api/jobs/events/confirmations", "schedule": "47 4 * * *" }
   ]
 }

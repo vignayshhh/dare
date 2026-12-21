@@ -1,0 +1,64 @@
+.promise-create-screen {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: #070808;
+  color: #f7f7f5;
+  font-family: var(--font-ui), sans-serif;
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+.promise-create-shell { max-width: 480px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+.promise-create-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + var(--safe-area-top, 0px)) 20px 0; font-size: 14px; font-weight: 600; color: #bcbfbe; }
+.promise-back { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #292b2b; border-radius: 50%; background: #121414; color: #f7f7f5; }
+.promise-nav-spacer { width: 44px; }
+.promise-create-content { padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 24px; }
+.promise-create-heading p { margin: 0 0 10px; color: #d4a7bd; font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.promise-create-heading h1 { margin: 0; font-size: 32px; line-height: 1.12; letter-spacing: -.04em; font-weight: 750; }
+.promise-create-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.promise-field-label { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: #e7e9e8; }
+.promise-text-surface { background: #121414; border: 1px solid #2a2c2c; border-radius: 20px; padding: 17px; }
+.promise-text-surface textarea { display: block; min-height: 120px; width: 100%; resize: vertical; border: 0; border-radius: 0; padding: 0; background: transparent; color: #f7f7f5; font: inherit; font-size: 18px; font-weight: 500; line-height: 1.5; }
+.promise-text-surface textarea::placeholder, .promise-create-input::placeholder { color: #777e7b; }
+.promise-character-count { display: block; margin-top: 12px; text-align: right; font-size: 11px; color: #838a87; font-variant-numeric: tabular-nums; }
+.promise-audiences { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.promise-audience { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 5px; border: 1px solid #2a2c2c; border-radius: 15px; background: #121414; color: #a1a7a4; font-size: 12px; line-height: 16px; font-weight: 600; }
+.promise-audience[aria-pressed="true"] { background: #f5f5f2; border-color: #f5f5f2; color: #101212; }
+.promise-create-input { width: 100%; min-width: 0; min-height: 52px; padding: 13px 14px; border: 1px solid #2a2c2c; border-radius: 14px; background: #121414; color: #f7f7f5; font: inherit; font-size: 16px; }
+.promise-date-surface { min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #2a2c2c; border-radius: 16px; background: #121414; }
+.promise-date-surface > svg { flex-shrink: 0; color: #a9b9c0; }
+.promise-date-surface input { display: block; min-width: 0; width: 100%; min-height: 32px; border: 0; border-radius: 0; padding: 0; background: transparent; color: #f7f7f5; font: inherit; font-size: 16px; }
+.promise-create-footer { margin-top: auto; padding: 12px 20px calc(24px + var(--safe-area-bottom, 0px)); }
+.promise-submit { min-height: 54px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 20px; border: 0; border-radius: 999px; background: #f5f5f2; color: #101212; font-size: 16px; line-height: 22px; font-weight: 700; }
+.promise-submit:disabled { opacity: .42; cursor: default; }
+.promise-submit[aria-busy="true"] { opacity: .75; }
+.promise-submit-error { margin: 0; color: #eab2bb; font-size: 14px; line-height: 1.5; }
+.promise-create-screen button { touch-action: manipulation; transition: transform 160ms ease-out, background-color 160ms ease-out, color 160ms ease-out, opacity 160ms ease-out; }
+.promise-create-screen button:not(:disabled):active { transform: scale(.98); }
+.promise-create-screen button:focus-visible, .promise-create-screen select:focus-visible, .promise-create-screen input.promise-create-input:focus-visible { outline: 2px solid #c7cdca; outline-offset: 3px; }
+.promise-text-surface:focus-within, .promise-date-surface:focus-within { border-color: #78817c; }
+.promise-create-screen textarea:focus, .promise-date-surface input:focus { outline: none; box-shadow: none; }
+.promise-submit-spinner { animation: promise-spin 1s linear infinite; }
+@keyframes promise-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .promise-create-screen button { transition: none; } .promise-create-screen button:not(:disabled):active { transform: none; } .promise-submit-spinner { animation: none; } }
+/* Keep this creation canvas independent of legacy interaction and theme overrides. */
+html .interaction-flow-screen .promise-create-screen { background: #070808 !important; color: #f7f7f5; }
+html .promise-create-screen header.promise-create-nav { background: transparent !important; box-shadow: none !important; backdrop-filter: none; }
+html .promise-create-screen section.promise-create-section { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html .promise-create-screen :is(input, textarea, select) { color: #f7f7f5 !important; color-scheme: dark !important; box-shadow: none !important; border-color: #2a2c2c !important; }
+html .promise-create-screen .promise-text-surface textarea,
+html .promise-create-screen .promise-date-surface input { background: transparent !important; }
+html .promise-create-screen .promise-create-input { background: #121414 !important; }
+html .promise-create-screen :is(input, textarea, select):focus { box-shadow: none !important; border-color: #78817c !important; }
+html .promise-create-screen :is(input, textarea)::placeholder { color: #777e7b !important; }
+html .promise-create-screen button:focus-visible { outline: 2px solid #c7cdca; outline-offset: 3px; }
+html .promise-create-screen button { filter: none; }
+/* Reference refinement: quiet back control, editorial title and one joined audience rail. */
+.promise-back { background: transparent; border: 0; margin-left: -10px; }
+.promise-create-heading p { color: #959b98; letter-spacing: .23em; }
+.promise-create-heading h1 { font-size: clamp(34px, 9vw, 40px)!important; line-height: 1.08; font-weight: 750; }
+.promise-create-content { gap: 28px; }
+.promise-audiences { gap: 0; border: 1px solid #2a2c2c; border-radius: 16px; background: #121414; padding: 2px; }
+.promise-audience { min-height: 48px; flex-direction: row; gap: 6px; border-color: transparent; background: transparent; border-radius: 13px; }
+.promise-audience[aria-pressed="true"] { color: #f5f5f2; border-color: #e3e4df; background: #242625; box-shadow: inset 0 0 0 1px #e3e4df; }
+.promise-create-footer { padding-top: 20px; }

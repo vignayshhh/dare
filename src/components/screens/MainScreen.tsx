@@ -2,11 +2,13 @@
 
 "use client";
 import { InteractionReceipt } from "../circles/InteractionReceipt";
+import { FeedPreviewSocialSheet } from "../ui/FeedPreviewSocialSheet";
 
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { formatTimeAgo } from "../../utils/timeFormat";
 import {
   ArrowLeft,
+  Check,
   Clock,
   Heart,
   MessageCircle,
@@ -20,12 +22,26 @@ import {
 import { useAuthStore } from "../../stores/useAuthStore-v2";
 import { useContentStore } from "../../stores/useContentStore";
 import { Avatar } from "../ui/Avatar";
+import { TextCardHeading, TextCardDeclaration } from "../ui/TextCardHeading";
+import { TextDeclarationDialog } from "../ui/TextDeclarationDialog";
+import { isClipped } from "../ui/PreviewTextCardDeclaration";
+import "../ui/truth-conversation.css";
+import { TextCardPhoto } from "../ui/TextCardPhoto";
+import { TextCardOptions } from "../ui/TextCardOptions";
+import { getCinematicTextPreviewKind } from "@/lib/textCardPreview";
+import { useWeekHighlightsStore } from "@/stores/useWeekHighlightsStore";
+import { useCirclesStore } from "@/stores/useCirclesStore";
+import { TextCardVoteControls } from "../ui/TextCardVoteControls";
+import { PlayReelEnd } from "../ui/PlayReelEnd";
+import { PreviewTextCardFlip } from "./PreviewTextCardFlip";
+import { CourtStickman } from "../court/CourtStickman";
 import { CommentSection, type CommentItem } from "../ui/CommentSection";
 import {
   friendsService,
   type Friend,
 } from "../../middleware/services/friends.service";
 import { dareService } from "@/middleware/services/service-factory";
+import { apiFetch } from "@/lib/apiClient";
 import { useDareInteractionStore } from "../../stores/useDareInteractionStore";
 import { useTruthInteractionStore } from "../../stores/useTruthInteractionStore";
 import { useBodyScrollLock } from "../../hooks/useBodyScrollLock";
@@ -38,6 +54,7 @@ import { ChallengeHubScreen } from "./ChallengeHubScreen";
 import {
   PredictionFeedScreen,
   type PredictionFeedExternalItem,
+  type TextCardLifecycleSection,
 } from "./PredictionFeedScreen";
 import {
   COMMUNITY_CHALLENGES,
@@ -49,8 +66,12 @@ import {
 } from "../../middleware/services/community-challenge.service";
 
 import "@/styles/design-system.css";
+import { DARE_PREVIEW_POSTS } from "./darePreviewData";
+import { useShowcaseMode } from "@/hooks/useShowcaseMode";
 
 interface TruthPost {
+  photoUrl?: string;
+  sourceRef?: import("@/lib/cardSource").CardSourceRef;
   id: string;
   challengerId?: string;
   receiverId?: string;
@@ -61,6 +82,8 @@ interface TruthPost {
   createdAt: string;
   expiresAt?: string;
   answer?: string;
+  votingClosesAt?: string;
+  votingClosedAt?: string;
   poll?: {
     question: string;
     options: string[];
@@ -71,12 +94,14 @@ interface TruthPost {
 
 interface DarePost {
   id: string;
+  preview?: boolean;
   challengerId?: string;
   receiverId?: string;
   challenger: { nickname: string; avatar: string; verified?: boolean };
   receiver: { nickname: string; avatar: string; verified?: boolean };
   description: string;
-  proof?: { type: "image" | "video"; url: string; thumbnail?: string };
+  previewSourceMessage?: string;
+  proof?: { type: "image" | "video" | "audio"; url: string; thumbnail?: string; alt?: string };
   state:
     | "SENT"
     | "ACCEPTED"
@@ -96,8 +121,7 @@ interface DarePost {
   };
 }
 
-const FEED_SCREEN_SURFACE_BACKGROUND =
-  "radial-gradient(circle at 50% -12%, rgba(251,113,133,0.16), transparent 34%), radial-gradient(circle at 12% 18%, rgba(56,189,248,0.10), transparent 28%), radial-gradient(circle at 88% 8%, rgba(192,132,252,0.10), transparent 26%), linear-gradient(180deg, #12070d 0%, #0a0a12 48%, #030303 100%)";
+const FEED_SCREEN_SURFACE_BACKGROUND = "#090b0c";
 
 const DARE_CARD_ACCENT_THEMES = [
   { color: "#fb7185", rgb: "251,113,133", bg: "#12070d" },
@@ -105,6 +129,17 @@ const DARE_CARD_ACCENT_THEMES = [
   { color: "#c084fc", rgb: "192,132,252", bg: "#10091a" },
   { color: "#facc15", rgb: "250,204,21", bg: "#151008" },
 ] as const;
+
+// Match the accent colors used by the Play text declarations across the Dare reel.
+const PLAY_TEXT_CARD_ACCENTS = ["#fb7185", "#c4b5fd", "#7dd3fc", "#facc15", "#4ade80"] as const;
+
+function splitDareCoverHeadline(text: string): [string, string] {
+  const words = text.trim().split(/\s+/);
+  if (!text.trim()) return [text, ""];
+  const accentWords = words.length >= 7 ? 3 : words.length >= 4 ? 2 : 1;
+  const match = text.match(new RegExp(`^([\\s\\S]*?)(\\S+(?:\\s+\\S+){${accentWords - 1}}\\s*)$`));
+  return match ? [match[1], match[2]] : [text, ""];
+}
 
 function getDareCardAccentTheme(cardId: string) {
   let hash = 0;
@@ -321,6 +356,7 @@ function TruthVoteModal({
     unsubscribeFromComments,
     addComment,
     likeComment,
+    getUserVote,
   } = useTruthInteractionStore();
   const [activeTab, setActiveTab] = useState<"truth" | "lie" | "comments">(
     initialTab,
@@ -334,7 +370,7 @@ function TruthVoteModal({
       setClosing(false);
       requestAnimationFrame(() => setVisible(true));
       setActiveTab(initialTab);
-      if (user?.id) {
+      if (user?.id && !post.id.startsWith("local-truth-")) {
         subscribeToVotes(post.id, user.id);
         subscribeToComments(post.id);
       }
@@ -397,7 +433,24 @@ function TruthVoteModal({
   };
 
   if (!isOpen && !closing) return null;
-  const data = voteData[post.id];
+  const previewVote = post.id.startsWith("local-truth-") ? getUserVote(post.id) : null;
+  const previewVoter = previewVote && user ? {
+    id: `${post.id}_${user.id}`,
+    otruthId: post.id,
+    ouserId: user.id,
+    vote: previewVote.toUpperCase() as "TRUTH" | "LIE",
+    displayName: user.displayName || user.username || "You",
+    username: user.username || "",
+    avatarUrl: user.avatar || "",
+    createdAt: new Date().toISOString(),
+  } : null;
+  const data = previewVoter ? {
+    truthVoters: previewVoter.vote === "TRUTH" ? [previewVoter] : [],
+    lieVoters: previewVoter.vote === "LIE" ? [previewVoter] : [],
+    truthCount: previewVoter.vote === "TRUTH" ? 1 : 0,
+    lieCount: previewVoter.vote === "LIE" ? 1 : 0,
+    total: 1,
+  } : voteData[post.id];
   const isLoadingVote = loadingVotes[post.id];
   const isLoadingComments = loadingComments[post.id];
   const truthCount = data?.truthCount ?? 0;
@@ -447,7 +500,8 @@ function TruthVoteModal({
         style={{
           width: "100%",
           maxWidth: "520px",
-          background: "#111",
+          background: "#121315",
+          borderTop: "1px solid rgba(255,255,255,0.12)",
           borderRadius: "28px 28px 0 0",
           overflow: "hidden",
           height: "85vh",
@@ -534,7 +588,8 @@ function TruthVoteModal({
           </div>
           <div
             style={{
-              background: "rgba(255,255,255,0.06)",
+              background: "rgba(255,255,255,0.045)",
+              border: "1px solid rgba(255,255,255,0.08)",
               borderRadius: "14px",
               padding: "12px 16px",
               marginBottom: "16px",
@@ -543,8 +598,9 @@ function TruthVoteModal({
             <p
               style={{
                 color: "#fff",
-                fontSize: "15px",
-                fontWeight: 600,
+                fontSize: "17px",
+                fontWeight: 700,
+                lineHeight: 1.3,
                 margin: 0,
               }}
             >
@@ -586,7 +642,7 @@ function TruthVoteModal({
                 style={{
                   height: "100%",
                   width: `${truthPct}%`,
-                  background: "linear-gradient(90deg, #4ade80, #22c55e)",
+                  background: "#4ade80",
                   borderRadius: "99px",
                   transition: "width 0.6s ease",
                 }}
@@ -607,15 +663,18 @@ function TruthVoteModal({
             {(["truth", "lie", "comments"] as const).map((tab) => (
               <button
                 key={tab}
+                type="button"
                 onClick={() => setActiveTab(tab)}
+                aria-pressed={activeTab === tab}
                 style={{
                   flex: 1,
-                  padding: "10px 0",
+                  minHeight: "48px",
+                  padding: "10px 8px",
                   borderRadius: "12px",
                   border: "none",
                   cursor: "pointer",
                   fontWeight: 700,
-                  fontSize: "13px",
+                  fontSize: "14px",
                   transition: "all 0.2s",
                   background:
                     activeTab === tab
@@ -628,7 +687,7 @@ function TruthVoteModal({
                       ? tab === "truth"
                         ? "#000"
                         : "#fff"
-                      : "rgba(255,255,255,0.45)",
+                      : "rgba(255,255,255,0.7)",
                 }}
               >
                 {tab === "truth"
@@ -747,6 +806,8 @@ function TruthVoteModal({
                       display: "flex",
                       alignItems: "center",
                       gap: "12px",
+                      minHeight: "56px",
+                      padding: "4px 0",
                     }}
                   >
                     <div style={{ flexShrink: 0 }}>
@@ -762,7 +823,7 @@ function TruthVoteModal({
                         style={{
                           color: "#fff",
                           fontWeight: 600,
-                          fontSize: "15px",
+                          fontSize: "16px",
                           margin: 0,
                         }}
                       >
@@ -2365,13 +2426,11 @@ function ReelShareModal({
 }
 
 // ─── DareCard ─────────────────────────────────────────────────────────────────
-// Key changes:
-//   1. Reads sessionVotes on mount — if already voted, skip progress bar and show voted state immediately
-//   2. On vote confirm, writes to sessionVotes
-//   3. Progress bar only renders when card hasn't been voted on yet
 interface DareCardProps {
   dare: DarePost;
+  coverAccent?: string;
   reelMode?: boolean;
+  compact?: boolean;
   isActive?: boolean;
   hasPlayedEntryAnimation?: boolean;
   playEntryAnimation?: boolean;
@@ -2389,14 +2448,14 @@ interface DareCardProps {
 
 export function DareCard({
   dare,
+  coverAccent,
   reelMode,
+  compact = false,
   isActive,
   hasPlayedEntryAnimation = false,
   playEntryAnimation = true,
-  onVoteClick,
   onOpenComments,
   onOpenShare,
-  onVote,
   onNavigateToProfile,
   picModeEnabled = true,
   picModeAnimationKey = 0,
@@ -2404,57 +2463,76 @@ export function DareCard({
   onOpenProofView,
   showProofTitleContext = false,
 }: DareCardProps) {
+  const isPreview = Boolean(dare.preview);
+  const [coverHeadlineLead, coverHeadlineAccent] = splitDareCoverHeadline(dare.description);
+  const [previewLiked, setPreviewLiked] = useState(false);
+  const [previewCommentsOpen, setPreviewCommentsOpen] = useState(false);
   const { user } = useAuthStore();
   const {
     viewCounts,
     commentCounts,
     mediaLikeCounts,
     mediaLikedByUser,
-    voteData,
     recordView,
     subscribeToViewCount,
     subscribeToCommentCount,
     subscribeToMediaLikeCount,
     subscribeToUserMediaLike,
-    subscribeToVotes,
     unsubscribeFromViewCount,
     unsubscribeFromCommentCount,
     unsubscribeFromMediaLikeCount,
     unsubscribeFromUserMediaLike,
-    unsubscribeFromVotes,
     likeMedia,
-    recordVote: recordVoteAction,
-    getUserVote,
-    setUserVote,
   } = useDareInteractionStore();
 
-  // Initialise from persistent storage — if previously voted, jump straight to voted state
-  const priorVote = getUserVote(dare.id);
-  const [vote, setVote] = useState<"real" | "fake" | null>(priorVote);
-  const [phase, setPhase] = useState<"idle" | "confirming" | "voted">(
-    priorVote ? "voted" : "idle",
-  );
   const [likeTrigger, setLikeTrigger] = useState(0);
-
-  // Progress bar / buttons visibility
-  // If already voted: buttons are immediately visible, no progress bar
-  const [buttonsVisible, setButtonsVisible] = useState(
-    priorVote ? true : false,
-  );
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [timerKey, setTimerKey] = useState(0);
-  const [exiting, setExiting] = useState(false);
-  const btnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipVoteUntilRef = useRef<number>(0);
   const coverEntryTapRef = useRef(0);
+  const proofVideoRef = useRef<HTMLVideoElement | null>(null);
+  const videoProgressFillRef = useRef<HTMLDivElement | null>(null);
+  const videoProgressFrameRef = useRef<number | null>(null);
+  const [videoProgress, setVideoProgress] = useState(0);
   const [proofViewOpen, setProofViewOpen] = useState(false);
   const [arrivalSweepKey, setArrivalSweepKey] = useState(0);
-  const effectiveProofViewOpen = proofViewMode || proofViewOpen;
-  const activeVoteData = voteData[dare.id];
+  const effectiveProofViewOpen = (proofViewMode && isActive) || proofViewOpen;
   const dareAccentTheme = getDareCardAccentTheme(dare.id);
 
+  const syncVideoProgress = () => {
+    const video = proofVideoRef.current;
+    if (!video) return;
+    const progress = Number.isFinite(video.duration) && video.duration > 0
+      ? Math.min(1, Math.max(0, video.currentTime / video.duration))
+      : 0;
+    if (videoProgressFillRef.current) {
+      videoProgressFillRef.current.style.transform = `scaleX(${progress})`;
+    }
+  };
+
+  const stopVideoProgress = () => {
+    if (videoProgressFrameRef.current !== null) {
+      cancelAnimationFrame(videoProgressFrameRef.current);
+      videoProgressFrameRef.current = null;
+    }
+    syncVideoProgress();
+  };
+
+  const startVideoProgress = () => {
+    stopVideoProgress();
+    const tick = () => {
+      syncVideoProgress();
+      const video = proofVideoRef.current;
+      videoProgressFrameRef.current = video && !video.paused && !video.ended
+        ? requestAnimationFrame(tick)
+        : null;
+    };
+    videoProgressFrameRef.current = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => () => {
+    if (videoProgressFrameRef.current !== null) cancelAnimationFrame(videoProgressFrameRef.current);
+  }, []);
+
   useEffect(() => {
-    if (!isActive || !dare.id) {
+    if (isPreview || !isActive || !dare.id) {
       return;
     }
 
@@ -2474,6 +2552,7 @@ export function DareCard({
     };
   }, [
     dare.id,
+    isPreview,
     isActive,
     user?.id,
     subscribeToViewCount,
@@ -2487,72 +2566,10 @@ export function DareCard({
     recordView,
   ]);
 
-  useEffect(() => {
-    if (!reelMode || !isActive || effectiveProofViewOpen || !user?.id) return;
-    subscribeToVotes(dare.id, user.id);
-    return () => unsubscribeFromVotes(dare.id);
-  }, [
-    dare.id,
-    effectiveProofViewOpen,
-    isActive,
-    reelMode,
-    subscribeToVotes,
-    unsubscribeFromVotes,
-    user?.id,
-  ]);
-
-  const hasVoted = phase === "voted" && vote !== null;
   const realViewCount = viewCounts[dare.id] ?? 0;
   const realCommentCount = commentCounts[dare.id] ?? 0;
-  const realLikeCount = mediaLikeCounts[dare.id] ?? 0;
-  const hasLikedMedia = Boolean(mediaLikedByUser[dare.id]);
-  const voteControlsVisible =
-    buttonsVisible || hasVoted || phase === "confirming";
-  const shouldRunVoteTimer = Boolean(
-    isActive && (!reelMode || effectiveProofViewOpen),
-  );
-
-  useEffect(() => {
-    if (btnTimerRef.current) clearTimeout(btnTimerRef.current);
-
-    // If this card was already voted on, always show buttons immediately — no timer, no progress bar
-    if (getUserVote(dare.id)) {
-      setButtonsVisible(true);
-      setTimerRunning(false);
-      return;
-    }
-
-    if (shouldRunVoteTimer) {
-      if (buttonsVisible || phase !== "idle") {
-        setTimerRunning(false);
-        return;
-      }
-
-      setTimerRunning(false);
-      setTimerKey((k) => k + 1);
-      const tStart = setTimeout(() => setTimerRunning(true), 50);
-      btnTimerRef.current = setTimeout(() => {
-        setButtonsVisible(true);
-        setTimerRunning(false);
-      }, 10000);
-      return () => clearTimeout(tStart);
-    } else if (!isActive) {
-      setButtonsVisible(false);
-      setTimerRunning(false);
-    } else {
-      setTimerRunning(false);
-    }
-    return () => {
-      if (btnTimerRef.current) clearTimeout(btnTimerRef.current);
-    };
-  }, [
-    buttonsVisible,
-    dare.id,
-    getUserVote,
-    isActive,
-    phase,
-    shouldRunVoteTimer,
-  ]);
+  const realLikeCount = isPreview ? Number(previewLiked) : mediaLikeCounts[dare.id] ?? 0;
+  const hasLikedMedia = isPreview ? previewLiked : Boolean(mediaLikedByUser[dare.id]);
 
   useEffect(() => {
     if (proofViewMode) return;
@@ -2561,69 +2578,34 @@ export function DareCard({
   }, [isActive, dare.id, proofViewMode]);
 
   useEffect(() => {
+    if (dare.proof?.type !== "video") return;
+    const video = proofVideoRef.current;
+    if (!video) return;
+    if (!effectiveProofViewOpen || !isActive) {
+      video.pause();
+      stopVideoProgress();
+      return;
+    }
+    void video.play().catch(() => {
+      video.muted = true;
+      void video.play().catch(() => {});
+    });
+  }, [dare.proof?.type, dare.proof?.url, effectiveProofViewOpen, isActive]);
+
+  useEffect(() => {
     if (!reelMode || !isActive) return;
     setArrivalSweepKey((key) => key + 1);
   }, [dare.id, isActive, reelMode]);
 
-  const handleVote = (choice: "real" | "fake") => {
-    if (phase !== "idle" || exiting || Date.now() < skipVoteUntilRef.current)
-      return;
-    setExiting(true);
-    setTimeout(() => {
-      setVote(choice);
-      setExiting(false);
-      setPhase("confirming");
-    }, 260);
-  };
-
-  const handleConfirm = () => {
-    if (vote && user?.id)
-      recordVoteAction(dare.id, user.id, vote.toUpperCase() as "REAL" | "FAKE");
-    if (vote && onVote) onVote(dare.id, vote);
-    // Persist to localStorage
-    if (vote) setUserVote(dare.id, vote);
-    setPhase("voted");
-    onVoteClick(dare);
-  };
-
   const handleMediaLike = async () => {
+    if (isPreview) {
+      setPreviewLiked(true);
+      setLikeTrigger((t) => t + 1);
+      return;
+    }
     if (!user?.id || hasLikedMedia) return;
     setLikeTrigger((t) => t + 1);
     await likeMedia(dare.id, user.id);
-  };
-
-  const fastForwardVoteProgress = (clientX: number, target: HTMLElement) => {
-    skipVoteUntilRef.current = Date.now() + 650;
-    const rect = target.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const remaining = Math.max(0, Math.round((1 - pct) * 10));
-
-    if (btnTimerRef.current) clearTimeout(btnTimerRef.current);
-
-    if (remaining <= 0) {
-      setButtonsVisible(true);
-      setTimerRunning(false);
-      return;
-    }
-
-    setTimerRunning(false);
-    requestAnimationFrame(() => {
-      const bar = target.querySelector(
-        "[data-progress-bar]",
-      ) as HTMLElement | null;
-      if (bar) {
-        bar.style.transition = "none";
-        bar.style.width = `${pct * 100}%`;
-        bar.getBoundingClientRect();
-        bar.style.transition = `width ${remaining}s linear`;
-        bar.style.width = "100%";
-      }
-      setTimerRunning(true);
-      btnTimerRef.current = setTimeout(() => {
-        setButtonsVisible(true);
-        setTimerRunning(false);
-      }, remaining * 1000);
-    });
   };
 
   const openProofView = () => {
@@ -2653,7 +2635,7 @@ export function DareCard({
     }
   };
   const shouldHoldChallengeForEntry =
-    reelMode && !isActive && !hasPlayedEntryAnimation;
+    reelMode && !compact && !isActive && !hasPlayedEntryAnimation;
   const showSettledCover =
     !shouldHoldChallengeForEntry && (!isActive || !playEntryAnimation);
   const coverSlideClassName = [
@@ -2667,38 +2649,43 @@ export function DareCard({
     .filter(Boolean)
     .join(" ");
   const coverThumbnailUrl = dare.proof?.thumbnail || dare.proof?.url;
-  const coverRealVotes = activeVoteData?.realCount ?? dare.votes?.real ?? 0;
-  const coverFakeVotes = activeVoteData?.fakeCount ?? dare.votes?.fake ?? 0;
-  const coverVoteTotal =
-    activeVoteData?.total ?? dare.votes?.total ?? coverRealVotes + coverFakeVotes;
-  const coverRealScore =
-    coverVoteTotal > 0 ? Math.round((coverRealVotes / coverVoteTotal) * 100) : 0;
-  const coverVoterPreview = [
-    ...(activeVoteData?.realVoters ?? []),
-    ...(activeVoteData?.fakeVoters ?? []),
-  ].slice(0, 3);
   const dareCoverPosterFrameStyle: React.CSSProperties = {
     position: "absolute",
-    left: 10,
-    right: 10,
-    top: 18,
-    bottom: "calc(82px + var(--safe-area-bottom))",
-    borderRadius: 32,
+    left: compact ? 0 : 10,
+    right: compact ? 0 : 10,
+    top: 0,
+    bottom: compact ? 0 : "calc(82px + var(--safe-area-bottom))",
+    borderRadius: compact ? 22 : 32,
     overflow: "hidden",
-    boxShadow:
-      `0 28px 78px rgba(0,0,0,0.48), 0 0 42px rgba(${dareAccentTheme.rgb},0.12), inset 0 1px 0 rgba(255,255,255,0.08)`,
+    boxShadow: compact ? "none" : "0 20px 60px rgba(0,0,0,0.3)",
   };
 
   if (reelMode) {
     return (
+      <>
+      {compact && (
+        <div className="feed-post-header home-dare-post-header">
+          <PostAvatar src={dare.challenger.avatar} name={dare.challenger.nickname} size={40} />
+          <h3>
+            <button type="button" disabled={isPreview || !dare.challengerId} onClick={() => { if (dare.challengerId) onNavigateToProfile?.(dare.challengerId); }}>{dare.challenger.nickname}</button>
+            <span> dared </span>
+            <button type="button" disabled={isPreview || !dare.receiverId} onClick={() => { if (dare.receiverId) onNavigateToProfile?.(dare.receiverId); }}>{dare.receiver.nickname}</button>
+          </h3>
+        </div>
+      )}
       <div
         className="pop-dare-reel"
+        data-testid={isPreview ? "dare-preview-card" : undefined}
+        data-preview-id={isPreview ? dare.id : undefined}
         style={{
           position: "relative",
           width: "100%",
-          height: "100%",
+          height: compact ? "auto" : "100%",
+          aspectRatio: compact ? "4 / 5" : undefined,
+          maxHeight: compact ? "min(70dvh, 600px)" : undefined,
+          boxShadow: compact ? "0 12px 30px rgba(0,0,0,.28)" : undefined,
           overflow: "hidden",
-          background: "#0a0a0a",
+          background: FEED_SCREEN_SURFACE_BACKGROUND,
           WebkitTapHighlightColor: "transparent",
           outline: "none",
           contain: "layout paint style",
@@ -2706,7 +2693,9 @@ export function DareCard({
           backfaceVisibility: "hidden",
         }}
       >
-        <div className="absolute bottom-24 right-4 z-50 max-w-[80%] rounded-xl bg-black/70"><InteractionReceipt id={dare.id} table="dares" /></div>
+        {!isPreview && (
+          <div className="absolute right-4 z-50 max-w-[80%] rounded-xl bg-black/70" style={{ bottom: compact ? 12 : 96 }}><InteractionReceipt id={dare.id} table="dares" /></div>
+        )}
         <DoubleTapLike trigger={likeTrigger} />
         <div
           className="dare-reel-proof-entry pop-dare-card"
@@ -2718,7 +2707,8 @@ export function DareCard({
             openProofView();
           }}
           style={{
-            position: "relative",
+            position: compact ? "absolute" : "relative",
+            inset: compact ? 0 : undefined,
             width: "100%",
             height: "100%",
             overflow: "hidden",
@@ -2730,7 +2720,9 @@ export function DareCard({
           <section
             className={`${coverSlideClassName} pop-dare-cover-card`}
             role="button"
-            tabIndex={0}
+            tabIndex={effectiveProofViewOpen ? -1 : 0}
+            aria-hidden={effectiveProofViewOpen}
+            inert={effectiveProofViewOpen}
             onKeyDown={(event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -2744,8 +2736,7 @@ export function DareCard({
               width: "100%",
               height: "100%",
               overflow: "hidden",
-              background:
-                `radial-gradient(circle at 50% 18%, rgba(${dareAccentTheme.rgb},0.18), transparent 18%), radial-gradient(circle at 16% 76%, rgba(${dareAccentTheme.rgb},0.14), transparent 24%), radial-gradient(circle at 86% 72%, rgba(${dareAccentTheme.rgb},0.10), transparent 28%), linear-gradient(180deg, ${dareAccentTheme.bg} 0%, #0b0b12 38%, #030303 100%)`,
+              background: FEED_SCREEN_SURFACE_BACKGROUND,
               contain: "layout paint style",
               // Keep the cover above the pre-rendered proof until a deliberate
               // double-tap opens it; opacity alone does not remove descendants
@@ -2761,71 +2752,6 @@ export function DareCard({
               backfaceVisibility: "hidden",
             }}
           >
-            <div
-              className="dare-cover-lattice"
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  `linear-gradient(115deg, rgba(${dareAccentTheme.rgb},0.13) 0 1px, transparent 1px 22px), linear-gradient(245deg, rgba(${dareAccentTheme.rgb},0.08) 0 1px, transparent 1px 28px), radial-gradient(ellipse at 50% 30%, rgba(${dareAccentTheme.rgb},0.10), transparent 42%)`,
-                backgroundSize: "100% 100%, 100% 100%, 100% 100%",
-                opacity: 0.9,
-                mixBlendMode: picModeEnabled ? "soft-light" : "normal",
-              }}
-            />
-            <div
-              className="dare-cover-metal"
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  `conic-gradient(from 210deg at 50% 52%, rgba(${dareAccentTheme.rgb},0.18), rgba(255,255,255,0.06), rgba(${dareAccentTheme.rgb},0.12), rgba(255,255,255,0.04), rgba(${dareAccentTheme.rgb},0.16)), radial-gradient(ellipse at 50% 108%, rgba(0,0,0,0.72), transparent 50%)`,
-                opacity: picModeEnabled ? 0.28 : 0.72,
-                mixBlendMode: "screen",
-              }}
-            />
-            <div
-              className="dare-cover-ribbon"
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "-22%",
-                width: "144%",
-                height: 220,
-                transform: "translateY(-50%) rotate(12deg)",
-                background:
-                  `linear-gradient(90deg, transparent 0%, rgba(${dareAccentTheme.rgb},0.04) 18%, rgba(${dareAccentTheme.rgb},0.18) 46%, rgba(${dareAccentTheme.rgb},0.12) 61%, transparent 100%)`,
-                opacity: picModeEnabled ? 0.2 : 0.68,
-                filter: "blur(0.2px)",
-              }}
-            />
-            <div
-              className="dare-cover-stage"
-              style={{
-                position: "absolute",
-                left: "7%",
-                right: "7%",
-                top: "15%",
-                bottom: "16%",
-                borderRadius: 36,
-                border: "1px solid rgba(255,255,255,0.12)",
-                boxShadow:
-                  `inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 90px rgba(${dareAccentTheme.rgb},0.06), inset 0 -44px 90px rgba(0,0,0,0.34), 0 30px 94px rgba(0,0,0,0.38), 0 0 46px rgba(${dareAccentTheme.rgb},0.08)`,
-                background:
-                  "linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01))",
-                transform: "translateY(-38px) perspective(900px) rotateX(2deg)",
-                opacity: picModeEnabled ? 0 : 1,
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                border: "1px solid rgba(255,255,255,0.06)",
-                boxShadow:
-                  "inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -120px 160px rgba(0,0,0,0.58), inset 0 120px 160px rgba(255,255,255,0.025)",
-              }}
-            />
             {coverThumbnailUrl && (
               <div
                 className="dare-cover-full-thumbnail"
@@ -2858,8 +2784,9 @@ export function DareCard({
                   style={{
                     position: "absolute",
                     inset: 0,
-                    boxShadow:
-                      "inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 -160px 180px rgba(0,0,0,0.52)",
+                    boxShadow: compact
+                      ? "inset 0 -160px 180px rgba(0,0,0,0.52)"
+                      : "inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 -160px 180px rgba(0,0,0,0.52)",
                   }}
                 />
               </div>
@@ -2869,223 +2796,47 @@ export function DareCard({
               style={{
                 ...dareCoverPosterFrameStyle,
                 zIndex: 1,
-                border: "1px solid rgba(255,255,255,0.09)",
+                border: compact ? "none" : "1px solid rgba(255,255,255,0.09)",
                 pointerEvents: "none",
               }}
             />
             <div
+              className="dare-cover-content"
               style={{
                 ...dareCoverPosterFrameStyle,
                 zIndex: 2,
                 display: "flex",
                 flexDirection: "column",
-                padding: "18px 18px 16px",
+                padding: "20px 18px 22px",
+                boxShadow: "none",
               }}
             >
-              <div
-                className="dare-cover-poster-copy"
-                style={{
-                  width: "min(100%, 368px)",
-                  marginTop: "auto",
-                  marginBottom: 30,
-                  marginLeft: "auto",
-                  marginRight: "auto",
-                  borderRadius: "32px",
-                  background:
-                    `radial-gradient(circle at 18% 0%, rgba(${dareAccentTheme.rgb},0.14), transparent 34%), linear-gradient(180deg, rgba(24,24,26,0.86), rgba(0,0,0,0.76))`,
-                  border: "1px solid rgba(255,255,255,0.10)",
-                  boxShadow:
-                    "0 20px 56px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.055)",
-                  padding: "20px 20px 21px",
-                  backdropFilter: "blur(20px) saturate(1.18)",
-                  WebkitBackdropFilter: "blur(20px) saturate(1.18)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    minWidth: 0,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    marginBottom: 9,
-                    color: "rgba(255,255,255,0.86)",
-                    fontSize: 16,
-                    fontWeight: 900,
-                  }}
-                >
-                  <PostAvatar
-                    src={dare.challenger.avatar}
-                    name={dare.challenger.nickname}
-                    size={26}
-                    style={{
-                      flex: "0 0 auto",
-                      border: "2px solid rgba(4,7,5,0.92)",
-                      boxShadow: "0 8px 16px rgba(0,0,0,0.34)",
-                    }}
-                  />
-                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {dare.challenger.nickname}
-                  </span>
-                  <span
-                    style={{
-                      color: dareAccentTheme.color,
-                      fontSize: 12,
-                      fontWeight: 950,
-                      letterSpacing: "0.12em",
-                      textShadow: `0 0 16px rgba(${dareAccentTheme.rgb},0.30)`,
-                    }}
-                  >
-                    DARED
-                  </span>
-                  <PostAvatar
-                    src={dare.receiver.avatar}
-                    name={dare.receiver.nickname}
-                    size={26}
-                    style={{
-                      flex: "0 0 auto",
-                      border: "2px solid rgba(4,7,5,0.92)",
-                      boxShadow: "0 8px 16px rgba(0,0,0,0.34)",
-                    }}
-                  />
-                  <span
-                    style={{
-                      minWidth: 0,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      color: "rgba(255,255,255,0.86)",
-                      fontWeight: 900,
-                    }}
-                  >
-                    {dare.receiver.nickname}
-                  </span>
-                </div>
-                <p
-                  style={{
-                    color: "#fff",
-                    fontSize: "clamp(22px, 5.9vw, 30px)",
-                    lineHeight: 1.12,
-                    fontWeight: 950,
-                    margin: 0,
-                    letterSpacing: 0,
-                    textAlign: "center",
-                    textShadow: "0 10px 26px rgba(0,0,0,0.42)",
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {dare.description}
+              {!compact && <div className="flex min-w-0 items-center gap-2.5 text-white">
+                <PostAvatar src={dare.challenger.avatar} name={dare.challenger.nickname} size={38} />
+                <p className="m-0 min-w-0 flex-1 text-[15px] font-extrabold leading-tight [overflow-wrap:anywhere]">
+                  {dare.challenger.nickname} <span className="font-medium text-white/70">dared</span> {dare.receiver.nickname}
                 </p>
-              </div>
-
-              <div
-                className="dare-cover-poster-strip"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  marginTop: 0,
-                  padding: "0 4px",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>
-                  {coverVoterPreview.map((voter, index) => (
-                    <PostAvatar
-                      key={`${dare.id}-cover-voter-${voter.id || index}`}
-                      src={voter.avatarUrl}
-                      name={voter.displayName || voter.username || "Voter"}
-                      size={30}
-                      userId={voter.oduserId}
-                      username={voter.username}
-                      style={{
-                        marginLeft: index === 0 ? 0 : -8,
-                        border: "2px solid rgba(4,7,5,0.92)",
-                        boxShadow: "0 8px 16px rgba(0,0,0,0.32)",
-                      }}
-                    />
-                  ))}
-                  {coverVoteTotal > coverVoterPreview.length && (
-                    <span
-                      style={{
-                        width: 30,
-                        height: 30,
-                        marginLeft: coverVoterPreview.length > 0 ? -8 : 0,
-                        borderRadius: "50%",
-                        border: "2px solid rgba(4,7,5,0.92)",
-                        background:
-                          "linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04))",
-                        color: "rgba(255,255,255,0.86)",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 10,
-                        fontWeight: 950,
-                        boxShadow: "0 8px 16px rgba(0,0,0,0.32)",
-                      }}
-                    >
-                      +{Math.max(0, coverVoteTotal - coverVoterPreview.length)}
-                    </span>
-                  )}
-                  <span
-                    style={{
-                      marginLeft: 8,
-                      color: "rgba(255,255,255,0.82)",
-                      fontSize: 12,
-                      fontWeight: 900,
-                      textShadow: "0 2px 8px rgba(0,0,0,0.55)",
-                    }}
-                  >
-                    {coverVoteTotal.toLocaleString()} voted
-                  </span>
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-white/65">Dare</span>
+              </div>}
+              {isPreview && dare.previewSourceMessage && (
+                <div className="mt-5 max-w-[90%] self-start rounded-2xl rounded-tl-sm border border-white/20 bg-black/45 px-3.5 py-2.5 text-white shadow-[0_8px_28px_rgba(0,0,0,0.16)] backdrop-blur-md">
+                  <span className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-white/60">In the group chat</span>
+                  <p className="m-0 mt-1 text-[12px] font-medium leading-[1.35]">{dare.previewSourceMessage}</p>
                 </div>
-                <div
-                  style={{
-                    flex: 1,
-                    maxWidth: 174,
-                    minWidth: 96,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 5,
-                  }}
-                >
-                  <div
-                    style={{
-                      height: 4,
-                      borderRadius: 999,
-                      background: "rgba(255,255,255,0.16)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${coverRealScore}%`,
-                        height: "100%",
-                        borderRadius: 999,
-                        background:
-                          "linear-gradient(90deg,rgba(255,255,255,0.52),rgba(255,255,255,0.82))",
-                        boxShadow: "0 0 12px rgba(255,255,255,0.12)",
-                      }}
-                    />
-                  </div>
-                  <span
-                    style={{
-                      color: "rgba(255,255,255,0.72)",
-                      fontSize: 12,
-                      fontWeight: 950,
-                      textAlign: "right",
-                      textShadow: "0 2px 8px rgba(0,0,0,0.5)",
-                    }}
-                  >
-                    {coverRealScore}% Real Score
-                  </span>
-                </div>
+              )}
+              <div className="dare-cover-poster-copy" style={{ marginTop: "auto", paddingTop: 24 }}>
+                <p className="dare-cover-action m-0 text-[clamp(30px,8.8vw,40px)] font-black leading-[1.08] tracking-[-0.035em] text-white [overflow-wrap:anywhere]" style={isPreview ? { fontSize: dare.description.length > 95 ? "clamp(23px,6vw,29px)" : dare.description.length > 68 ? "clamp(26px,6.8vw,33px)" : "clamp(29px,7.8vw,38px)" } : undefined}>
+                  {coverAccent && coverHeadlineAccent ? <>{coverHeadlineLead}<span style={{ color: coverAccent }}>{coverHeadlineAccent}</span></> : dare.description}
+                </p>
+                <p className="mb-0 mt-3 text-[12px] font-medium text-white/65">Double-tap to view proof</p>
               </div>
             </div>
           </section>
 
           <section
             className="pop-dare-proof-card"
+            aria-hidden={!effectiveProofViewOpen}
+            inert={!effectiveProofViewOpen}
             style={{
               position: "absolute",
               inset: 0,
@@ -3109,20 +2860,32 @@ export function DareCard({
               <div
                 style={{ position: "absolute", inset: 0, zIndex: 0 }}
               >
-                <img
-                  src={
-                    dare.proof.type === "video"
-                      ? dare.proof.thumbnail || dare.proof.url
-                      : dare.proof.url
-                  }
-                  alt="Dare proof"
+                {dare.proof.type === "audio" ? <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 28, background: "#191c1f" }}><p style={{ color: "#e799a9", fontSize: 20 }}>The proof, out loud.</p><audio controls src={effectiveProofViewOpen ? dare.proof.url : undefined} style={{ width: "100%", maxWidth: 360, position: "relative", zIndex: 2 }} onClick={(event) => event.stopPropagation()} /></div> : dare.proof.type === "video" ? <video
+                  ref={proofVideoRef}
+                  src={dare.proof.url}
+                  poster={dare.proof.thumbnail}
+                  controls
+                  playsInline
+                  preload="none"
+                  aria-label={dare.proof.alt || "Dare proof video"}
+                  onLoadedMetadata={event => { const video = event.currentTarget; setVideoProgress(video.duration > 0 ? video.currentTime / video.duration : 0); syncVideoProgress(); }}
+                  onTimeUpdate={event => { const video = event.currentTarget; setVideoProgress(video.duration > 0 ? video.currentTime / video.duration : 0); syncVideoProgress(); }}
+                  onSeeked={event => { const video = event.currentTarget; setVideoProgress(video.duration > 0 ? video.currentTime / video.duration : 0); syncVideoProgress(); }}
+                  onPlay={startVideoProgress}
+                  onPause={stopVideoProgress}
+                  onEnded={stopVideoProgress}
+                  onClick={(event) => event.stopPropagation()}
+                  style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "#0a0a0a" }}
+                /> : <img
+                  src={dare.proof.url}
+                  alt={dare.proof.alt || "Dare proof"}
                   style={{
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
                     display: "block",
                   }}
-                />
+                />}
                 <div
                   style={{
                     position: "absolute",
@@ -3149,53 +2912,19 @@ export function DareCard({
                     pointerEvents: "none",
                   }}
                 />
-                {dare.proof.type === "video" && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      pointerEvents: "none",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "64px",
-                        height: "64px",
-                        background: "rgba(255,255,255,0.18)",
-                        borderRadius: "50%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backdropFilter: "blur(6px)",
-                        border: "1.5px solid rgba(255,255,255,0.25)",
-                      }}
-                    >
-                      <Play size={30} color="#fff" fill="#fff" />
-                    </div>
-                  </div>
-                )}
               </div>
             )}
-            {/* Sidebar icons appear with the Real/Fake controls after the progress line finishes. */}
-            {voteControlsVisible && (
+            {!compact && (
               <div
                 style={{
                   position: "absolute",
                   right: 14,
-                  bottom: "calc(200px + var(--safe-area-bottom))",
+                  bottom: "calc(120px + var(--safe-area-bottom))",
                   zIndex: 10,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   gap: "16px",
-                  opacity: voteControlsVisible ? 1 : 0,
-                  transform: voteControlsVisible
-                    ? "translateY(0)"
-                    : "translateY(10px)",
-                  transition: "opacity 0.35s ease, transform 0.35s ease",
                 }}
               >
                 <button
@@ -3265,6 +2994,7 @@ export function DareCard({
                 <button
                   type="button"
                   aria-label="Open dare comments"
+                  disabled={isPreview}
                   style={{
                     display: "flex",
                     flexDirection: "column",
@@ -3308,7 +3038,7 @@ export function DareCard({
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onOpenShare?.(dare);
+                    if (!isPreview) onOpenShare?.(dare);
                   }}
                 >
                   <Share2
@@ -3330,7 +3060,7 @@ export function DareCard({
               </div>
             )}
 
-            {showProofTitleContext && effectiveProofViewOpen && (
+            {showProofTitleContext && effectiveProofViewOpen && dare.proof?.type !== "video" && (
               <div
                 key={`proof-context-${dare.id}`}
                 className="dare-proof-context-title"
@@ -3446,223 +3176,11 @@ export function DareCard({
               </div>
             )}
 
-            {/* Progress bar — only shown when not yet voted and buttons not yet visible */}
-            {!hasVoted && !buttonsVisible && phase === "idle" && (
-              <div
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  fastForwardVoteProgress(e.clientX, e.currentTarget);
-                }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onTouchStart={(e) => {
-                  e.stopPropagation();
-                }}
-                style={{
-                  position: "absolute",
-                  top: "calc(100% - 100px - var(--safe-area-bottom))", // decreased further to move down more
-                  left: "14px",
-                  right: "14px",
-                  zIndex: 100,
-                  height: "5px", // thinner than 8px, slightly thicker than original 2px
-                  borderRadius: "99px",
-                  background: "rgba(255,255,255,0.10)",
-                  overflow: "visible",
-                  cursor: "pointer",
-                  touchAction: "none",
-                  WebkitUserSelect: "none",
-                  userSelect: "none",
-                }}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: "-20px",
-                    zIndex: 1,
-                  }}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const parent = e.currentTarget.parentElement;
-                    if (parent) {
-                      fastForwardVoteProgress(e.clientX, parent);
-                    }
-                  }}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                />
-                <div
-                  data-progress-bar // ← used by the querySelector above
-                  key={timerKey}
-                  style={{
-                    height: "100%",
-                    borderRadius: "99px",
-                    background:
-                      `linear-gradient(90deg, rgba(${dareAccentTheme.rgb},0.52), rgba(${dareAccentTheme.rgb},0.92))`,
-                    width: timerRunning ? "100%" : "0%",
-                    transition: timerRunning ? `width 10s linear` : "none",
-                    pointerEvents: "none",
-                    position: "relative",
-                    zIndex: 2,
-                  }}
-                />
+            {dare.proof?.type === "video" && effectiveProofViewOpen && (
+              <div role="progressbar" aria-label="Dare video progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(videoProgress * 100)} style={{ position:"absolute", top:compact ? "calc(100% - 18px)" : "calc(100% - 100px - var(--safe-area-bottom))", left:14, right:14, zIndex:100, height:5, borderRadius:99, overflow:"hidden", background:"rgba(255,255,255,0.10)", pointerEvents:"none" }}>
+                <div ref={videoProgressFillRef} style={{ width:"100%", height:"100%", transform:"scaleX(0)", transformOrigin:"left center", willChange:"transform", borderRadius:99, background:`linear-gradient(90deg, rgba(${dareAccentTheme.rgb},0.52), rgba(${dareAccentTheme.rgb},0.92))` }} />
               </div>
             )}
-
-            {/* Vote buttons / voted state */}
-            <div
-              style={{
-                position: "absolute",
-                bottom: 0,
-                left: 0,
-                right: 0,
-                zIndex: 1,
-                padding: "0 14px calc(95px + var(--safe-area-bottom))",
-              }}
-            >
-              <div
-                style={{
-                  opacity:
-                    buttonsVisible || hasVoted || phase === "confirming"
-                      ? 1
-                      : 0,
-                  transform:
-                    buttonsVisible || hasVoted || phase === "confirming"
-                      ? "translateY(0)"
-                      : "translateY(16px)",
-                  transition: "opacity 0.5s ease, transform 0.5s ease",
-                  pointerEvents:
-                    buttonsVisible || hasVoted || phase === "confirming"
-                      ? "auto"
-                      : "none",
-                }}
-              >
-                {hasVoted ? (
-                  // Voted state — show locked-in choice, clicking reopens the modal
-                  <div style={{ display: "flex", justifyContent: "center" }}>
-                    <button
-                      onClick={() => onVoteClick(dare)}
-                      style={{
-                        width: "80%",
-                        padding: "16px",
-                        borderRadius: "16px",
-                        border:
-                          vote === "fake"
-                            ? "1px solid rgba(255,255,255,0.18)"
-                            : `1px solid rgba(${dareAccentTheme.rgb},0.32)`,
-                        background:
-                          vote === "real"
-                            ? `linear-gradient(180deg, rgba(${dareAccentTheme.rgb},0.94), rgba(${dareAccentTheme.rgb},0.72))`
-                            : "rgba(255,255,255,0.1)",
-                        color:
-                          vote === "real" ? "#fff" : "rgba(255,255,255,0.9)",
-                        fontWeight: 800,
-                        fontSize: "18px",
-                        cursor: "pointer",
-                        textAlign: "center",
-                        backdropFilter: "blur(8px)",
-                      }}
-                    >
-                      {vote === "real"
-                        ? "You think this is Real"
-                        : "You think this is Fake"}
-                    </button>
-                  </div>
-                ) : phase === "idle" ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "12px",
-                      opacity: exiting ? 0 : 1,
-                      transform: exiting
-                        ? "scale(0.93) translateY(5px)"
-                        : "scale(1) translateY(0)",
-                      transition: "opacity 0.22s ease, transform 0.22s ease",
-                    }}
-                  >
-                    <button
-                      className="dare-real-btn"
-                      onClick={() => handleVote("real")}
-                      style={{
-                        flex: 1,
-                        padding: "16px",
-                        borderRadius: "16px",
-                        border: `1px solid rgba(${dareAccentTheme.rgb},0.32)`,
-                        background:
-                          `linear-gradient(180deg, rgba(${dareAccentTheme.rgb},0.94), rgba(${dareAccentTheme.rgb},0.72))`,
-                        color: "#fff",
-                        fontWeight: 800,
-                        fontSize: "18px",
-                        cursor: "pointer",
-                        touchAction: "manipulation",
-                        WebkitTapHighlightColor: "transparent",
-                        animation: "btnPulseReal 6s ease-in-out infinite",
-                      }}
-                    >
-                      Real
-                    </button>
-                    <button
-                      className="dare-fake-btn"
-                      onClick={() => handleVote("fake")}
-                      style={{
-                        flex: 1,
-                        padding: "16px",
-                        borderRadius: "16px",
-                        border: "1px solid rgba(255,255,255,0.2)",
-                        background: "rgba(255,255,255,0.1)",
-                        color: "rgba(255,255,255,0.9)",
-                        fontWeight: 800,
-                        fontSize: "18px",
-                        cursor: "pointer",
-                        backdropFilter: "blur(8px)",
-                        touchAction: "manipulation",
-                        WebkitTapHighlightColor: "transparent",
-                        animation: "btnPulseFake 6s ease-in-out infinite",
-                      }}
-                    >
-                      Fake
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", justifyContent: "center" }}>
-                    <button
-                      onClick={handleConfirm}
-                      style={{
-                        width: "80%",
-                        padding: "16px",
-                        borderRadius: "16px",
-                        border:
-                          vote === "fake"
-                            ? "1px solid rgba(255,255,255,0.18)"
-                            : `1px solid rgba(${dareAccentTheme.rgb},0.32)`,
-                        background:
-                          vote === "real"
-                            ? `linear-gradient(180deg, rgba(${dareAccentTheme.rgb},0.94), rgba(${dareAccentTheme.rgb},0.72))`
-                            : "rgba(255,255,255,0.1)",
-                        color:
-                          vote === "real" ? "#fff" : "rgba(255,255,255,0.9)",
-                        fontWeight: 800,
-                        fontSize: "18px",
-                        cursor: "pointer",
-                        textAlign: "center",
-                        backdropFilter: "blur(8px)",
-                        animation:
-                          "expandBtn 0.8s cubic-bezier(0.34,1.56,0.64,1) forwards",
-                      }}
-                    >
-                      {vote === "real"
-                        ? "You think this is Real"
-                        : "You think this is Fake"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
           </section>
         </div>
         <style>{`
@@ -3986,26 +3504,38 @@ export function DareCard({
             to { opacity: 1; transform: translateY(0); filter: blur(0); }
           }
           @keyframes expandBtn { from { width: 50%; opacity: 0.5; transform: scale(0.93); } to { width: 80%; opacity: 1; transform: scale(1); } }
-          .dare-real-btn { transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
-          .dare-real-btn:active { transform: scale(0.88); transition: transform 0.06s ease; }
-          .dare-fake-btn { transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
-          .dare-fake-btn:active { transform: scale(0.88); transition: transform 0.06s ease; }
-          @keyframes btnPulseReal { 0%{box-shadow:0 0 0px 0px rgba(var(--dare-accent-rgb),0);opacity:0.72} 15%{box-shadow:0 0 24px 7px rgba(var(--dare-accent-rgb),0.34);opacity:1} 35%{box-shadow:0 0 0px 0px rgba(var(--dare-accent-rgb),0);opacity:0.72} 100%{box-shadow:0 0 0px 0px rgba(var(--dare-accent-rgb),0);opacity:0.72} }
-          @keyframes btnPulseFake { 0%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} 55%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} 70%{box-shadow:0 0 22px 6px rgba(255,255,255,0.18);opacity:1} 88%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} 100%{box-shadow:0 0 0px 0px rgba(255,255,255,0);opacity:0.72} }
         `}</style>
       </div>
+      {compact && (
+        <div className="feed-caption-actions home-dare-post-actions">
+          <button type="button" aria-label={hasLikedMedia ? "Dare liked" : "Like dare"} aria-pressed={hasLikedMedia}
+            onClick={() => void handleMediaLike()}>
+            <Heart size={19} strokeWidth={2} fill={hasLikedMedia ? "#fb7185" : "none"} color={hasLikedMedia ? "#fb7185" : "currentColor"} />
+            {realLikeCount > 0 && <span>{realLikeCount}</span>}
+          </button>
+          <button type="button" aria-label="Open dare comments" onClick={() => {
+            if (isPreview) setPreviewCommentsOpen(true);
+            else onOpenComments?.(dare);
+          }}>
+            <MessageCircle size={19} strokeWidth={2} />
+            {realCommentCount > 0 && <span>{realCommentCount}</span>}
+          </button>
+        </div>
+      )}
+      {previewCommentsOpen && <FeedPreviewSocialSheet kind="comments" author={dare.challenger.nickname} image={coverThumbnailUrl || ""} onClose={() => setPreviewCommentsOpen(false)} />}
+      </>
     );
   }
 
   // ── Non-reel card (feed view) ──────────────────────────────────────────────
   return (
     <div
-      className="overflow-hidden bg-[#1a1a1a] rounded-2xl border border-gray-800"
+      className="overflow-hidden rounded-[28px] border border-white/[0.09] bg-[linear-gradient(145deg,rgba(24,20,25,0.98),rgba(10,10,14,0.98))]"
       style={{
         padding: "0",
         WebkitTapHighlightColor: "transparent",
         outline: "none",
-        boxShadow: "0 4px 24px rgba(0,0,0,0.5)",
+        boxShadow: `0 24px 58px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 42px rgba(${dareAccentTheme.rgb},0.055)`,
       }}
     >
       <div style={{ height: "32px" }} />
@@ -4021,26 +3551,23 @@ export function DareCard({
             display: "inline-flex",
             alignItems: "center",
             gap: "12px",
-            background:
-              "linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04))",
+            background: "rgba(255,255,255,0.055)",
             borderRadius: "999px",
-            padding: "10px 24px 10px 10px",
-            backdropFilter: "blur(12px)",
-            boxShadow:
-              "0 10px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1)",
+            padding: "8px 18px 8px 8px",
+            border: "1px solid rgba(255,255,255,0.08)",
           }}
         >
           <PostAvatar
             src={dare.challenger.avatar}
             name={dare.challenger.nickname}
-            size={52}
-            style={{ border: "2px solid rgba(255,255,255,0.2)" }}
+            size={46}
+            style={{ border: `2px solid rgba(${dareAccentTheme.rgb},0.72)` }}
           />
           <span
             style={{
               color: "#fff",
               fontWeight: 700,
-              fontSize: "19px",
+              fontSize: "16px",
               whiteSpace: "nowrap",
             }}
           >
@@ -4048,9 +3575,10 @@ export function DareCard({
           </span>
           <span
             style={{
-              color: "rgba(255,255,255,0.68)",
+              color: dareAccentTheme.color,
               fontWeight: 800,
-              fontSize: "19px",
+              fontSize: "12px",
+              letterSpacing: "0.12em",
               whiteSpace: "nowrap",
             }}
           >
@@ -4058,18 +3586,18 @@ export function DareCard({
           </span>
         </div>
       </div>
-      <div className="px-4 pb-2">
+      <div className="px-4 pb-1">
         <p
-          className="text-white text-2xl font-bold text-center"
-          style={{ marginTop: "8px" }}
+          className="text-white text-[clamp(27px,7vw,36px)] font-black text-center leading-[1.08] tracking-[-0.025em]"
+          style={{ margin: "18px 0 20px", overflowWrap: "anywhere" }}
         >
           {dare.description}
         </p>
       </div>
       {dare.proof && (
         <div
-          className="bg-[#1a1a1a] rounded-2xl border border-gray-800 mx-4 mb-4 overflow-hidden"
-          style={{ boxShadow: "0 4px 24px rgba(0,0,0,0.5)" }}
+          className="mx-4 mb-4 overflow-hidden rounded-[22px] border border-white/[0.09] bg-black/20"
+          style={{ boxShadow: "0 16px 34px rgba(0,0,0,0.32)" }}
         >
           <div
             style={{
@@ -4079,20 +3607,20 @@ export function DareCard({
               position: "relative",
             }}
           >
-            {dare.proof.type === "image" ? (
+            {dare.proof.type === "audio" ? <div style={{ padding: "32px 20px", background: "#191c1f" }}><p style={{ marginBottom: 20, color: "#e799a9" }}>The proof, out loud.</p><audio src={dare.proof.url} controls style={{ width: "100%" }} /></div> : dare.proof.type === "image" ? (
               <img
                 src={dare.proof.url}
                 alt="Dare proof"
                 style={{
                   width: "100%",
-                  height: "32rem",
+                  height: "min(28rem, 70vw)",
                   objectFit: "cover",
                   display: "block",
                 }}
               />
             ) : (
               <div
-                style={{ position: "relative", width: "100%", height: "32rem" }}
+                style={{ position: "relative", width: "100%", height: "min(28rem, 70vw)" }}
               >
                 <img
                   src={dare.proof.thumbnail || dare.proof.url}
@@ -4190,117 +3718,6 @@ export function DareCard({
           </div>
         </div>
       )}
-      <div className="p-4 pt-4">
-        {hasVoted ? (
-          <div style={{ display: "flex", justifyContent: "center" }}>
-            <button
-              onClick={() => onVoteClick(dare)}
-              style={{
-                width: "80%",
-                padding: "14px",
-                borderRadius: "14px",
-                border: "none",
-                background:
-                  vote === "real"
-                    ? `linear-gradient(180deg, rgba(${dareAccentTheme.rgb},0.94), rgba(${dareAccentTheme.rgb},0.72))`
-                    : "rgba(255,255,255,0.08)",
-                color: vote === "real" ? "#fff" : "rgba(255,255,255,0.8)",
-                fontWeight: 800,
-                fontSize: "17px",
-                cursor: "pointer",
-                textAlign: "center",
-              }}
-            >
-              {vote === "real"
-                ? "You think this is Real"
-                : "You think this is Fake"}
-            </button>
-          </div>
-        ) : phase === "idle" ? (
-          <div
-            style={{
-              display: "flex",
-              gap: "12px",
-              opacity: exiting ? 0 : 1,
-              transform: exiting
-                ? "scale(0.93) translateY(5px)"
-                : "scale(1) translateY(0)",
-              transition: "opacity 0.22s ease, transform 0.22s ease",
-            }}
-          >
-            <button
-              className="dare-real-btn"
-              onClick={() => handleVote("real")}
-              style={{
-                flex: 1,
-                padding: "14px",
-                borderRadius: "14px",
-                border: `1px solid rgba(${dareAccentTheme.rgb},0.28)`,
-                background:
-                  `linear-gradient(180deg, rgba(${dareAccentTheme.rgb},0.94), rgba(${dareAccentTheme.rgb},0.72))`,
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: "17px",
-                cursor: "pointer",
-                touchAction: "manipulation",
-                WebkitTapHighlightColor: "transparent",
-              }}
-            >
-              Real
-            </button>
-            <button
-              className="dare-fake-btn"
-              onClick={() => handleVote("fake")}
-              style={{
-                flex: 1,
-                padding: "14px",
-                borderRadius: "14px",
-                border: "1px solid rgba(255,255,255,0.15)",
-                background: "rgba(255,255,255,0.08)",
-                color: "rgba(255,255,255,0.8)",
-                fontWeight: 800,
-                fontSize: "17px",
-                cursor: "pointer",
-                touchAction: "manipulation",
-                WebkitTapHighlightColor: "transparent",
-              }}
-            >
-              Fake
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", justifyContent: "center" }}>
-            <button
-              onClick={handleConfirm}
-              style={{
-                width: "80%",
-                padding: "14px",
-                borderRadius: "14px",
-                border: "none",
-                background:
-                  vote === "real"
-                    ? `linear-gradient(180deg, rgba(${dareAccentTheme.rgb},0.94), rgba(${dareAccentTheme.rgb},0.72))`
-                    : "rgba(255,255,255,0.08)",
-                color: vote === "real" ? "#fff" : "rgba(255,255,255,0.8)",
-                fontWeight: 800,
-                fontSize: "17px",
-                cursor: "pointer",
-                textAlign: "center",
-                animation:
-                  "expandBtn 0.8s cubic-bezier(0.34,1.56,0.64,1) forwards",
-              }}
-            >
-              {vote === "real"
-                ? "You think this is Real"
-                : "You think this is Fake"}
-            </button>
-          </div>
-        )}
-        <style>{`
-          @keyframes expandBtn { from { width: 50%; opacity: 0.5; transform: scale(0.93); } to { width: 80%; opacity: 1; transform: scale(1); } }
-          @keyframes daredPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-        `}</style>
-      </div>
     </div>
   );
 }
@@ -4461,8 +3878,8 @@ function TruthConversationScreen({
   const { voteData, subscribeToVotes, unsubscribeFromVotes, getUserVote } =
     useTruthInteractionStore();
   const [shareState, setShareState] = useState<"idle" | "copied">("idle");
-  const theme = getTruthCardBackgroundTheme(post.id);
   const answerText = post.answer?.trim() || "No reply has been posted yet.";
+  const questionPhrase = post.question.match(/^([\s\S]*?)(\S+(?:\s+\S+){0,2}\s*)$/);
   const isLongQuestion = post.question.length > 120;
   const isLongAnswer = answerText.length > 220;
   const isShortAnswer = answerText.length <= 90;
@@ -4485,13 +3902,12 @@ function TruthConversationScreen({
   const resultAccent =
     leadingChoice === "truth"
       ? {
-          border: "rgba(255,255,255,0.26)",
-          glow: "rgba(255,255,255,0.14)",
-          iconBg: "rgba(255,255,255,0.12)",
-          iconText: "#d4d4d8",
-          gradient: "linear-gradient(90deg,#f8fafc,#d4d4d8,#67e8f9)",
-          wash:
-            "radial-gradient(circle at 18% -18%, rgba(255,255,255,0.2), transparent 42%), radial-gradient(circle at 88% 118%, rgba(56,189,248,0.12), transparent 38%), linear-gradient(180deg, rgba(8,18,14,0.98), rgba(3,4,3,0.99))",
+          border: "rgba(134,239,172,0.32)",
+          glow: "rgba(134,239,172,0.08)",
+          iconBg: "rgba(134,239,172,0.12)",
+          iconText: "#86efac",
+          gradient: "linear-gradient(90deg,#86efac,#4ade80)",
+          wash: "#151a17",
         }
       : {
           border: "rgba(248,113,113,0.24)",
@@ -4499,8 +3915,7 @@ function TruthConversationScreen({
           iconBg: "rgba(248,113,113,0.12)",
           iconText: "#fca5a5",
           gradient: "linear-gradient(90deg,#f87171,#fb7185,#fbbf24)",
-          wash:
-            "radial-gradient(circle at 18% -18%, rgba(248,113,113,0.18), transparent 42%), radial-gradient(circle at 88% 118%, rgba(251,191,36,0.1), transparent 38%), linear-gradient(180deg, rgba(18,9,10,0.98), rgba(3,4,3,0.99))",
+          wash: "#1a1517",
         };
 
   useEffect(() => {
@@ -4576,14 +3991,10 @@ function TruthConversationScreen({
 
       <div
         className="truth-conversation-screen flex h-full flex-col overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(circle at 50% -12%, rgba(255,255,255,0.18), transparent 34%), radial-gradient(circle at 12% 22%, rgba(56,189,248,0.12), transparent 28%), linear-gradient(180deg,#07100d,#030403 62%,#010201)",
-        }}
       >
-        <div className="relative z-20 shrink-0 px-4 pb-3 pt-[calc(var(--safe-area-top)+10px)]">
+        <div className="truth-conversation-header relative z-20 shrink-0 px-4 pb-3 pt-[calc(var(--safe-area-top)+10px)]">
           <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.68),rgba(56,189,248,0.34),transparent)]" />
-          <div className="relative flex min-h-[78px] items-center gap-3 overflow-hidden rounded-[26px] border border-white/8 bg-[radial-gradient(circle_at_18%_-28%,rgba(255,255,255,0.13),transparent_38%),radial-gradient(circle_at_92%_8%,rgba(56,189,248,0.08),transparent_34%),linear-gradient(180deg,rgba(6,8,6,0.96)_0%,rgba(10,15,10,0.94)_52%,rgba(3,4,3,0.98)_100%)] px-3.5 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.055)] backdrop-blur-2xl">
+          <div className="truth-conversation-toolbar relative flex min-h-[78px] items-center gap-3 overflow-hidden rounded-[26px] border border-white/8 bg-[radial-gradient(circle_at_18%_-28%,rgba(255,255,255,0.13),transparent_38%),radial-gradient(circle_at_92%_8%,rgba(56,189,248,0.08),transparent_34%),linear-gradient(180deg,rgba(6,8,6,0.96)_0%,rgba(10,15,10,0.94)_52%,rgba(3,4,3,0.98)_100%)] px-3.5 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.055)] backdrop-blur-2xl">
             <div className="pointer-events-none absolute inset-[1px] rounded-[25px] bg-[linear-gradient(180deg,rgba(255,255,255,0.045),transparent_48%,rgba(0,0,0,0.16))]" />
             <button
               type="button"
@@ -4600,28 +4011,7 @@ function TruthConversationScreen({
             </button>
             <div className="relative z-[1] min-w-0 flex-1">
               <div className="flex items-center gap-3">
-                <div className="flex -space-x-2.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      post.challengerId &&
-                      onNavigateToProfile?.(post.challengerId)
-                    }
-                    className="rounded-full"
-                    aria-label={`Open ${post.challenger.nickname}'s profile`}
-                  >
-                    <Avatar
-                      src={post.challenger.avatar}
-                      alt={post.challenger.nickname}
-                      size={38}
-                      fallbackText={post.challenger.nickname.charAt(0)}
-                      style={{
-                        border: "2px solid rgba(3,4,3,0.96)",
-                        boxShadow:
-                          "0 0 0 1px rgba(255,255,255,0.28), 0 10px 24px rgba(0,0,0,0.34)",
-                      }}
-                    />
-                  </button>
+                <div className="flex shrink-0">
                   <button
                     type="button"
                     onClick={() =>
@@ -4637,18 +4027,17 @@ function TruthConversationScreen({
                       fallbackText={post.receiver.nickname.charAt(0)}
                       style={{
                         border: "2px solid rgba(3,4,3,0.96)",
-                        boxShadow:
-                          "0 0 0 1px rgba(56,189,248,0.24), 0 10px 24px rgba(0,0,0,0.34)",
+                        boxShadow: "0 0 0 1px rgba(134,239,172,0.32)",
                       }}
                     />
                   </button>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-[15px] font-black leading-tight text-white">
+                  <h2 className="text-[15px] font-black leading-tight text-white">
                     {post.receiver.nickname} answered
                   </h2>
                   <p className="mt-0.5 truncate text-[12px] font-bold text-[#94a3b8]">
-                    Question from {post.challenger.nickname}
+                    {post.challenger.nickname} asked a Truth
                   </p>
                 </div>
               </div>
@@ -4677,7 +4066,7 @@ function TruthConversationScreen({
             overscrollBehavior: "contain",
           }}
         >
-          <div className="mx-auto flex max-w-[520px] flex-col gap-5 pb-4 pt-1">
+          <div className="truth-conversation-thread mx-auto flex max-w-[520px] flex-col gap-5 pb-4 pt-1">
             <div className="truth-conversation-time-chip flex justify-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/8 bg-white/[0.055] px-3.5 py-1.5 text-[11px] font-black text-[#cbd5e1] shadow-[0_14px_34px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl">
                 <span>{conversationTime}</span>
@@ -4710,8 +4099,7 @@ function TruthConversationScreen({
                 </span>
               </div>
               <div
-                className="relative max-w-[92%] overflow-hidden rounded-[28px] rounded-tl-[10px] border border-white/10 p-4 shadow-[0_20px_54px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.08)]"
-                style={{ background: theme.questionBubble }}
+                className="truth-conversation-question-bubble relative max-w-[92%] overflow-hidden rounded-[28px] rounded-tl-[10px] border border-white/10 p-4 shadow-[0_20px_54px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.08)]"
               >
                 <span className="absolute -left-1 top-4 h-4 w-4 rotate-45 border-b border-l border-white/10 bg-[inherit]" />
                 <span
@@ -4729,16 +4117,17 @@ function TruthConversationScreen({
                     </span>
                   </div>
                   <p
-                    className={`m-0 font-black text-white ${
+                    className={`truth-conversation-question-text m-0 font-black text-white ${
                       isLongQuestion ? "text-[18px]" : "text-[20px]"
                     }`}
+                    data-length={isLongQuestion ? "long" : "regular"}
                     style={{
                       lineHeight: isLongQuestion ? 1.42 : 1.28,
                       overflowWrap: "anywhere",
                       whiteSpace: "pre-wrap",
                     }}
                   >
-                    {post.question}
+                    {questionPhrase ? <>{questionPhrase[1]}<span className="truth-conversation-question-accent">{questionPhrase[2]}</span></> : post.question}
                   </p>
                   <div className="truth-conversation-status mt-3 flex items-center justify-end gap-1 text-[10px] font-black uppercase tracking-[0.12em] text-white/46">
                     <span>Asked</span>
@@ -4776,8 +4165,7 @@ function TruthConversationScreen({
                 </button>
               </div>
               <div
-                className="relative max-w-[92%] overflow-hidden rounded-[28px] rounded-tr-[10px] border border-[#f8fafc]/24 p-4 shadow-[0_20px_54px_rgba(0,0,0,0.34),0_0_42px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.09)]"
-                style={{ background: theme.answerBubble }}
+                className="truth-conversation-answer-bubble relative max-w-[92%] overflow-hidden rounded-[28px] rounded-tr-[10px] border border-[#f8fafc]/24 p-4 shadow-[0_20px_54px_rgba(0,0,0,0.34),0_0_42px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.09)]"
               >
                 <span className="absolute -right-1 top-4 h-4 w-4 rotate-45 border-r border-t border-[#f8fafc]/18 bg-[inherit]" />
                 <span
@@ -4790,7 +4178,7 @@ function TruthConversationScreen({
                 />
                 <div className="relative z-[1]">
                   <p
-                    className={`m-0 font-bold text-white/92 ${
+                    className={`truth-conversation-answer-text m-0 font-bold text-white/92 ${
                       isShortAnswer
                         ? "text-[22px] font-black"
                         : isMediumAnswer
@@ -4799,6 +4187,7 @@ function TruthConversationScreen({
                             ? "text-[16px]"
                             : "text-[17px]"
                     }`}
+                    data-length={isShortAnswer ? "short" : isMediumAnswer ? "medium" : isLongAnswer ? "long" : "regular"}
                     style={{
                       lineHeight: isShortAnswer
                         ? 1.34
@@ -4963,7 +4352,8 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
   const [phase, setPhase] = useState<"idle" | "confirming" | "voted">(
     priorVote ? "voted" : "idle",
   );
-  const [exiting, setExiting] = useState(false);
+  const [isClosingVoting, setIsClosingVoting] = useState(false);
+  const [votingClosed, setVotingClosed] = useState(Boolean(post.votingClosedAt) || (Boolean(post.votingClosesAt) && Date.parse(post.votingClosesAt!) <= Date.now()));
   const lastConversationTapRef = useRef(0);
   const conversationTapStartRef = useRef<{ x: number; y: number } | null>(null);
   const isActive = isCurrentCard ?? cardIndex === currentIndex;
@@ -4971,11 +4361,75 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
   const shouldRunPremiumMotion =
     isActive && !isDragging && !useNativeReelLayout;
   const reduceMotionDuringDrag = isDragging;
+  const highlightCircleId = useCirclesStore((state) => state.activeId);
+  const addWeekHighlight = useWeekHighlightsStore((state) => state.addHighlight);
+  const highlightSaved = useWeekHighlightsStore((state) => state.highlights.some((item) => item.circleId === highlightCircleId && item.kind === "truth" && item.sourceId === post.id));
   const truthBackground = getTruthCardBackgroundTheme(post.id);
   const interactionData = voteData[post.id];
   const answerText = getTruthAnswerText(post);
   const showAnswer = answerText.length > 0;
   const suspenseAnswerPreview = getTruthAnswerPreview(answerText);
+  const cinematicTextPreview = getCinematicTextPreviewKind(post.id, post.photoUrl, "truth") === "truth";
+  const [questionTruncated, setQuestionTruncated] = useState(false);
+  const [showFullQuestion, setShowFullQuestion] = useState(false);
+  const truthContentRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const content = truthContentRef.current;
+    if (!content) return;
+    const question = content.querySelector<HTMLElement>(".text-card-declaration > p");
+    const answer = content.querySelector<HTMLElement>("[data-truth-answer-text]");
+    if (!question) return;
+    let frame = 0;
+    let disposed = false;
+    const fit = () => {
+      if (!content.clientWidth || !content.clientHeight) return;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const minimum = (cinematicTextPreview ? 1.25 : 1.55) * rem;
+      // One shared scale keeps even a very short answer in proportion to its question.
+      // The text preview considers both pieces of copy; the measured content height
+      // then sets their final scale without borrowing space from the vote controls.
+      const maximum = cinematicTextPreview
+        ? 3.8 * rem
+        : ((post.question.length > 150 ? 2.2 : post.question.length > 85 ? 2.5 : 2.8) + 0.2) * rem;
+      const apply = (size: number) => {
+        question.style.fontSize = size + "px";
+        if (answer) answer.style.fontSize = (cinematicTextPreview
+          ? Math.max(1.2 * rem, size * 0.94)
+          : Math.max(1.5 * rem, size - 2)) + "px";
+      };
+      let low = minimum;
+      let high = maximum;
+      apply(low);
+      for (let step = 0; step < 9; step += 1) {
+        const size = (low + high) / 2;
+        apply(size);
+        const fits = content.scrollHeight <= content.clientHeight + 1 &&
+          question.scrollWidth <= question.clientWidth + 1 &&
+          (!answer || answer.scrollWidth <= answer.clientWidth + 1);
+        if (fits) low = size;
+        else high = size;
+      }
+      apply(Math.floor(low * 10) / 10);
+      if (cinematicTextPreview) {
+        const clipped = isClipped(question);
+        question.dataset.truncated = String(clipped);
+        setQuestionTruncated((previous) => previous === clipped ? previous : clipped);
+      }
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(content);
+    if (cinematicTextPreview) {
+      const heading = content.querySelector<HTMLElement>(".text-card-heading");
+      if (heading) observer.observe(heading);
+    }
+    fit();
+    void document.fonts.ready.then(() => { if (!disposed) schedule(); });
+    return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [post.question, suspenseAnswerPreview, showAnswer, phase, isActive, cinematicTextPreview]);
   const renderablePoll =
     !showAnswer && hasRenderablePoll(post.poll) ? post.poll : null;
   const pollTotalVotes = renderablePoll ? getSafePollTotal(renderablePoll) : 0;
@@ -4989,7 +4443,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
   };
 
   useEffect(() => {
-    if (!isActive || !user?.id) return;
+    if (!isActive || !user?.id || post.id.startsWith("local-truth-")) return;
     subscribeToVotes(post.id, user.id);
     return () => {
       unsubscribeFromVotes(post.id);
@@ -5014,13 +4468,9 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
   const handleSkipVoteGate = () => undefined;
 
   const handleVote = (choice: "truth" | "lie") => {
-    if (phase !== "idle" || exiting) return;
-    setExiting(true);
-    setTimeout(() => {
-      setVote(choice);
-      setExiting(false);
-      setPhase("confirming");
-    }, 260);
+    if (phase !== "idle") return;
+    setVote(choice);
+    setPhase("confirming");
   };
 
   const handleConfirm = () => {
@@ -5032,6 +4482,17 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
   };
   const handleOpenVotedStateModal = () => {
     if (vote) onOpenVoteModal(post, vote);
+  };
+  const canCloseVoting = Boolean(user?.id && post.challengerId === user.id && showAnswer && !votingClosed);
+  const closeVoting = async () => {
+    if (!canCloseVoting || isClosingVoting) return;
+    setIsClosingVoting(true);
+    try {
+      await apiFetch(`/api/truth/${encodeURIComponent(post.id)}/close`, { method: "POST" });
+      setVotingClosed(true);
+    } finally {
+      setIsClosingVoting(false);
+    }
   };
 
 
@@ -5123,38 +4584,22 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
           50%       { opacity: 1;   transform: scale(1.06); }
         }
         @keyframes expandBtn { from { opacity:0.72;transform:translate3d(0,5px,0) scale(0.97);} to {opacity:1;transform:translate3d(0,0,0) scale(1);} }
-        .truth-vote-btn,
-        .lie-vote-btn {
-          transition:
-            transform 180ms cubic-bezier(0.22,1,0.36,1),
-            box-shadow 240ms ease,
-            opacity 180ms ease;
-          will-change: transform, opacity;
+        .truth-card-slide[data-truth-card-active="true"] .text-card-declaration > span[aria-hidden="true"] {
+          animation: truthDeclarationSettle 210ms cubic-bezier(0.23,1,0.32,1) both;
         }
-        .truth-vote-btn:active,
-        .lie-vote-btn:active {
-          transform: translate3d(0,1px,0) scale(0.965);
-          transition-duration: 80ms;
+        .truth-card-slide[data-truth-card-active="true"] .text-card-declaration > p:first-of-type,
+        .truth-card-slide[data-truth-card-active="true"] .pop-truth-answer-card [data-truth-answer-text] {
+          animation: truthDeclarationSettle 260ms cubic-bezier(0.23,1,0.32,1) 35ms both;
         }
-        @keyframes truthButtonPulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), inset 0 1px 0 rgba(255,255,255,0.08); opacity: .78; }
-          15% { box-shadow: 0 0 22px 6px rgba(255,255,255,0.16), inset 0 1px 0 rgba(255,255,255,0.14); opacity: 1; }
-          35%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), inset 0 1px 0 rgba(255,255,255,0.08); opacity: .78; }
+        @keyframes truthDeclarationSettle {
+          from { opacity: 0.86; transform: translate3d(0,5px,0); }
+          to { opacity: 1; transform: translate3d(0,0,0); }
         }
-        @keyframes lieButtonPulse {
-          0%, 55% { box-shadow: 0 0 0 0 rgba(255,255,255,0), inset 0 1px 0 rgba(255,255,255,0.08); opacity: .78; }
-          70% { box-shadow: 0 0 22px 6px rgba(255,255,255,0.16), inset 0 1px 0 rgba(255,255,255,0.14); opacity: 1; }
-          88%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), inset 0 1px 0 rgba(255,255,255,0.08); opacity: .78; }
+        @media (prefers-reduced-motion: reduce) {
+          .truth-card-slide[data-truth-card-active="true"] .text-card-declaration > span[aria-hidden="true"],
+          .truth-card-slide[data-truth-card-active="true"] .text-card-declaration > p:first-of-type,
+          .truth-card-slide[data-truth-card-active="true"] .pop-truth-answer-card [data-truth-answer-text] { animation: none !important; }
         }
-        .truth-vote-btn, .lie-vote-btn { position: relative; overflow: hidden; }
-        .truth-vote-btn::before, .lie-vote-btn::before {
-          content: ""; position: absolute; inset: 0; pointer-events: none;
-          background: radial-gradient(circle at 50% 0%, rgba(255,255,255,.18), transparent 58%);
-          opacity: .36;
-        }
-        .truth-vote-btn { animation: truthButtonPulse 6s ease-in-out infinite; }
-        .lie-vote-btn { animation: lieButtonPulse 6s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .truth-vote-btn, .lie-vote-btn { animation: none !important; } }
         .truth-reel-is-scrolling [data-truth-premium-motion="true"] {
           display: none !important;
           animation: none !important;
@@ -5172,27 +4617,15 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
         }
         .truth-reel-is-scrolling .pop-truth-card-shell,
         .truth-reel-is-scrolling .pop-truth-question-card,
-        .truth-reel-is-scrolling .pop-truth-answer-card,
-        .truth-reel-is-scrolling .truth-vote-btn,
-        .truth-reel-is-scrolling .lie-vote-btn {
+        .truth-reel-is-scrolling .pop-truth-answer-card {
           box-shadow: none !important;
         }
-        .truth-reel-is-scrolling .truth-vote-btn,
-        .truth-reel-is-scrolling .lie-vote-btn {
+        .truth-reel-is-scrolling .text-card-declaration > span[aria-hidden="true"],
+        .truth-reel-is-scrolling .text-card-declaration > p:first-of-type,
+        .truth-reel-is-scrolling .pop-truth-answer-card [data-truth-answer-text] {
           animation: none !important;
           box-shadow: none !important;
           transition: none !important;
-        }
-        @keyframes btnPulseTruth {
-          0%,100%{opacity:0.88}
-          16%{opacity:1}
-          34%{opacity:0.94}
-          52%{opacity:0.88}
-        }
-        @keyframes btnPulseLie {
-          0%,52%,100%{opacity:0.82}
-          72%{opacity:1}
-          88%{opacity:0.9}
         }
         @keyframes questionReveal {
           from { opacity:0; transform: translate3d(0,10px,0) scale(0.985); }
@@ -5207,20 +4640,38 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
           50% { opacity: 0.34; transform: translate3d(4%, 3%, 0) scale(1.06); }
         }
         .truth-scroll::-webkit-scrollbar { display:none; }
+        .truth-scroll > .text-card-declaration {
+          flex: 1 0 auto;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          margin-bottom: 0;
+          padding-bottom: 0;
+        }
+        .truth-scroll > .pop-truth-answer-card {
+          flex: 1 0 auto;
+          align-content: center;
+          margin-top: 20px;
+          margin-bottom: 0;
+          padding-bottom: 12px;
+        }
       `}</style>
 
       {/* Card shell */}
       <div
         className="pop-truth-card-shell"
+        data-text-card-kind="truth"
+        data-cinematic-text-preview={cinematicTextPreview ? "truth" : undefined}
         style={{
           flex: 1,
           position: "relative",
           borderRadius: "32px",
           display: "flex",
           flexDirection: "column",
+          paddingBottom: "10px",
           overflow: "hidden",
           background:
-            "radial-gradient(circle at 50% -18%, rgba(255,255,255,0.07), transparent 34%), radial-gradient(circle at 96% 8%, rgba(56,189,248,0.08), transparent 30%), linear-gradient(180deg, rgba(16,18,20,0.98), rgba(5,6,8,0.99))",
+            "radial-gradient(circle at 50% -18%, rgba(255,255,255,0.07), transparent 34%), radial-gradient(circle at 96% 8%, rgba(74,222,128,0.08), transparent 30%), linear-gradient(180deg, rgba(16,18,20,0.98), rgba(5,6,8,0.99))",
           boxShadow: reduceMotionDuringDrag
             ? "0 12px 34px rgba(0,0,0,0.72)"
             : shouldRunPremiumMotion
@@ -5231,6 +4682,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
         }}
       >
         <div
+          data-truth-preview-decoration={cinematicTextPreview ? "" : undefined}
           style={{
             position: "absolute",
             inset: 0,
@@ -5241,6 +4693,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
           }}
         />
         <div
+          data-truth-preview-decoration={cinematicTextPreview ? "" : undefined}
           style={{
             position: "absolute",
             inset: 0,
@@ -5251,6 +4704,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
           }}
         />
         <div
+          data-truth-preview-decoration={cinematicTextPreview ? "" : undefined}
           style={{
             position: "absolute",
             inset: 0,
@@ -5260,6 +4714,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
           }}
         />
         <div
+          data-truth-preview-decoration={cinematicTextPreview ? "" : undefined}
           style={{
             position: "absolute",
             inset: 0,
@@ -5272,6 +4727,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
         {/* Scrollable content */}
         <div
           className="truth-scroll"
+          ref={truthContentRef}
           data-truth-scroll="true"
           style={{
             flex: 1,
@@ -5287,278 +4743,33 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
             flexDirection: "column",
           }}
         >
-          {/* "TRUTH OR LIE" label */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "10px",
-              marginBottom: "22px",
-            }}
-          >
-            <div
-              style={{
-                height: "1px",
-                flex: 1,
-                background:
-                  "linear-gradient(90deg, transparent, rgba(255,255,255,0.24))",
-              }}
-            />
-            <span
-              style={{
-                color: "#a7f3d0",
-                fontWeight: 900,
-                fontSize: "11px",
-                letterSpacing: "0.18em",
-                textTransform: "uppercase",
-                opacity: 0.75,
-                textShadow: "0 0 18px rgba(74,222,128,0.18)",
-              }}
-            >
-              Truth or Lie
-            </span>
-            <div
-              style={{
-                height: "1px",
-                flex: 1,
-                background:
-                  "linear-gradient(90deg, rgba(74,222,128,0.2), transparent)",
-              }}
-            />
-          </div>
-
-          {/* Avatars + names */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "0px",
-              marginBottom: "26px",
-            }}
-          >
-            {/* Challenger */}
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <div
-                style={truthAvatarRingStyle}
-              >
-                <PostAvatar
-                  src={post.challenger.avatar}
-                  name={post.challenger.nickname}
-                  size={52}
-                  style={{ display: "block", border: "2px solid #111" }}
-                />
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onNavigateToProfile && post.challengerId) {
-                    onNavigateToProfile(post.challengerId);
-                  }
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  color: "rgba(255,255,255,0.9)",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                  cursor: onNavigateToProfile ? "pointer" : "default",
-                  textDecoration: "none",
-                }}
-              >
-                {post.challenger.nickname.split(" ")[0]}
-              </button>
-            </div>
-
-            {/* Center "asked" badge */}
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "4px",
-                padding: "0 16px",
-                zIndex: 1,
-              }}
-            >
-              <div
-                style={{
-                  background:
-                    "linear-gradient(135deg, rgba(74,222,128,0.18), rgba(34,197,94,0.1))",
-                  border: "1px solid rgba(74,222,128,0.28)",
-                  borderRadius: "99px",
-                  padding: "5px 14px",
-                  boxShadow:
-                    "0 10px 24px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.06)",
-                }}
-              >
-                <span
-                  style={{
-                    color: "#4ade80",
-                    fontWeight: 800,
-                    fontSize: "12px",
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
-                    animation: shouldRunPremiumMotion
-                      ? "truthGlow 3s ease-in-out infinite"
-                      : "none",
-                    display: "inline-block",
-                  }}
-                >
-                  asked
-                </span>
-              </div>
-            </div>
-
-            {/* Receiver */}
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <div
-                style={truthAvatarRingStyle}
-              >
-                <PostAvatar
-                  src={post.receiver.avatar}
-                  name={post.receiver.nickname}
-                  size={52}
-                  style={{ display: "block", border: "2px solid #111" }}
-                />
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onNavigateToProfile && post.receiverId) {
-                    onNavigateToProfile(post.receiverId);
-                  }
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  color: "rgba(255,255,255,0.9)",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                  cursor: onNavigateToProfile ? "pointer" : "default",
-                  textDecoration: "none",
-                }}
-              >
-                {post.receiver.nickname.split(" ")[0]}
-              </button>
-            </div>
-          </div>
-
-          {/* Question block */}
-          <div
-            className="pop-truth-question-card"
-            style={{
-              position: "relative",
-              borderRadius: "26px 26px 26px 12px",
-              padding: "17px 17px 19px",
-              marginBottom: showAnswer ? "24px" : "12px",
-              marginRight: "28px",
-              background: truthBackground.questionBubble,
-              border: "1px solid rgba(74,222,128,0.16)",
-              boxShadow:
-                "0 16px 38px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -28px 60px rgba(74,222,128,0.035)",
-              overflow: "hidden",
-              isolation: "isolate",
-              animation: "none",
-            }}
-          >
-            <span
-              data-truth-premium-motion="true"
-              aria-hidden="true"
-              style={{
-                display: "block",
-                position: "absolute",
-                inset: "-40% -25%",
-                zIndex: 0,
-                background:
-                  "radial-gradient(circle at 24% 20%, rgba(255,255,255,0.14), transparent 34%), radial-gradient(circle at 70% 72%, rgba(74,222,128,0.1), transparent 34%)",
-                filter: "blur(10px)",
-                opacity: shouldRunPremiumMotion ? 0.24 : 0.12,
-                animation:
-                  shouldRunPremiumMotion
-                    ? "truthBubbleAura 7s ease-in-out 0.8s infinite"
-                    : "none",
-                willChange: shouldRunPremiumMotion
-                  ? "transform, opacity"
-                  : "auto",
-                pointerEvents: "none",
-              }}
-              />
-              <div
-                style={{
-                  position: "relative",
-                zIndex: 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "10px",
-                marginBottom: "10px",
-              }}
-            >
-              <span
-                style={{
-                  color: "#d4d4d8",
-                  fontSize: "10px",
-                  fontWeight: 900,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                }}
-              >
-                The question
-              </span>
-              <span
-                style={{
-                  minWidth: 0,
-                  color: "rgba(255,255,255,0.32)",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {post.challenger.nickname.split(" ")[0]}
-              </span>
-            </div>
-            <p
-              style={{
-                position: "relative",
-                zIndex: 1,
-                color: "#fff",
-                fontWeight: 950,
-                fontSize: post.question.length > 120 ? "19px" : "22px",
-                lineHeight: post.question.length > 120 ? 1.4 : 1.3,
-                textAlign: "left",
-                margin: 0,
-                letterSpacing: "0",
-                textShadow: "0 10px 26px rgba(0,0,0,0.34)",
-                overflowWrap: "anywhere",
-                display: "-webkit-box",
-                WebkitLineClamp: post.question.length > 160 ? 4 : 5,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-              }}
-            >
-              {post.question}
-            </p>
-          </div>
+          <TextCardHeading source={post.sourceRef} cardId={post.id} table="truths"
+            author={{ id: post.challengerId || "", name: post.challenger.nickname, avatar: post.challenger.avatar }}
+            category="Truth"
+            action="asked a"
+            accent="#86efac"
+            createdAt={post.createdAt}
+            deadline={!votingClosed ? post.votingClosesAt : undefined}
+            optionsMenu={<div className="flex items-center gap-1">{canCloseVoting ? <button type="button" onClick={(event) => { event.stopPropagation(); void closeVoting(); }} disabled={isClosingVoting} aria-label={isClosingVoting ? "Closing voting" : "Close voting"} className="pointer-events-auto relative z-20 grid h-10 w-10 place-items-center rounded-full border border-[#facc15]/35 bg-[#17130a]/90 text-[#fde68a] transition active:scale-95 disabled:opacity-50"><Check size={17} /></button> : null}<TextCardOptions items={[{
+              label: highlightSaved ? "Added to Weekly Highlights" : "Add to Weekly Highlights",
+              icon: <Sparkles size={17} />,
+              disabled: highlightSaved || !highlightCircleId || post.id.startsWith("local-") || !post.challengerId,
+              onSelect: () => { if (highlightCircleId) addWeekHighlight({
+                circleId: highlightCircleId, sourceId: post.id, kind: "truth", statement: post.question,
+                actor: { id: post.challengerId, name: post.challenger.nickname, avatar: post.challenger.avatar },
+                action: "asked", target: { id: post.receiverId, name: post.receiver.nickname, avatar: post.receiver.avatar },
+                targetType: "person", sourceSection: "upcoming",
+              }); },
+            }, {
+              label: onOpenConversation ? "View conversation" : "Preview card",
+              onSelect: onOpenConversation ? () => onOpenConversation(post) : undefined,
+              disabled: !onOpenConversation,
+            }]} /></div>}
+          />
+          <TextCardDeclaration text={post.question} accent="#86efac" compact media={Boolean(post.photoUrl)} fixedPlayLayout={!post.photoUrl} textTruncated={cinematicTextPreview && questionTruncated} onTextClick={() => setShowFullQuestion(true)} />
+          {showFullQuestion && <TextDeclarationDialog title="Full question" text={post.question} onClose={() => setShowFullQuestion(false)} />}
+          <TextCardPhoto url={post.photoUrl} alt="Photo with truth question" />
+          {cinematicTextPreview && showAnswer && !renderablePoll ? <div className="truth-preview-divider" aria-hidden="true" /> : null}
 
           {/* Poll or answer */}
           {renderablePoll ? (
@@ -5645,185 +4856,25 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
               </p>
             </div>
           ) : showAnswer ? (
-            <div
-              className="pop-truth-answer-card"
-              style={{
-                position: "relative",
-                borderRadius: "26px 26px 12px 26px",
-                padding: "15px 15px 14px",
-                marginTop: "4px",
-                marginBottom: "14px",
-                marginLeft: "28px",
-                background: truthBackground.answerBubble,
-                border: "1px solid rgba(74,222,128,0.2)",
-                boxShadow:
-                  "0 14px 34px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.06)",
-                overflow: "hidden",
-                isolation: "isolate",
-                animation: "none",
-              }}
-            >
-              <span
-                data-truth-premium-motion="true"
-                aria-hidden="true"
-                style={{
-                  display: "none",
-                  position: "absolute",
-                  inset: "-42% -24%",
-                zIndex: 0,
-                background:
-                    "radial-gradient(circle at 76% 20%, rgba(255,255,255,0.12), transparent 34%), radial-gradient(circle at 18% 74%, rgba(74,222,128,0.11), transparent 34%)",
-                  filter: "blur(10px)",
-                  opacity: shouldRunPremiumMotion ? 0.22 : 0.1,
-                  animation:
-                    shouldRunPremiumMotion
-                      ? "truthBubbleAura 7.6s ease-in-out 1.1s infinite"
-                      : "none",
-                  willChange: shouldRunPremiumMotion
-                    ? "transform, opacity"
-                    : "auto",
-                  pointerEvents: "none",
-                }}
-              />
-              <span
-                data-truth-premium-motion="true"
-                aria-hidden="true"
-                style={{
-                  display: "none",
-                  position: "absolute",
-                  inset: 0,
-                  borderRadius: "inherit",
-                  padding: "2px",
-                  background:
-                    "linear-gradient(110deg, rgba(255,255,255,0.04), rgba(74,222,128,0.86), rgba(34,197,94,0.66), rgba(16,185,129,0.58), rgba(255,255,255,0.08), rgba(167,243,208,0.5), rgba(74,222,128,0.18), rgba(255,255,255,0.04))",
-                  backgroundSize: "240% 100%",
-                  WebkitMask:
-                    "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-                  WebkitMaskComposite: "xor",
-                  maskComposite: "exclude",
-                  animation: shouldRunPremiumMotion
-                    ? "answerBorderTrace 3.8s ease-in-out infinite"
-                    : "none",
-                  transform: "translateZ(0)",
-                  willChange: "opacity",
-                  pointerEvents: "none",
-                  zIndex: 1,
-                }}
-              />
-              <span
-                data-truth-premium-motion="true"
-                aria-hidden="true"
-                style={{
-                  display: "none",
-                  position: "absolute",
-                  inset: "1px",
-                  borderRadius: "inherit",
-                  border: "1px solid rgba(74,222,128,0.24)",
-                  boxShadow:
-                    "0 0 0 1px rgba(74,222,128,0.24), 0 0 24px rgba(74,222,128,0.18), inset 0 0 18px rgba(74,222,128,0.09)",
-                  animation: shouldRunPremiumMotion
-                    ? "answerBorderGlow 2.6s ease-in-out infinite"
-                    : "none",
-                  transform: "translateZ(0)",
-                  willChange: "opacity",
-                  pointerEvents: "none",
-                  zIndex: 1,
-                }}
-              />
-              <div
-                style={{
-                  position: "relative",
-                  zIndex: 2,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "12px",
-                  marginBottom: "12px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    minWidth: 0,
-                    color: "#e5e7eb",
-                    fontSize: "11px",
-                    fontWeight: 950,
-                    letterSpacing: "0.09em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Answered
-                </div>
+            <div className="pop-truth-answer-card mt-4 mb-3 grid shrink-0 grid-cols-[36px_minmax(0,1fr)] items-start gap-3">
+              <PostAvatar src={post.receiver.avatar} name={post.receiver.nickname} size={36} style={{ flexShrink: 0 }} />
+              <div className="min-w-0">
+                <p className="m-0 mb-2.5 text-[16px] font-medium leading-snug text-white/70 [overflow-wrap:anywhere]">
+                  <span className="font-extrabold text-white">{post.receiver.nickname}</span> answered
+                </p>
                 <button
                   type="button"
                   aria-label="Reveal full reply"
+                  disabled={!onOpenConversation}
                   onClick={(event) => {
                     event.stopPropagation();
                     onOpenConversation?.(post);
                   }}
-                  style={{
-                    height: "32px",
-                    minWidth: "78px",
-                    padding: "0 12px",
-                    borderRadius: "999px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "5px",
-                    color: "#d4d4d8",
-                    background:
-                      "linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.075))",
-                    border: "1px solid rgba(255,255,255,0.24)",
-                    boxShadow:
-                      "0 10px 22px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.08)",
-                    fontSize: "10px",
-                    fontWeight: 950,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    cursor: onOpenConversation ? "pointer" : "default",
-                    flexShrink: 0,
-                    pointerEvents: "auto",
-                    WebkitTapHighlightColor: "transparent",
-                  }}
+                  className="m-0 block min-h-11 w-full border-0 bg-transparent p-0 text-left text-[clamp(32px,9.3vw,40px)] font-bold leading-[1.2] tracking-[-0.02em] text-white/95 [overflow-wrap:anywhere]"
                 >
-                  <Eye size={13} strokeWidth={2.8} />
-                  Reveal
+                  <span data-truth-answer-text className="block">{suspenseAnswerPreview}</span>
+                  {cinematicTextPreview && onOpenConversation ? <span className="truth-preview-reveal-hint" aria-hidden="true">Reveal full reply <span>→</span></span> : null}
                 </button>
-              </div>
-              <div
-                style={{
-                  position: "relative",
-                  zIndex: 2,
-                  display: "flex",
-                  gap: "12px",
-                  alignItems: "center",
-                }}
-              >
-                <PostAvatar
-                  src={post.receiver.avatar}
-                  name={post.receiver.nickname}
-                  size={36}
-                  style={{ flexShrink: 0 }}
-                />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <p
-                    style={{
-                      color: "#fff",
-                      fontSize:
-                        suspenseAnswerPreview.length <= 16 ? "22px" : "19px",
-                      lineHeight: 1.18,
-                      margin: 0,
-                      fontWeight: 950,
-                      letterSpacing: "0",
-                      overflowWrap: "anywhere",
-                      textShadow: "0 12px 28px rgba(0,0,0,0.34)",
-                    }}
-                  >
-                    {suspenseAnswerPreview}
-                  </p>
-                </div>
               </div>
             </div>
           ) : null}
@@ -5847,28 +4898,18 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
             zIndex: 1,
           }}
         >
-          {/* Micro-hint */}
-          {phase === "idle" && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", margin: "0 0 12px" }}>
-              <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "11px", textAlign: "center", margin: 0, letterSpacing: "0.04em" }}>
-                {showVoteGate ? "Watch before you vote." : "Call it."}
-              </p>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenVoteModal(post, vote === "lie" ? "lie" : "truth");
-                }}
-                aria-label="See who voted"
-                style={{ display: "flex", alignItems: "center", padding: 0, border: 0, background: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer" }}
+          {Boolean(interactionData?.total) && phase === "idle" ? (
+            <div className="mb-2 flex justify-end">
+              <span
+                style={{ display: "flex", alignItems: "center", padding: 0, color: "rgba(255,255,255,0.4)" }}
               >
                 {(interactionData?.truthVoters || []).concat(interactionData?.lieVoters || []).slice(0, 5).map((voter, index) => (
                   <Avatar key={voter.id} src={voter.avatarUrl} alt={voter.displayName} size={22} fallbackText={voter.displayName.charAt(0)} userId={voter.ouserId} username={voter.username} disableRealtime className="-ml-1.5 first:ml-0 shrink-0 ring-2 ring-[#101214]" style={{ zIndex: 5 - index }} />
                 ))}
                 {interactionData?.total && interactionData.total > 5 ? <span style={{ marginLeft: "7px", fontSize: "10px", fontWeight: 900 }}>+{interactionData.total - 5}</span> : null}
-              </button>
+              </span>
             </div>
-          )}
+          ) : null}
 
           {showVoteGate ? (
             <div
@@ -5886,7 +4927,7 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
                   borderRadius: "18px",
                   border: "1px solid rgba(255,255,255,0.18)",
                   background:
-                    "linear-gradient(135deg, rgba(255,255,255,0.1), rgba(56,189,248,0.07)), rgba(255,255,255,0.035)",
+                    "linear-gradient(135deg, rgba(255,255,255,0.1), rgba(74,222,128,0.07)), rgba(255,255,255,0.035)",
                   boxShadow:
                     "0 14px 34px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.06)",
                   display: "flex",
@@ -5949,157 +4990,24 @@ export const SwipeableTruthCard = React.memo(function SwipeableTruthCard({
                 Skip
               </button>
             </div>
-          ) : phase === "idle" ? (
-            <div
-              style={{
-                display: "flex",
-                gap: "10px",
-                opacity: exiting ? 0 : 1,
-                transform: exiting
-                  ? "scale(0.93) translateY(5px)"
-                  : "scale(1) translateY(0)",
-                transition: "opacity 0.22s ease, transform 0.22s ease",
-              }}
-            >
-              <button
-                className="truth-vote-btn"
-                onClick={() => handleVote("truth")}
-                style={{
-                  flex: 1,
-                  padding: "17px",
-                  borderRadius: "18px",
-                  border: "1px solid rgba(74,222,128,0.25)",
-                  background: "rgba(74,222,128,0.08)",
-                  color: "rgba(74,222,128,0.9)",
-                  fontWeight: 900,
-                  fontSize: "16px",
-                  cursor: "pointer",
-                  letterSpacing: "0.02em",
-                  touchAction: "manipulation",
-                  WebkitTapHighlightColor: "transparent",
-                  boxShadow: "0 9px 26px rgba(74,222,128,0.18)",
-                  animation: shouldRunPremiumMotion
-                    ? "truthButtonPulse 6s ease-in-out infinite"
-                    : "none",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "7px",
-                }}
-              >
-                <span style={{ fontSize: "18px" }}>T</span> Truth
-              </button>
-              <button
-                className="lie-vote-btn"
-                onClick={() => handleVote("lie")}
-                style={{
-                  flex: 1,
-                  padding: "17px",
-                  borderRadius: "18px",
-                  border: "1px solid rgba(255,80,80,0.25)",
-                  background: "rgba(255,80,80,0.08)",
-                  color: "rgba(255,160,160,0.9)",
-                  fontWeight: 900,
-                  fontSize: "16px",
-                  cursor: "pointer",
-                  letterSpacing: "0.02em",
-                  touchAction: "manipulation",
-                  WebkitTapHighlightColor: "transparent",
-                  boxShadow: "0 9px 24px rgba(255,80,80,0.14)",
-                  animation: shouldRunPremiumMotion
-                    ? "lieButtonPulse 6s ease-in-out infinite"
-                    : "none",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "7px",
-                }}
-              >
-                <span style={{ fontSize: "18px" }}>L</span> Lie
-              </button>
-            </div>
-          ) : phase === "confirming" ? (
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <button
-                onClick={handleConfirm}
-                style={{
-                  width: "80%",
-                  padding: "17px",
-                  borderRadius: "18px",
-                  border:
-                    vote === "lie" ? "1px solid rgba(255,80,80,0.3)" : "none",
-                  background:
-                    vote === "truth" ? "#4ade80" : "rgba(255,80,80,0.12)",
-                  color: vote === "truth" ? "#000" : "rgba(255,160,160,0.9)",
-                  fontWeight: 900,
-                  fontSize: "16px",
-                  cursor: "pointer",
-                  textAlign: "center",
-                  animation:
-                    "expandBtn 0.34s cubic-bezier(0.22,1,0.36,1) forwards",
-                  boxShadow:
-                    vote === "truth"
-                      ? "0 10px 24px rgba(74,222,128,0.28)"
-                      : "none",
-                  letterSpacing: "0.02em",
-                  touchAction: "manipulation",
-                  WebkitTapHighlightColor: "transparent",
-                  transition:
-                    "transform 160ms cubic-bezier(0.22,1,0.36,1), box-shadow 220ms ease, opacity 160ms ease",
-                }}
-              >
-                {vote === "truth"
-                  ? "You think this is truth"
-                  : "You think this is a lie"}
-              </button>
-            </div>
           ) : (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "10px",
-                padding: "17px",
-                borderRadius: "18px",
-                background:
-                  vote === "truth"
-                    ? "rgba(74,222,128,0.1)"
-                    : "rgba(255,80,80,0.08)",
-                border:
-                  vote === "truth"
-                    ? "1px solid rgba(74,222,128,0.3)"
-                    : "1px solid rgba(255,80,80,0.2)",
-              }}
-            >
-              <button
-                onClick={handleOpenVotedStateModal}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  color:
-                    vote === "truth" ? "#4ade80" : "rgba(255,160,160,0.85)",
-                  fontWeight: 800,
-                  fontSize: "16px",
-                  letterSpacing: "0.02em",
-                  cursor: "pointer",
-                }}
-              >
-                {vote === "truth"
-                  ? "You think this is truth"
-                  : "You think this is a lie"}
-              </button>
-              <span
-                style={{
-                  color: "rgba(255,255,255,0.25)",
-                  fontSize: "12px",
-                  marginLeft: "auto",
-                }}
-              >
-                tap to see results
-              </span>
-            </div>
+            <TextCardVoteControls
+              selectedVote={vote || undefined}
+              onCommit={(choice) => handleVote(choice as "truth" | "lie")}
+              onShowVoters={phase === "confirming" ? handleConfirm : handleOpenVotedStateModal}
+              options={[
+                {
+                  value: "truth", label: "Truth", selectedLabel: "You think this is truth",
+                  baseClass: "truth-vote-btn border-[#4ade80]/40 bg-[#4ade80]/14 text-[#bbf7d0]",
+                  selectedClass: "border-[#4ade80]/55 bg-[#4ade80] text-[#06160b]",
+                },
+                {
+                  value: "lie", label: "Lie", selectedLabel: "You think this is a lie",
+                  baseClass: "lie-vote-btn border-[#fda4af]/40 bg-[#fda4af]/14 text-[#ffc2cc]",
+                  selectedClass: "border-[#fb7185]/55 bg-[#fb7185] text-[#21090f]",
+                },
+              ]}
+            />
           )}
         </div>
       </div>
@@ -6145,24 +5053,24 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
 
   return (
     <div
-      className="rounded-2xl p-4 mb-4 border card transition-all duration-300 w-full overflow-hidden"
+      className="mb-4 w-full overflow-hidden rounded-[28px] border card transition-all duration-300"
       style={{
         WebkitTapHighlightColor: "transparent",
         outline: "none",
-        background: truthBackground.legacyShell,
-        borderColor: "rgba(255,255,255,0.08)",
+        background: `linear-gradient(145deg, ${truthBackground.legacyShell}, rgba(8,13,11,0.98))`,
+        borderColor: "rgba(255,255,255,0.09)",
         boxShadow:
-          "0 18px 44px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.055)",
-        padding: "16px",
+          "0 24px 58px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.06)",
+        padding: "18px",
       }}
     >
-      <InteractionReceipt id={post.id} table="truths" />
+
       <div
         style={{
           display: "flex",
           alignItems: "center",
           gap: "8px",
-          marginBottom: "14px",
+          marginBottom: "18px",
           flexWrap: "nowrap",
           overflow: "hidden",
         }}
@@ -6170,13 +5078,13 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
         <PostAvatar
           src={post.challenger.avatar}
           name={post.challenger.nickname}
-          size={52}
+          size={46}
         />
         <span
           style={{
             color: "#fff",
             fontWeight: 700,
-            fontSize: "18px",
+            fontSize: "16px",
             whiteSpace: "nowrap",
             flexShrink: 0,
           }}
@@ -6187,7 +5095,8 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
           style={{
             color: "#4ade80",
             fontWeight: 700,
-            fontSize: "18px",
+            fontSize: "12px",
+            letterSpacing: "0.12em",
             whiteSpace: "nowrap",
             flexShrink: 0,
             animation: "truthFade 3s ease-in-out infinite",
@@ -6212,7 +5121,7 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
           {post.receiver.nickname.split(" ")[0]}
         </span>
       </div>
-      <p className="text-white text-lg">
+      <p className="text-white text-[15px] font-bold uppercase tracking-[0.12em] text-white/55">
         to say <span className="text-white font-bold text-lg">the</span>{" "}
         <span
           className="text-[#4ade80] font-bold text-lg"
@@ -6223,7 +5132,7 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
         about
       </p>
       <div
-        className="rounded-xl p-5 mt-2 mb-4"
+        className="mt-3 mb-5 rounded-[22px] p-5"
         style={{
           background: truthBackground.legacyQuestion,
           border: "1px solid rgba(74,222,128,0.16)",
@@ -6232,14 +5141,15 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
         }}
       >
         <p
-          className="text-white font-black text-lg leading-snug"
+          className="text-white font-black leading-[1.08] tracking-[-0.02em]"
           style={{
             overflowWrap: "anywhere",
             display: "-webkit-box",
             WebkitLineClamp: post.question.length > 160 ? 4 : 5,
             WebkitBoxOrient: "vertical",
             overflow: "hidden",
-            textShadow: "0 10px 24px rgba(0,0,0,0.3)",
+            fontSize: "clamp(25px, 7vw, 34px)",
+            textShadow: "0 8px 22px rgba(0,0,0,0.24)",
           }}
         >
           {post.question}
@@ -6329,6 +5239,7 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
         {phase === "idle" ? (
           <div style={{ display: "flex", gap: "10px" }}>
             <button
+              className="play-card-final-choice"
               onClick={() => handleVote("truth")}
               style={{
                 flex: 1,
@@ -6337,15 +5248,13 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
                 border: "none",
                 background: "#4ade80",
                 color: "#000",
-                fontWeight: 800,
-                fontSize: "16px",
                 cursor: "pointer",
-                animation: "btnPulseTruth 6s ease-in-out infinite",
               }}
             >
               Truth
             </button>
             <button
+              className="play-card-final-choice"
               onClick={() => handleVote("lie")}
               style={{
                 flex: 1,
@@ -6354,10 +5263,7 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
                 border: "1px solid rgba(255,255,255,0.15)",
                 background: "rgba(255,255,255,0.08)",
                 color: "rgba(255,255,255,0.8)",
-                fontWeight: 800,
-                fontSize: "16px",
                 cursor: "pointer",
-                animation: "btnPulseLie 6s ease-in-out infinite",
               }}
             >
               Lie
@@ -6426,8 +5332,6 @@ export function TruthCard({ post, onVoteClick }: TruthCardProps) {
         <style>{`
           @keyframes expandBtn { from { opacity: 0.72; transform: translate3d(0,5px,0) scale(0.97); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
           @keyframes truthFade { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-          @keyframes btnPulseTruth { 0%,100%{opacity:0.88} 16%{opacity:1} 34%{opacity:0.94} 52%{opacity:0.88} }
-          @keyframes btnPulseLie { 0%,52%,100%{opacity:0.82} 72%{opacity:1} 88%{opacity:0.9} }
           .card:focus, .card:active { outline: none !important; box-shadow: none !important; }
         `}</style>
       </div>
@@ -6448,16 +5352,18 @@ const formatTimestamp = (timestamp: any): string => {
 };
 
 // ─── MainScreen ───────────────────────────────────────────────────────────────
-type MainScreenView = "truth" | "dares";
-type DareAudience = "friends" | "community";
-type TruthSectionView =
+export type MainScreenView = "truth" | "dares";
+export type DareAudience = "friends" | "community";
+export type TruthSectionView =
   | "truths"
   | "all"
   | "predictions"
+  | "deals"
   | "rumours"
   | "promises"
   | "custom";
 type TextCardPostKind =
+  | "truth"
   | "prediction"
   | "deal"
   | "rumour"
@@ -6466,6 +5372,8 @@ type TextCardPostKind =
 type TextCardReturnRequest = {
   kind: TextCardPostKind;
   nonce: number;
+  focusId?: string;
+  deadlineReview?: boolean;
 };
 
 function getTruthSectionForTextCard(_kind: TextCardPostKind): TruthSectionView {
@@ -6479,8 +5387,13 @@ export function MainScreen({
   onNavigateToProfile: _onNavigateToProfile,
   focusRequest,
   activeView: activeViewProp,
+  onActiveViewChange,
   initialDareAudience = "friends",
   showViewToggle = true,
+  embeddedList = false,
+  headerContent,
+  truthLabel = "Play",
+  dareLabel = "Dares",
   resetKey,
   openCommunityHubRequestKey,
   textCardReturnRequest,
@@ -6490,8 +5403,13 @@ export function MainScreen({
   onNavigateToChat: () => void;
   onNavigateToProfile?: (userId: string) => void;
   activeView?: MainScreenView;
+  onActiveViewChange?: (view: MainScreenView) => void;
   initialDareAudience?: DareAudience;
   showViewToggle?: boolean;
+  embeddedList?: boolean;
+  headerContent?: React.ReactNode;
+  truthLabel?: string;
+  dareLabel?: string;
   resetKey?: number;
   openCommunityHubRequestKey?: number;
   textCardReturnRequest?: TextCardReturnRequest | null;
@@ -6502,7 +5420,10 @@ export function MainScreen({
   } | null;
 }) {
   const { user } = useAuthStore();
+  const showcaseMode = useShowcaseMode();
   const userId = user?.id;
+  const truthCardComments = useTruthInteractionStore((state) => state.comments);
+  const truthCardVotes = useTruthInteractionStore((state) => state.voteData);
   const {
     truthPosts,
     darePosts,
@@ -6527,6 +5448,8 @@ export function MainScreen({
   );
   const [truthSectionView, setTruthSectionView] =
     useState<TruthSectionView>("all");
+  const [textLifecycleSection, setTextLifecycleSection] =
+    useState<TextCardLifecycleSection>("upcoming");
   const [showTruthFilters, setShowTruthFilters] = useState(false);
   const [deadlineReviewOpen, setDeadlineReviewOpen] = useState(false);
   const [deadlineReviewCount, setDeadlineReviewCount] = useState(0);
@@ -6561,7 +5484,16 @@ export function MainScreen({
     useState<CommunityChallenge[]>([]);
   const [joinedCommunityChallengeIds, setJoinedCommunityChallengeIds] =
     useState<Set<string>>(() => new Set());
-  const canSwitchViewsInternally = showViewToggle;
+  const canSwitchViewsInternally = showViewToggle && !embeddedList;
+
+  const selectMainView = React.useCallback(
+    (view: MainScreenView) => {
+      setActiveView(view);
+      setShowTruthFilters(false);
+      onActiveViewChange?.(view);
+    },
+    [onActiveViewChange],
+  );
 
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [currentTruthIndex, setCurrentTruthIndex] = useState(0);
@@ -6594,6 +5526,10 @@ export function MainScreen({
     const frame = window.requestAnimationFrame(() => {
       setActiveView("truth");
       setTruthSectionView(getTruthSectionForTextCard(textCardReturnRequest.kind));
+      setDeadlineReviewOpen(Boolean(textCardReturnRequest.deadlineReview));
+      setTextLifecycleSection(
+        textCardReturnRequest.deadlineReview ? "needs_result" : "upcoming",
+      );
       setShowTruthFilters(false);
       currentTruthIndexRef.current = 0;
       setCurrentTruthIndex(0);
@@ -6651,7 +5587,15 @@ export function MainScreen({
 
   const orderedTruthPosts = React.useMemo(
     () => {
-      const rankedTruths = rankDeckByVoteState(displayTruthPosts, (postId) =>
+      const previewTruths: TruthPost[] = showcaseMode && (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_ALL_PREVIEWS === 'true') ? [{
+        id: 'local-truth-card-preview',
+        challenger: { nickname: 'Rohan · preview', avatar: '/images/friend-circle-previews/rohan.webp' },
+        receiver: { nickname: 'Priya · preview', avatar: '/images/feed-avatars/priya.webp' },
+        question: 'What is your most chaotic habit?',
+        answer: 'I say on my way before I get dressed.',
+        state: 'APPROVED', createdAt: '2026-10-28T12:00:00.000Z',
+      }] : [];
+      const rankedTruths = rankDeckByVoteState([...displayTruthPosts, ...previewTruths], (postId) =>
         Boolean(sessionVoteSnapshot.truthVotes[postId]),
       );
       const focusedTruthId =
@@ -6669,7 +5613,7 @@ export function MainScreen({
         ...rankedTruths.filter((truth) => truth.id !== focusedTruthId),
       ];
     },
-    [displayTruthPosts, focusRequest, sessionVoteSnapshot],
+    [displayTruthPosts, focusRequest, sessionVoteSnapshot, showcaseMode],
   );
   const truthReelContainerRef = useRef<HTMLDivElement>(null);
   const truthScrollFrame = useRef<number | null>(null);
@@ -6720,11 +5664,8 @@ export function MainScreen({
     const deltaX = touch.clientX - startX;
     if (Math.abs(deltaX) > Math.abs(deltaY)) return;
 
-    const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
     const atTop = container.scrollTop <= 2 && deltaY > 0;
-    const atBottom = container.scrollTop >= maxScrollTop - 2 && deltaY < 0;
-    const nextProgress =
-      atTop || atBottom ? Math.min(1, Math.abs(deltaY) / 76) : 0;
+    const nextProgress = atTop ? Math.min(1, deltaY / 76) : 0;
     truthPullProgressRef.current = nextProgress;
     setTruthRefreshPullProgress(nextProgress);
   };
@@ -6863,6 +5804,7 @@ export function MainScreen({
   }, [isActive, userId]);
 
   const handleVoteClick = React.useCallback((dare: DarePost) => {
+    if (dare.preview) return;
     setSelectedDare(dare);
     setShowVoteModal(true);
   }, []);
@@ -6887,6 +5829,10 @@ export function MainScreen({
   );
   const handleTruthVoteClick = React.useCallback(
     (post: TruthPost, choice: "truth" | "lie") => {
+      if (post.id.startsWith('local-truth-')) {
+        handleOpenTruthModal(post, choice);
+        return;
+      }
       if (userId) {
         const { recordVote } = useTruthInteractionStore.getState();
         recordVote(post.id, userId, choice.toUpperCase() as "TRUTH" | "LIE");
@@ -6903,19 +5849,35 @@ export function MainScreen({
         id: `truth-${post.id}`,
         createdAt: post.createdAt,
         render: (isActive, isScrolling) => (
-          <SwipeableTruthCard
-            post={post}
-            onVoteClick={handleTruthVoteClick}
-            onOpenVoteModal={handleOpenTruthModal}
-            onOpenConversation={setSelectedTruthConversation}
-            cardIndex={0}
-            currentIndex={0}
-            isDragging={isScrolling}
-            isCurrentCard={isActive}
-            lockInternalScroll
-            compactTopInset
-            onNavigateToProfile={_onNavigateToProfile}
-          />
+          <div className="h-full w-full">
+          {post.id === "local-truth-card-preview" ? <PreviewTextCardFlip
+            front={<SwipeableTruthCard post={post} onVoteClick={handleTruthVoteClick} onOpenVoteModal={handleOpenTruthModal} onOpenConversation={setSelectedTruthConversation} cardIndex={0} currentIndex={0} isDragging={isScrolling} isCurrentCard={isActive} lockInternalScroll compactTopInset onNavigateToProfile={_onNavigateToProfile} />}
+            author={{ id: post.challengerId || "", name: post.challenger.nickname, avatar: post.challenger.avatar }} category="Truth" accent="#86efac" statement={post.question} cardId={post.id}
+          /> : <PreviewTextCardFlip
+            front={<SwipeableTruthCard
+              post={post}
+              onVoteClick={handleTruthVoteClick}
+              onOpenVoteModal={handleOpenTruthModal}
+              onOpenConversation={setSelectedTruthConversation}
+              cardIndex={0}
+              currentIndex={0}
+              isDragging={isScrolling}
+              isCurrentCard={isActive}
+              lockInternalScroll
+              compactTopInset
+              onNavigateToProfile={_onNavigateToProfile}
+            />}
+            author={{ id: post.challengerId || "", name: post.challenger.nickname, avatar: post.challenger.avatar }}
+            category="Truth" accent="#86efac" statement={post.question} cardId={post.id}
+            photoUrl={post.photoUrl} sourceRef={post.sourceRef} createdAt={post.createdAt}
+            sourceTable="truths"
+            comments={(truthCardComments[post.id] || []).map((comment) => ({ id: comment.id, text: comment.text, author: { name: comment.displayName || comment.username, avatar: comment.avatarUrl } }))}
+            voters={[...(truthCardVotes[post.id]?.truthVoters || []), ...(truthCardVotes[post.id]?.lieVoters || [])].map((voter) => ({ id: voter.ouserId, name: voter.displayName, avatar: voter.avatarUrl }))}
+            votes={Object.fromEntries([...(truthCardVotes[post.id]?.truthVoters || []), ...(truthCardVotes[post.id]?.lieVoters || [])].map((voter) => [voter.ouserId, voter.vote]))}
+            voteValues={["TRUTH", "LIE"]}
+            onPostComment={async (text) => { if (user) await useTruthInteractionStore.getState().addComment(post.id, user.id, user.username || "", user.displayName || user.username || "You", user.avatar || "", text); }}
+          />}
+          </div>
         ),
       })),
     [
@@ -6923,6 +5885,9 @@ export function MainScreen({
       handleOpenTruthModal,
       handleTruthVoteClick,
       orderedTruthPosts,
+      truthCardComments,
+      truthCardVotes,
+      user,
     ],
   );
   const handleCloseTruthModal = React.useCallback(() => {
@@ -6979,9 +5944,11 @@ export function MainScreen({
     [user?.avatar, user?.displayName, user?.id, user?.username],
   );
   const handleOpenComments = React.useCallback((dare: DarePost) => {
+    if (dare.preview) return;
     setReelCommentsDare(dare);
   }, []);
   const handleOpenShare = React.useCallback((dare: DarePost) => {
+    if (dare.preview) return;
     setReelShareDare(dare);
   }, []);
 
@@ -7042,6 +6009,13 @@ export function MainScreen({
     const rankedDares = rankDeckByVoteState(publishableDares, (postId) =>
       Boolean(sessionVoteSnapshot.dareVotes[postId]),
     );
+    // Keep showcase fixtures out of persisted stores, real counts, and subscriptions.
+    // This deployment can explicitly show the full sample deck in production.
+    if (showcaseMode && (process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_SHOW_ALL_PREVIEWS === "true")) rankedDares.push(...DARE_PREVIEW_POSTS);
+    if (showcaseMode && focusRequest?.view === "dares" && focusRequest.post.id.startsWith("local-dare-preview-") && !rankedDares.some((dare) => dare.id === focusRequest.post.id)) {
+      const focusedPreview = DARE_PREVIEW_POSTS.find((dare) => dare.id === focusRequest.post.id);
+      if (focusedPreview) rankedDares.unshift(focusedPreview);
+    }
     const focusedDareId =
       focusRequest?.view === "dares" ? focusRequest.post.id : null;
 
@@ -7054,7 +6028,7 @@ export function MainScreen({
       focusedDare,
       ...rankedDares.filter((dare) => dare.id !== focusedDareId),
     ];
-  }, [displayDarePosts, focusRequest, sessionVoteSnapshot]);
+  }, [displayDarePosts, focusRequest, sessionVoteSnapshot, showcaseMode]);
 
   const registerDareCardVisit = React.useCallback((dareId: string) => {
     if (visitedDareEntryIds.current.has(dareId)) {
@@ -7229,6 +6203,7 @@ export function MainScreen({
   );
 
   useEffect(() => {
+    if (embeddedList) return;
     const container = reelContainerRef.current;
     if (!container) return;
 
@@ -7238,7 +6213,7 @@ export function MainScreen({
     return () => {
       container.removeEventListener("wheel", handleDareReelWheel);
     };
-  }, [handleDareReelWheel]);
+  }, [embeddedList, handleDareReelWheel]);
 
   const handleDareReelTouchStart = React.useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
@@ -7283,6 +6258,21 @@ export function MainScreen({
     if (activeView !== "dares") return;
     const container = reelContainerRef.current;
     if (!container) return;
+    if (embeddedList) {
+      const visibleCards = new Map<number, number>();
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => visibleCards.set(Number((entry.target as HTMLElement).dataset.reelIndex), entry.intersectionRatio));
+        const mostVisible = [...visibleCards].sort((a, b) => b[1] - a[1])[0];
+        const index = mostVisible && mostVisible[1] > 0 ? mostVisible[0] : -1;
+        if (index === activeReelIndexRef.current) return;
+        activeReelIndexRef.current = index;
+        setActiveReelIndex(index);
+        const dare = sortedDarePosts[index];
+        if (dare) registerDareCardVisit(dare.id);
+      }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+      container.querySelectorAll("[data-reel-index]").forEach((card) => observer.observe(card));
+      return () => observer.disconnect();
+    }
     const handleScroll = () => {
       if (reelScrollFrame.current !== null) return;
       reelScrollFrame.current = window.requestAnimationFrame(() => {
@@ -7311,7 +6301,7 @@ export function MainScreen({
         reelScrollFrame.current = null;
       }
     };
-  }, [activeView, registerDareCardVisit, sortedDarePosts]);
+  }, [activeView, embeddedList, dareAudience, registerDareCardVisit, sortedDarePosts]);
 
   useEffect(() => {
     if (activeView !== "truth") return;
@@ -7442,8 +6432,12 @@ export function MainScreen({
 
     const container = reelContainerRef.current;
     if (!container) return;
-    container.scrollTop = container.clientHeight * targetIndex;
-  }, [activeView, activeViewProp, focusRequest, sortedDarePosts]);
+    if (embeddedList) {
+      container.querySelector<HTMLElement>(`[data-reel-index="${targetIndex}"]`)?.scrollIntoView({ block: "center" });
+    } else {
+      container.scrollTop = container.clientHeight * targetIndex;
+    }
+  }, [activeView, activeViewProp, embeddedList, focusRequest, sortedDarePosts]);
 
   useEffect(() => {
     if (activeView === "truth") {
@@ -7534,194 +6528,155 @@ export function MainScreen({
     const distanceY = Math.abs(touchStartY - touchEndY);
     if (Math.abs(distanceX) > minSwipeDistance && distanceX > distanceY * 0.6) {
       setIsTransitioning(true);
-      if (distanceX > 0) setActiveView("truth");
-      else setActiveView("dares");
+      if (distanceX > 0) selectMainView("truth");
+      else selectMainView("dares");
       setTimeout(() => setIsTransitioning(false), 300);
     }
   };
-
-  const NavHeader = () => (
-    <div
-      className="pop-main-nav-header"
-      style={{
-        flexShrink: 0,
-        paddingTop: "calc(var(--safe-area-top) + 6px)",
-        background: "transparent",
-        borderBottom: "none",
-        backdropFilter: "none",
-        WebkitBackdropFilter: "none",
-        position: "relative",
-        overflow: "visible",
-        zIndex: 4,
-      }}
-    >
-      <div className="px-4 pb-4">
-        {showViewToggle ? (
-          <div className="pop-main-toggle mx-auto grid max-w-sm grid-cols-2 rounded-full border border-white/10 bg-black/46 p-1 shadow-[0_18px_44px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_-1px_0_rgba(255,255,255,0.03)] backdrop-blur-xl">
-            <button
-              onClick={() => setActiveView("dares")}
-              className={`flex min-h-[44px] items-center justify-center rounded-full px-4 text-[14px] font-black transition-all ${
-                activeView === "dares"
-                  ? "bg-white text-black shadow-[0_14px_30px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.72)]"
-                  : "text-white/48 hover:text-white/72"
-              }`}
-            >
-              Dares
-            </button>
-            <button
-              onClick={() => setActiveView("truth")}
-              className={`flex min-h-[44px] items-center justify-center rounded-full px-4 text-[14px] font-black transition-all ${
-                activeView === "truth"
-                  ? "bg-white text-black shadow-[0_14px_30px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.72)]"
-                  : "text-white/48 hover:text-white/72"
-              }`}
-            >
-              Truth
-            </button>
-          </div>
-        ) : activeView === "dares" ? (
-          <div
-            className="mx-auto grid max-w-sm grid-cols-2"
-            style={{
-              borderRadius: "999px",
-              border: "1px solid rgba(255,255,255,0.10)",
-              background: "rgba(0,0,0,0.46)",
-              boxShadow:
-                "0 18px 44px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -1px 0 rgba(255,255,255,0.03)",
-              padding: 4,
-              backdropFilter: "blur(16px)",
-              WebkitBackdropFilter: "blur(16px)",
-            }}
-          >
-            {(["friends", "community"] as const).map((section) => (
-              <button
-                key={section}
-                type="button"
-                onClick={() => setDareAudience(section)}
-                className={`flex min-h-[44px] items-center justify-center rounded-full px-4 text-[14px] font-black capitalize transition-all ${
-                  dareAudience === section
-                    ? "bg-white text-black shadow-[0_14px_30px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.72)]"
-                    : "text-white/48 hover:text-white/72"
-                }`}
-              >
-                {section}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="pop-main-toggle mx-auto flex max-w-sm items-center justify-center rounded-full border border-white/10 bg-black/46 px-4 py-3 shadow-[0_18px_44px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_-1px_0_rgba(255,255,255,0.03)] backdrop-blur-xl">
-            <span className="text-sm font-black uppercase tracking-[0.18em] text-white/72">
-              {activeView === "truth" ? "Truth" : "Feed"}
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
 
   const truthFilterOptions = [
     ["all", "All cards"],
     ["truths", "Truths"],
     ["predictions", "Predictions"],
+    ["deals", "Deals"],
     ["rumours", "Rumours"],
     ["promises", "Promises"],
     ["custom", "Custom"],
   ] as const;
   const activeTruthFilterLabel =
-    truthFilterOptions.find(([section]) => section === truthSectionView)?.[1] ||
-    "All cards";
+    truthFilterOptions.find(([section]) => section === truthSectionView)?.[1] || "All cards";
+  const showPlayHeading = !headerContent && !showViewToggle && activeView === "truth";
 
-  const TruthSectionHeader = () => (
+  const renderNavHeader = () => (
     <div
-      className="pop-truth-section-header"
+      className="pop-main-nav-header"
       style={{
         flexShrink: 0,
-        paddingTop: "calc(var(--safe-area-top) + 8px)",
-        background:
-          "radial-gradient(circle at 50% -45%, rgba(255,255,255,0.06), transparent 56%), linear-gradient(180deg, rgba(14,15,17,0.97), rgba(5,6,8,0.74), rgba(4,5,7,0))",
-        backdropFilter: "blur(18px)",
-        WebkitBackdropFilter: "blur(18px)",
+        paddingTop: "calc(var(--safe-area-top) + 6px)",
+        background: FEED_SCREEN_SURFACE_BACKGROUND,
+        borderBottom: "none",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
         position: "relative",
         overflow: "visible",
-        zIndex: 8,
+        zIndex: 30,
       }}
     >
-      <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.28),rgba(56,189,248,0.22),transparent)]" />
-      <div className="relative px-4 pb-2">
-        <div className="mx-auto flex max-w-[720px] items-center justify-between gap-3">
-          <div className="grid min-w-0 flex-1 grid-cols-2 rounded-full border border-white/10 bg-black/46 p-1 shadow-[0_14px_34px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl">
-            <button
-              type="button"
-              onClick={() => setDeadlineReviewOpen(false)}
-              aria-pressed={!deadlineReviewOpen}
-              className={`flex min-h-10 items-center justify-center rounded-full px-3 text-[11px] font-black uppercase tracking-[0.08em] transition-all duration-200 ${
-                !deadlineReviewOpen
-                  ? "bg-white text-black shadow-[0_10px_24px_rgba(255,255,255,0.14),inset_0_1px_0_rgba(255,255,255,0.72)]"
-                  : "text-white/48 hover:text-white/72"
+      <div className="px-4 pb-2">
+        <div className={`relative mx-auto flex w-full items-center gap-2 ${showPlayHeading ? "" : "max-w-[312px]"}`}>
+        {headerContent || (showPlayHeading ? (<>
+          <h1 className="m-0 min-w-0 flex-1 text-[30px] font-extrabold leading-[1.05] tracking-[-0.035em] text-white">
+            what your friends think
+          </h1>
+        </>) : <div className={`pop-main-toggle relative grid min-w-0 flex-1 ${showViewToggle ? "grid-cols-2" : "grid-cols-1"} rounded-full bg-white/[0.045] p-[3px] shadow-[0_14px_32px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl`}>
+          {showViewToggle ? (
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-y-[3px] left-[3px] w-[calc(50%_-_3px)] rounded-full bg-white shadow-[0_10px_24px_rgba(255,255,255,0.13),inset_0_1px_0_rgba(255,255,255,0.72)] transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0 ${
+                activeView === "dares" ? "translate-x-full" : "translate-x-0"
               }`}
-            >
-              Upcoming
-            </button>
-            <button
-              type="button"
-              onClick={() => deadlineReviewCount > 0 && setDeadlineReviewOpen(true)}
-              aria-pressed={deadlineReviewOpen}
-              disabled={deadlineReviewCount === 0}
-              className={`flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[11px] font-black uppercase tracking-[0.08em] transition-all duration-200 ${
-                deadlineReviewOpen
-                  ? "bg-white text-black shadow-[0_10px_24px_rgba(255,255,255,0.14),inset_0_1px_0_rgba(255,255,255,0.72)]"
-                  : deadlineReviewCount > 0
-                    ? "text-white/48 hover:text-white/72"
-                    : "cursor-not-allowed text-white/22"
-              }`}
-            >
-              Happened already
-            </button>
-          </div>
+            />
+          ) : (
+            <span aria-hidden="true" className="pointer-events-none absolute inset-[3px] rounded-full bg-white shadow-[0_10px_24px_rgba(255,255,255,0.13),inset_0_1px_0_rgba(255,255,255,0.72)]" />
+          )}
           <button
             type="button"
-            onClick={() => setShowTruthFilters((current) => !current)}
-            className="pop-main-filter-button flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/12 bg-[linear-gradient(180deg,rgba(28,30,33,0.86),rgba(8,9,11,0.95))] text-white shadow-[0_14px_34px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.07)] transition-all duration-200 active:scale-[0.97]"
-            aria-expanded={showTruthFilters}
-            aria-label={`Filter cards: ${activeTruthFilterLabel}`}
+            onClick={() => selectMainView("truth")}
+            aria-pressed={activeView === "truth"}
+            className={`relative z-10 flex min-h-[40px] items-center justify-center rounded-full px-4 text-[13px] font-black outline-none transition-[color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-white/55 active:scale-[0.98] ${
+              activeView === "truth"
+                ? "text-black"
+                : "text-white/48 hover:text-white/72"
+            }`}
           >
-            <SlidersHorizontal size={15} className="text-white/65" />
+            {truthLabel}
           </button>
-        </div>
+          {showViewToggle ? <button
+            type="button"
+            onClick={() => selectMainView("dares")}
+            aria-pressed={activeView === "dares"}
+            className={`relative z-10 flex min-h-[40px] items-center justify-center rounded-full px-4 text-[13px] font-black outline-none transition-[color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-white/55 active:scale-[0.98] ${
+              activeView === "dares"
+                ? "text-black"
+                : "text-white/48 hover:text-white/72"
+            }`}
+          >
+            {dareLabel}
+          </button> : null}
+        </div>)}
+        <button
+          type="button"
+          onClick={() => setShowTruthFilters((current) => !current)}
+          aria-expanded={showTruthFilters}
+          aria-controls="play-dare-filter-menu"
+          aria-label={activeView === "dares" ? `Filter Dares: ${dareAudience}` : `Filter cards: ${activeTruthFilterLabel}, ${textLifecycleSection.replace("_", " ")}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center border-0 bg-transparent p-0 transition-colors duration-200 active:scale-[0.96] ${showTruthFilters ? "text-white" : "text-white/65"}`}
+        >
+          <SlidersHorizontal size={21} strokeWidth={2} aria-hidden="true" />
+        </button>
         {showTruthFilters ? (
-          <div className="pop-main-filter-dropdown absolute right-4 top-[calc(100%-2px)] z-20 w-[min(360px,calc(100vw-32px))] overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(22,22,24,0.98),rgba(5,5,6,0.98))] p-2 shadow-[0_26px_70px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-1px_0_rgba(255,255,255,0.03)]">
-            <div className="grid grid-cols-2 gap-2">
-              {truthFilterOptions.map(([section, label]) => (
-                <button
-                  key={section}
-                  type="button"
-                  onClick={() => {
-                    setTruthSectionView(section);
-                    setDeadlineReviewOpen(false);
-                    setShowTruthFilters(false);
-                  }}
-                  className={`min-h-11 rounded-[18px] border px-3 text-left text-[12px] font-black transition-all duration-200 ${
-                    truthSectionView === section
-                      ? "border-white/18 bg-[linear-gradient(180deg,rgba(255,255,255,0.17),rgba(255,255,255,0.075))] text-white shadow-[0_10px_24px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)]"
-                      : "border-white/8 bg-white/[0.045] text-white/58 hover:bg-white/[0.07] hover:text-white"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+          <div id="play-dare-filter-menu" className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(328px,calc(100vw-32px))] rounded-[22px] border border-white/12 bg-[#111315] p-3 shadow-[0_22px_60px_rgba(0,0,0,0.6)]" onKeyDown={(event) => { if (event.key === "Escape") setShowTruthFilters(false); }}>
+            {activeView === "dares" ? (
+              <div>
+                <p className="m-0 mb-2 px-1 text-[11px] font-black uppercase tracking-[0.12em] text-white/45">Dare cards</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["friends", "community"] as const).map((section) => (
+                    <button key={section} type="button" aria-pressed={dareAudience === section} onClick={() => { setDareAudience(section); setShowTruthFilters(false); }}
+                      className={`min-h-11 rounded-[15px] border px-3 text-left text-[13px] font-bold capitalize ${dareAudience === section ? "border-white/25 bg-white/15 text-white" : "border-white/8 bg-white/[0.04] text-white/65"}`}>
+                      {section}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p className="m-0 mb-2 px-1 text-[11px] font-black uppercase tracking-[0.12em] text-white/45">Card type</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {truthFilterOptions.map(([section, label]) => (
+                    <button key={section} type="button" aria-pressed={truthSectionView === section} onClick={() => { setTruthSectionView(section); setDeadlineReviewOpen(false); setShowTruthFilters(false); }}
+                      className={`min-h-11 rounded-[15px] border px-3 text-left text-[13px] font-bold ${truthSectionView === section ? "border-white/25 bg-white/15 text-white" : "border-white/8 bg-white/[0.04] text-white/65"}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {activeView === "truth" ? (
+          <div className="mt-3 border-t border-white/10 pt-3" role="group" aria-label="Play card status">
+            <p className="m-0 mb-2 px-1 text-[11px] font-black uppercase tracking-[0.12em] text-white/45">Card status</p>
+            <div className="grid grid-cols-3 gap-2">
+            {([['upcoming', 'Upcoming'], ['needs_result', 'Needs action'], ['completed', 'Completed']] as const).map(([section, label]) => (
+              <button
+                key={section}
+                type="button"
+                aria-pressed={textLifecycleSection === section}
+                onClick={() => { setTextLifecycleSection(section); setDeadlineReviewOpen(section === 'needs_result'); setShowTruthFilters(false); }}
+                className={`min-h-11 rounded-[15px] border px-2 text-[12px] font-bold transition-colors duration-200 ${textLifecycleSection === section ? "border-white/25 bg-white/15 text-white" : "border-white/8 bg-white/[0.04] text-white/65"}`}
+              >
+                {label}
+              </button>
+            ))}
             </div>
           </div>
         ) : null}
+          </div>
+        ) : null}
+        </div>
       </div>
     </div>
   );
 
   return (
     <div
-      className="screen-container pop-main-screen"
+      className={embeddedList ? "pop-main-screen home-dares-list" : "screen-container pop-main-screen"}
       style={{
         transition: isTransitioning ? "transform 0.3s ease-out" : "none",
         touchAction: "auto",
+        height: embeddedList ? "auto" : "100dvh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: embeddedList ? "visible" : "hidden",
+        background: FEED_SCREEN_SURFACE_BACKGROUND,
       }}
       onTouchStart={
         activeView === "dares" && canSwitchViewsInternally
@@ -7739,22 +6694,43 @@ export function MainScreen({
           : undefined
       }
     >
+      {embeddedList && <style>{`
+        .home-dares-list, .home-dares-list .pop-main-nav-header, .home-dares-list .pop-main-reel-surface { background:transparent !important; }
+        .home-dares-list .pop-main-nav-header { padding-top:0 !important; }
+        .home-dares-list .pop-main-nav-header > div { padding-bottom:4px; }
+        .home-dares-list .pop-main-nav-header > div > div { max-width:none; justify-content:space-between; }
+        .home-dares-list .pop-main-reel-surface { overflow:visible !important; flex:none !important; }
+        .home-dares-list .home-dare-cards { overflow:visible !important; contain:none !important; scroll-snap-type:none !important; will-change:auto !important; display:grid; gap:24px; padding:0 14px; width:min(100%,560px); margin-inline:auto; }
+        .home-dares-list [data-reel-index] { height:auto !important; min-height:0 !important; width:100%; margin-inline:auto; scroll-snap-align:none !important; content-visibility:visible !important; contain:none !important; overflow:visible !important; transform:none !important; }
+        .home-dares-list .pop-dare-reel { border-radius:22px; }
+        .home-dare-post-header { display:flex; align-items:center; gap:10px; }
+        .home-dare-post-header h3 { margin:0; min-width:0; line-height:1.25; overflow-wrap:anywhere; }
+        .home-dare-post-header h3 span { color:#a7adae; font-weight:450; }
+        .home-dare-post-header button { padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; }
+        .home-dare-post-actions { padding:9px 4px 12px; }
+        .home-dare-post-actions button { display:flex; align-items:center; justify-content:center; gap:4px; }
+        .home-dare-post-actions svg { flex-shrink:0; }
+        .home-dare-post-actions span { font-size:12px; font-weight:600; }
+        .home-dare-post-header button:focus-visible, .home-dare-post-actions button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+        .home-dares-list .dare-cover-action { font-size:clamp(24px,7vw,34px); }
+      `}</style>}
+      {renderNavHeader()}
       {activeView === "dares" ? (
         <div
           className="pop-main-reel-surface"
           style={{
-            height: "100dvh",
+            flex: 1,
+            minHeight: 0,
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
-            background:
-              "radial-gradient(circle at 50% -12%, rgba(251,113,133,0.16), transparent 34%), radial-gradient(circle at 12% 20%, rgba(56,189,248,0.10), transparent 28%), radial-gradient(circle at 88% 12%, rgba(192,132,252,0.10), transparent 28%), linear-gradient(180deg, #12070d 0%, #090912 50%, #030303 100%)",
+            background: FEED_SCREEN_SURFACE_BACKGROUND,
           }}
         >
-          <NavHeader />
           {dareAudience === "friends" ? (
             <div
               ref={reelContainerRef}
+              className={embeddedList ? "home-dare-cards" : undefined}
               style={{
                 flex: 1,
                 minHeight: 0,
@@ -7785,7 +6761,9 @@ export function MainScreen({
                 {sortedDarePosts[0] ? (
                   <DareCard
                     dare={sortedDarePosts[0]}
+                    coverAccent={PLAY_TEXT_CARD_ACCENTS[0]}
                     reelMode
+                    compact={embeddedList}
                     isActive={isDareScreenVisible && activeReelIndex === 0}
                     hasPlayedEntryAnimation={hasPlayedDareEntryAnimation(
                       sortedDarePosts[0].id,
@@ -7801,13 +6779,13 @@ export function MainScreen({
                     onNavigateToProfile={_onNavigateToProfile}
                     picModeEnabled={picModeEnabled}
                     picModeAnimationKey={picModeAnimationKey}
-                    proofViewMode={dareProofReelMode}
-                    onOpenProofView={handleOpenDareProofView}
+                    proofViewMode={embeddedList ? false : dareProofReelMode}
+                    onOpenProofView={embeddedList ? undefined : handleOpenDareProofView}
                     showProofTitleContext={
                       dareProofContextDareId === sortedDarePosts[0].id
                     }
                   />
-                ) : (
+                ) : loadingDares ? (
                   <div
                     style={{
                       display: "flex",
@@ -7817,9 +6795,36 @@ export function MainScreen({
                       color: "rgba(255,255,255,0.6)",
                     }}
                   >
-                    {loadingDares
-                      ? "Loading dares..."
-                      : "No approved dares yet"}
+                    Loading dares...
+                  </div>
+                ) : (
+                  <div className="relative flex h-full items-center justify-center overflow-hidden px-6 pb-24 text-center">
+                    <div className="pointer-events-none absolute left-1/2 top-[42%] h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400/10 blur-3xl" />
+                    <div className="relative flex max-w-[290px] flex-col items-center">
+                      <div className="mb-3 rounded-[28px] border border-white/10 bg-white/[0.035] px-8 pb-4 pt-6 shadow-[0_24px_70px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
+                        <CourtStickman
+                          name="dare scout"
+                          role="waiting for chaos"
+                          color="#fb7185"
+                          size={42}
+                          mood="✦"
+                          defeated
+                        />
+                      </div>
+                      <p className="text-[17px] font-black tracking-[-0.02em] text-white">
+                        Your dare deck is quiet
+                      </p>
+                      <p className="mt-1.5 max-w-[250px] text-[12px] font-semibold leading-relaxed text-white/45">
+                        New friend dares land here after they are approved.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={onDaresClick}
+                        className="mt-4 min-h-[38px] rounded-full border border-white/12 bg-white px-5 text-[11px] font-black text-black shadow-[0_12px_30px_rgba(255,255,255,0.12)] transition-transform active:scale-[0.97]"
+                      >
+                        Check dare requests
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -7845,7 +6850,9 @@ export function MainScreen({
                   >
                     <DareCard
                       dare={dare}
+                      coverAccent={PLAY_TEXT_CARD_ACCENTS[(i + 1) % PLAY_TEXT_CARD_ACCENTS.length]}
                       reelMode
+                      compact={embeddedList}
                       isActive={
                         isDareScreenVisible && activeReelIndex === i + 1
                       }
@@ -7863,8 +6870,8 @@ export function MainScreen({
                       onNavigateToProfile={_onNavigateToProfile}
                       picModeEnabled={picModeEnabled}
                       picModeAnimationKey={picModeAnimationKey}
-                      proofViewMode={dareProofReelMode}
-                      onOpenProofView={handleOpenDareProofView}
+                      proofViewMode={embeddedList ? false : dareProofReelMode}
+                      onOpenProofView={embeddedList ? undefined : handleOpenDareProofView}
                       showProofTitleContext={
                         dareProofContextDareId === dare.id
                       }
@@ -7874,6 +6881,7 @@ export function MainScreen({
             </div>
           ) : (
             <CommunityChallengeFeed
+              listMode={embeddedList}
               challenges={hydratedCommunityChallenges}
               joinedChallengeIds={joinedCommunityChallengeIds}
               onPreview={setSelectedCommunityChallenge}
@@ -7883,19 +6891,18 @@ export function MainScreen({
       ) : (
         <div
           style={{
-            height: "100dvh",
+            flex: 1,
+            minHeight: 0,
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
-            background:
-              "radial-gradient(circle at 50% -12%, rgba(74,222,128,0.14), transparent 34%), linear-gradient(180deg, #060806 0%, #030403 100%)",
+            background: FEED_SCREEN_SURFACE_BACKGROUND,
             paddingBottom: "calc(80px + var(--safe-area-bottom))",
           }}
         >
-          <TruthSectionHeader />
           {truthSectionView === "truths" ? (
             <div
-              className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-area-top)+64px)] z-30 flex justify-center transition-all duration-300"
+              className="pointer-events-none absolute inset-x-0 top-[calc(var(--safe-area-top)+132px)] z-30 flex justify-center transition-all duration-300"
               style={{
                 opacity: truthRefreshingLatest ? 1 : truthRefreshPullProgress,
                 transform: `scale(${truthRefreshingLatest ? 1 : 0.9 + truthRefreshPullProgress * 0.1})`,
@@ -7920,12 +6927,14 @@ export function MainScreen({
             <PredictionFeedScreen
               kind={truthSectionView}
               externalItems={truthSectionView === "all" ? allTruthFeedItems : []}
-            uploadRequest={textCardReturnRequest}
-            onRefresh={() => loadTruthPosts(true, "feed")}
-            deadlineReviewOpen={deadlineReviewOpen}
-            onDeadlineReviewOpenChange={setDeadlineReviewOpen}
-            onDeadlineReviewCountChange={setDeadlineReviewCount}
-          />
+              uploadRequest={!textCardReturnRequest || textCardReturnRequest.focusId || textCardReturnRequest.kind === "truth" ? null : { ...textCardReturnRequest, kind: textCardReturnRequest.kind }}
+              focusId={textCardReturnRequest?.focusId}
+              onRefresh={() => loadTruthPosts(true, "feed")}
+              lifecycleSection={textLifecycleSection}
+              deadlineReviewOpen={deadlineReviewOpen}
+              onDeadlineReviewOpenChange={setDeadlineReviewOpen}
+              onDeadlineReviewCountChange={setDeadlineReviewCount}
+            />
           ) : (
             <div
               ref={truthReelContainerRef}
@@ -7950,7 +6959,8 @@ export function MainScreen({
               }}
             >
               {orderedTruthPosts.length > 0 ? (
-                orderedTruthPosts.map((post, index) => (
+                <>
+                {orderedTruthPosts.map((post, index) => (
                   <div
                     key={`truth-reel-${post.id}-${index}`}
                     data-truth-reel-index={String(index)}
@@ -7966,21 +6976,50 @@ export function MainScreen({
                       containIntrinsicSize: "100dvh",
                     }}
                   >
-                    <SwipeableTruthCard
-                      post={post}
-                      onVoteClick={handleTruthVoteClick}
-                      onOpenVoteModal={handleOpenTruthModal}
-                      onOpenConversation={setSelectedTruthConversation}
-                      cardIndex={0}
-                      currentIndex={0}
-                      isDragging={false}
-                      isCurrentCard={index === currentTruthIndex}
-                      lockInternalScroll
-                      compactTopInset
-                      onNavigateToProfile={_onNavigateToProfile}
-                    />
+                    {post.id === "local-truth-card-preview" ? <PreviewTextCardFlip
+                      front={<SwipeableTruthCard
+                        post={post}
+                        onVoteClick={handleTruthVoteClick}
+                        onOpenVoteModal={handleOpenTruthModal}
+                        onOpenConversation={setSelectedTruthConversation}
+                        cardIndex={0}
+                        currentIndex={0}
+                        isDragging={false}
+                        isCurrentCard={index === currentTruthIndex}
+                        lockInternalScroll
+                        compactTopInset
+                        onNavigateToProfile={_onNavigateToProfile}
+                      />}
+                      author={{ id: post.challengerId || post.id, name: post.challenger.nickname, avatar: post.challenger.avatar }}
+                      category="Truth" accent="#86efac" statement={post.question} cardId={post.id}
+                    /> : <PreviewTextCardFlip
+                      front={<SwipeableTruthCard
+                        post={post}
+                        onVoteClick={handleTruthVoteClick}
+                        onOpenVoteModal={handleOpenTruthModal}
+                        onOpenConversation={setSelectedTruthConversation}
+                        cardIndex={0}
+                        currentIndex={0}
+                        isDragging={false}
+                        isCurrentCard={index === currentTruthIndex}
+                        lockInternalScroll
+                        compactTopInset
+                        onNavigateToProfile={_onNavigateToProfile}
+                      />}
+                      author={{ id: post.challengerId || post.id, name: post.challenger.nickname, avatar: post.challenger.avatar }}
+                      category="Truth" accent="#86efac" statement={post.question} cardId={post.id}
+                      photoUrl={post.photoUrl} sourceRef={post.sourceRef} createdAt={post.createdAt}
+                      sourceTable="truths"
+                      comments={(truthCardComments[post.id] || []).map((comment) => ({ id: comment.id, text: comment.text, author: { name: comment.displayName || comment.username, avatar: comment.avatarUrl } }))}
+                      voters={[...(truthCardVotes[post.id]?.truthVoters || []), ...(truthCardVotes[post.id]?.lieVoters || [])].map((voter) => ({ id: voter.ouserId, name: voter.displayName, avatar: voter.avatarUrl }))}
+                      votes={Object.fromEntries([...(truthCardVotes[post.id]?.truthVoters || []), ...(truthCardVotes[post.id]?.lieVoters || [])].map((voter) => [voter.ouserId, voter.vote]))}
+                      voteValues={["TRUTH", "LIE"]}
+                      onPostComment={async (text) => { if (user) await useTruthInteractionStore.getState().addComment(post.id, user.id, user.username || "", user.displayName || user.username || "You", user.avatar || "", text); }}
+                    />}
                   </div>
-                ))
+                ))}
+                <PlayReelEnd detail="New truths from your friends will appear here." />
+                </>
               ) : (
                 <div
                   style={{

@@ -1,0 +1,378 @@
+<style>
+  #dare-activity-concepts {
+    --ink: #f5f6f1;
+    --muted: #8d918b;
+    --dim: #5f635e;
+    --canvas: #0f100f;
+    --surface: #171917;
+    --surface-strong: #1d201c;
+    --divider: #292c28;
+    --lemon: #d8ff5f;
+    --lemon-ink: #182000;
+    --purple: #ab9beb;
+    font-family: ui-rounded, "SF Pro Rounded", "SF Pro Display", system-ui, sans-serif;
+    color: var(--ink);
+  }
+  #dare-activity-concepts * { box-sizing: border-box; }
+  #dare-activity-concepts .concept-stage {
+    min-height: 800px;
+    display: grid;
+    place-items: start center;
+    padding: 16px 0 72px;
+  }
+  #dare-activity-concepts .phone {
+    width: min(390px, 100%);
+    min-height: 724px;
+    overflow: hidden;
+    border: 1px solid #2c2f2b;
+    border-radius: 34px;
+    background: var(--canvas);
+  }
+  #dare-activity-concepts .status {
+    height: 28px;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    padding: 0 22px 5px;
+    color: #dfe1dc;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  #dare-activity-concepts .topbar {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+  }
+  #dare-activity-concepts .icon-button {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 13px;
+    background: #1a1c1a;
+    color: var(--ink);
+  }
+  #dare-activity-concepts .icon-button i { width: 18px; height: 18px; }
+  #dare-activity-concepts .title-wrap { min-width: 0; flex: 1; }
+  #dare-activity-concepts .title {
+    margin: 0;
+    font-size: 25px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+  }
+  #dare-activity-concepts .subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  #dare-activity-concepts .count {
+    min-width: 30px;
+    color: var(--lemon);
+    font-size: 13px;
+    text-align: center;
+  }
+  #dare-activity-concepts .switcher {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    margin: 8px 16px 0;
+    padding: 3px;
+    border-radius: 14px;
+    background: #171917;
+  }
+  #dare-activity-concepts .switch-option {
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  #dare-activity-concepts .switch-option.active {
+    background: #f4f5ef;
+    color: #11130f;
+  }
+  #dare-activity-concepts .filterbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 43px;
+    padding: 0 18px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #dare-activity-concepts .filterbar .selected { color: var(--ink); font-weight: 500; }
+  #dare-activity-concepts .filterbar .push { margin-left: auto; }
+  #dare-activity-concepts .section-label {
+    margin: 16px 16px 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  #dare-activity-concepts .activity-list { margin: 0; padding: 0; list-style: none; }
+  #dare-activity-concepts .activity-row {
+    min-height: 72px;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 11px;
+    padding: 9px 16px;
+    background: transparent;
+    position: relative;
+  }
+  #dare-activity-concepts .activity-row::after {
+    content: "";
+    position: absolute;
+    left: 73px;
+    right: 16px;
+    bottom: 0;
+    height: 1px;
+    background: var(--divider);
+  }
+  #dare-activity-concepts .activity-row.unread { background: var(--surface); }
+  #dare-activity-concepts .avatar {
+    width: 43px;
+    height: 43px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #343834;
+    color: #f4f5ef;
+    font-size: 13px;
+    font-weight: 500;
+    position: relative;
+  }
+  #dare-activity-concepts .avatar.alt { background: #49404f; }
+  #dare-activity-concepts .avatar.warm { background: #51453b; }
+  #dare-activity-concepts .avatar.cool { background: #34464a; }
+  #dare-activity-concepts .mini-mark {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 17px;
+    height: 17px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--lemon);
+    color: var(--lemon-ink);
+  }
+  #dare-activity-concepts .mini-mark i { width: 10px; height: 10px; }
+  #dare-activity-concepts .copy { min-width: 0; }
+  #dare-activity-concepts .message {
+    margin: 0;
+    color: #dedfda;
+    font-size: 13px;
+    line-height: 1.32;
+  }
+  #dare-activity-concepts .unread .message { color: var(--ink); font-weight: 500; }
+  #dare-activity-concepts .detail {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  #dare-activity-concepts .meta {
+    align-self: start;
+    padding-top: 5px;
+    color: var(--dim);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #dare-activity-concepts .unread .meta { color: var(--lemon); }
+  #dare-activity-concepts .row-action {
+    align-self: center;
+    min-width: 62px;
+    min-height: 34px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--lemon);
+    color: var(--lemon-ink);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  #dare-activity-concepts .activity-row.actionable {
+    min-height: 82px;
+    grid-template-columns: 46px minmax(0, 1fr) 66px;
+  }
+  #dare-activity-concepts .type {
+    display: inline;
+    margin-right: 4px;
+    color: var(--purple);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .04em;
+  }
+  #dare-activity-concepts .priority-strip {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 0 17px;
+    background: var(--surface-strong);
+  }
+  #dare-activity-concepts .priority-strip i { width: 18px; color: var(--lemon); }
+  #dare-activity-concepts .priority-strip strong { font-size: 13px; font-weight: 500; }
+  #dare-activity-concepts .priority-strip span { margin-left: auto; color: var(--muted); font-size: 11px; }
+  #dare-activity-concepts .friend-block { margin-top: 6px; }
+  #dare-activity-concepts .friend-heading {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 7px 16px;
+    background: var(--surface);
+  }
+  #dare-activity-concepts .friend-heading .name { font-size: 13px; font-weight: 500; }
+  #dare-activity-concepts .friend-heading .summary { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  #dare-activity-concepts .friend-event {
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    gap: 9px;
+    margin-left: 74px;
+    padding: 5px 16px 5px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+  #dare-activity-concepts .friend-event i { width: 15px; color: var(--muted); }
+  #dare-activity-concepts .friend-event span { font-size: 12px; line-height: 1.3; }
+  #dare-activity-concepts .friend-event time { color: var(--dim); font-size: 10px; }
+  #dare-activity-concepts .bottom-nav {
+    min-height: 62px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    margin-top: 12px;
+    padding: 6px 10px 9px;
+    border-top: 1px solid var(--divider);
+    background: var(--canvas);
+  }
+  #dare-activity-concepts .nav-item {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    color: var(--dim);
+    font-size: 9px;
+  }
+  #dare-activity-concepts .nav-item i { width: 18px; height: 18px; }
+  #dare-activity-concepts .nav-item.active { color: var(--ink); }
+  @media (max-width: 380px) {
+    #dare-activity-concepts .concept-stage { min-height: 790px; padding-inline: 0; }
+    #dare-activity-concepts .phone { border-radius: 26px; }
+  }
+</style>
+
+<div id="dare-activity-concepts" class="viz-carousel viz-dotted-background" aria-label="DARE activity screen concepts">
+  <section data-variant="Clean list" aria-label="Clean list activity design">
+    <div class="concept-stage">
+      <article class="phone" aria-label="DARE social activity mobile screen">
+        <div class="status"><span>9:41</span><span>●●●</span></div>
+        <header class="topbar">
+          <button class="icon-button cursor-interaction" type="button" aria-label="Go back"><i data-lucide="arrow-left" aria-hidden="true"></i></button>
+          <div class="title-wrap"><h2 class="title">activity</h2><p class="subtitle">what your circle is doing</p></div>
+          <span class="count">9</span>
+        </header>
+        <nav class="switcher" aria-label="Activity type">
+          <button class="switch-option active cursor-interaction" type="button">Social</button>
+          <button class="switch-option cursor-interaction" type="button">Play</button>
+        </nav>
+        <div class="filterbar"><span class="selected">All</span><span>Replies</span><span>Plans</span><span class="push">Mark read</span></div>
+        <h3 class="section-label">Today</h3>
+        <ul class="activity-list">
+          <li class="activity-row unread"><span class="avatar alt">M</span><div class="copy"><p class="message">Mira wants to be close friends</p><p class="detail">Tap to respond</p></div><time class="meta">2m</time></li>
+          <li class="activity-row unread"><span class="avatar warm">R</span><div class="copy"><p class="message">Rohan multiliked your late-night photo</p><p class="detail">funny · chaotic · iconic</p></div><time class="meta">7m</time></li>
+          <li class="activity-row unread"><span class="avatar cool">Z</span><div class="copy"><p class="message">Zoya replied to your comment</p><p class="detail">“you actually did that?”</p></div><time class="meta">14m</time></li>
+          <li class="activity-row"><span class="avatar">A</span><div class="copy"><p class="message">Aanya reacted to your story</p><p class="detail">Sent an opinion</p></div><time class="meta">28m</time></li>
+        </ul>
+        <h3 class="section-label">Earlier this week</h3>
+        <ul class="activity-list">
+          <li class="activity-row"><span class="avatar cool">A</span><div class="copy"><p class="message">Arjun invited you to Friday night plans</p><p class="detail">6 friends are going</p></div><time class="meta">1d</time></li>
+          <li class="activity-row"><span class="avatar warm">I</span><div class="copy"><p class="message">Isha and 4 others reacted to your story</p><p class="detail">Grouped to keep activity calm</p></div><time class="meta">2d</time></li>
+        </ul>
+        <nav class="bottom-nav" aria-label="Main navigation">
+          <span class="nav-item"><i data-lucide="house" aria-hidden="true"></i>Home</span><span class="nav-item"><i data-lucide="layers-2" aria-hidden="true"></i>Cards</span><span class="nav-item"><i data-lucide="plus" aria-hidden="true"></i>Create</span><span class="nav-item"><i data-lucide="message-circle" aria-hidden="true"></i>Chat</span><span class="nav-item active"><i data-lucide="bell" aria-hidden="true"></i>Activity</span>
+        </nav>
+      </article>
+    </div>
+  </section>
+
+  <section data-variant="Action first" aria-label="Action first activity design" hidden>
+    <div class="concept-stage">
+      <article class="phone" aria-label="DARE play activity mobile screen">
+        <div class="status"><span>9:41</span><span>●●●</span></div>
+        <header class="topbar">
+          <button class="icon-button cursor-interaction" type="button" aria-label="Go back"><i data-lucide="arrow-left" aria-hidden="true"></i></button>
+          <div class="title-wrap"><h2 class="title">activity</h2><p class="subtitle">requests, votes and results</p></div>
+          <span class="count">4</span>
+        </header>
+        <nav class="switcher" aria-label="Activity type">
+          <button class="switch-option cursor-interaction" type="button">Social</button>
+          <button class="switch-option active cursor-interaction" type="button">Play</button>
+        </nav>
+        <div class="filterbar"><span class="selected">Received</span><span>Sent</span><span class="push">All types⌄</span></div>
+        <div class="priority-strip"><i data-lucide="zap" aria-hidden="true"></i><strong>2 need you</strong><span>quick responses</span></div>
+        <ul class="activity-list">
+          <li class="activity-row actionable unread"><span class="avatar cool">R<span class="mini-mark"><i data-lucide="sparkles" aria-hidden="true"></i></span></span><div class="copy"><p class="message"><span class="type">DARE</span>Rohan dared you to sing in public</p><p class="detail">Accept or pass</p></div><button class="row-action cursor-interaction" type="button">Respond</button></li>
+          <li class="activity-row actionable unread"><span class="avatar alt">A<span class="mini-mark"><i data-lucide="message-circle-question" aria-hidden="true"></i></span></span><div class="copy"><p class="message"><span class="type">TRUTH</span>Aanya asked your most chaotic habit</p><p class="detail">Answer when ready</p></div><button class="row-action cursor-interaction" type="button">Answer</button></li>
+        </ul>
+        <h3 class="section-label">In progress</h3>
+        <ul class="activity-list">
+          <li class="activity-row"><span class="avatar warm">M</span><div class="copy"><p class="message"><span class="type">PREDICTION</span>Friends think you’ll text your ex</p><p class="detail">7 votes · closes tonight</p></div><time class="meta">38m</time></li>
+          <li class="activity-row"><span class="avatar cool">Z</span><div class="copy"><p class="message"><span class="type">DEAL</span>Your coffee deal ends tomorrow</p><p class="detail">Waiting for both answers</p></div><time class="meta">1h</time></li>
+          <li class="activity-row"><span class="avatar alt">I</span><div class="copy"><p class="message"><span class="type">PROMISE</span>Isha made a promise to the group</p><p class="detail">5 friends voted</p></div><time class="meta">2h</time></li>
+        </ul>
+        <nav class="bottom-nav" aria-label="Main navigation">
+          <span class="nav-item"><i data-lucide="house" aria-hidden="true"></i>Home</span><span class="nav-item"><i data-lucide="layers-2" aria-hidden="true"></i>Cards</span><span class="nav-item"><i data-lucide="plus" aria-hidden="true"></i>Create</span><span class="nav-item"><i data-lucide="message-circle" aria-hidden="true"></i>Chat</span><span class="nav-item active"><i data-lucide="bell" aria-hidden="true"></i>Activity</span>
+        </nav>
+      </article>
+    </div>
+  </section>
+
+  <section data-variant="Friend grouped" aria-label="Friend grouped activity design" hidden>
+    <div class="concept-stage">
+      <article class="phone" aria-label="DARE grouped social activity mobile screen">
+        <div class="status"><span>9:41</span><span>●●●</span></div>
+        <header class="topbar">
+          <button class="icon-button cursor-interaction" type="button" aria-label="Go back"><i data-lucide="arrow-left" aria-hidden="true"></i></button>
+          <div class="title-wrap"><h2 class="title">activity</h2><p class="subtitle">the people, not the noise</p></div>
+          <span class="count">6</span>
+        </header>
+        <nav class="switcher" aria-label="Activity type">
+          <button class="switch-option active cursor-interaction" type="button">Social</button>
+          <button class="switch-option cursor-interaction" type="button">Play</button>
+        </nav>
+        <div class="filterbar"><span class="selected">Newest</span><span>Close friends</span><span class="push">Mark read</span></div>
+        <h3 class="section-label">Today</h3>
+        <section class="friend-block" aria-label="Rohan activity">
+          <div class="friend-heading"><span class="avatar warm">R</span><div><div class="name">Rohan</div><div class="summary">3 moments with you today</div></div><time class="meta" style="margin-left:auto">7m</time></div>
+          <div class="friend-event"><i data-lucide="heart" aria-hidden="true"></i><span>Multiliked your photo</span><time>7m</time></div>
+          <div class="friend-event"><i data-lucide="message-circle" aria-hidden="true"></i><span>Replied “that was wild”</span><time>22m</time></div>
+          <div class="friend-event"><i data-lucide="image" aria-hidden="true"></i><span>Reacted to your story</span><time>31m</time></div>
+        </section>
+        <section class="friend-block" aria-label="Mira activity">
+          <div class="friend-heading"><span class="avatar alt">M</span><div><div class="name">Mira</div><div class="summary">2 new moments</div></div><time class="meta" style="margin-left:auto">41m</time></div>
+          <div class="friend-event"><i data-lucide="user-round-plus" aria-hidden="true"></i><span>Wants to be close friends</span><time>41m</time></div>
+          <div class="friend-event"><i data-lucide="calendar-days" aria-hidden="true"></i><span>Invited you to Friday plans</span><time>1h</time></div>
+        </section>
+        <section class="friend-block" aria-label="Aanya activity">
+          <div class="friend-heading"><span class="avatar cool">A</span><div><div class="name">Aanya</div><div class="summary">Reacted to your story</div></div><time class="meta" style="margin-left:auto">2h</time></div>
+        </section>
+        <nav class="bottom-nav" aria-label="Main navigation">
+          <span class="nav-item"><i data-lucide="house" aria-hidden="true"></i>Home</span><span class="nav-item"><i data-lucide="layers-2" aria-hidden="true"></i>Cards</span><span class="nav-item"><i data-lucide="plus" aria-hidden="true"></i>Create</span><span class="nav-item"><i data-lucide="message-circle" aria-hidden="true"></i>Chat</span><span class="nav-item active"><i data-lucide="bell" aria-hidden="true"></i>Activity</span>
+        </nav>
+      </article>
+    </div>
+  </section>
+</div>

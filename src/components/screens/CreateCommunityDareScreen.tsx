@@ -148,7 +148,7 @@ export function CreateCommunityDareScreen({
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#86efac]">
                 Community Dare
               </p>
-              <h1 className="mt-1 truncate text-[22px] font-black leading-none text-white">
+              <h1 className="mt-1 truncate text-[26px] font-black leading-none tracking-[-0.03em] text-white">
                 Start a run
               </h1>
             </div>

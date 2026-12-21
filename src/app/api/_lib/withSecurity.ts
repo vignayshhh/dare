@@ -41,6 +41,11 @@ export interface WithSecurityOptions {
   skipCsrf?: boolean; // only for idempotent beacons like /api/posts/view
   skipRateLimit?: boolean; // intentional high-frequency gestures (e.g. repeat likes)
   allowRedisFallback?: boolean; // for low-risk, idempotent social actions
+  /**
+   * Declares that this route requires the selected Circle request context.
+   * Prefer this over relying on a pathname convention for new social routes.
+   */
+  circleScope?: "required";
 }
 
 const REDIS_SECURITY_ON_READS = process.env.REDIS_SECURITY_ON_READS === "true";
@@ -210,7 +215,7 @@ export function withSecurity<T>(
       }
 
       const path = new URL(req.url).pathname;
-      const socialRequest = new RegExp('^/api/(posts|stories|dares|truth|drama|verdicts|community|birthday|aura)(/|$)').test(path);
+      const socialRequest = opts.circleScope === "required" || new RegExp('^/api/(posts|stories|dares|truth|drama|verdicts|community|birthday|aura|events)(/|$)').test(path);
       const circleId = req.headers.get('x-circle-id');
       if (socialRequest && (!circleId || !/^[0-9a-f-]{36}$/i.test(circleId))) {
         return NextResponse.json({ error: 'Select a Circle first.' }, { status: 400 });

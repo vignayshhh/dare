@@ -7,6 +7,9 @@ export type {
   CircleEvent,
   CircleMemory,
   CircleEventMessage,
+  DarrenPreferences,
+  DarrenPending,
+  DarrenMemberPrivacy,
 } from "@/backend/repositories/CircleRepository";
 import type { CircleInvitePreview } from "@/backend/repositories/CircleRepository";
 const repository = new CircleRepository();
@@ -39,9 +42,18 @@ export const circlesService = {
       | "remove"
       | "leave"
       | "transfer"
-      | "delete",
+      | "delete"
+      | "darren",
     value?: string,
   ) => repository.manage(id, action, value),
+  darrenPreferences: () => repository.darrenPreferences(),
+  setDarrenPreferences: (value: { analyzeMessages: boolean; mutedCategories: string[] }) => repository.setDarrenPreferences(value),
+  darrenOptedOutMembers: (circleId: string) => repository.darrenOptedOutMembers(circleId),
+  darrenMemberPrivacy: (circleId: string) => repository.darrenMemberPrivacy(circleId),
+  darrenSuggestions: (circleId: string, messageIds: string[]) => repository.darrenSuggestions(circleId, messageIds),
+  claimDarrenSuggestion: (value: { circleId: string; messageId: string; category: string; title: string; description: string; subjectId: string }) => repository.claimDarrenSuggestion(value),
+  respondDarrenSuggestion: (id: string, response: "accept" | "decline") => repository.respondDarrenSuggestion(id, response),
+  dismissDarrenSuggestion: (id: string) => repository.dismissDarrenSuggestion(id),
   invite: (id: string) => repository.invite(id),
   invitations: (id: string) => repository.invitations(id),
   revoke: (id: string) =>

@@ -6,7 +6,9 @@ import type { ChatSource } from '@/lib/chatContext';
 import { ChatSourceQuote } from './CircleChatScreen';
 
 /** Fetch only on intent. Feed cards never add a per-card source read. */
-export function InteractionReceipt({ id, table }: { id: string; table: 'dares' | 'truths' | 'drama_posts' | 'circle_jail_cases' }) {
+type ReceiptTable = 'dares' | 'truths' | 'drama_posts' | 'circle_jail_cases' | 'event_media' | 'posts';
+
+export function InteractionReceipt({ id, table }: { id: string; table: ReceiptTable }) {
   const [source, setSource] = useState<ChatSource | null>(null);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -15,6 +17,12 @@ export function InteractionReceipt({ id, table }: { id: string; table: 'dares' |
   const toggle = async () => {
     setOpen(!open);
     if (loaded || busy) return;
+    // Media and legacy posts may not have a contextual chat source. Keep the
+    // receipt affordance stable while avoiding a guaranteed failing query.
+    if (table === 'event_media' || table === 'posts') {
+      setLoaded(true);
+      return;
+    }
     setBusy(true); setError('');
     const { data, error } = await getSupabaseBrowserClient().from(table)
       .select('source:circle_chat_messages!source_message_id(id,circle_id,body,author_id,author_name)').eq('id', id).single();
